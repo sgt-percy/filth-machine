@@ -118,7 +118,8 @@ button:disabled{opacity:.4}.lbl{font-size:15px;min-width:48px}
     <div class="row"><span class="lbl">Drums</span><select id="drums" aria-label="Drum pattern"></select><select id="kit" aria-label="Drum kit"></select></div>
     <div class="row"><span class="lbl">Sub</span><button class="chip" id="fat" aria-pressed="true">Fat</button><button class="chip" id="lean" aria-pressed="false">Phone speaker</button></div>
     <div class="row"><span class="lbl">Audio</span><button class="chip" id="smooth" aria-pressed="false">Smooth</button><button class="chip" id="balanced" aria-pressed="true">Balanced</button><button class="chip" id="snappy" aria-pressed="false">Fastest</button></div>
-    <span>Version 1.13</span>
+    <div class="row" id="cleanRow"><span class="lbl">Bass</span><button class="chip" id="clean" aria-pressed="true">Clean</button><button class="chip" id="gritty" aria-pressed="false">Original</button></div>
+    <span>Version 1.14</span>
   </div>
 </div>
 <div id="fx" aria-label="Hold effects"></div>
@@ -422,7 +423,12 @@ Object.assign(BASS,{
    let s=tanh(c*2.4+.4*sn(p*2));const v=M.run(s);H.run(s);s=v*1.3+H.bp*1.1*a+s*.25+.35*Math.exp(-lt*28)*sn(p*12.6);x[i]=tanh(s*2.6)*(.4+.6*a)}
   return finish(x,{comp:1,drive:1.6,width:.5,sub:subLayer(n,f,.95)})}});
 
-function make(j){if(j.t==='dub')return dubshot(j);P0=j.pad?OPEN[j.s]||0:0;const b=raw(j);P0=0;if(j.echo)return echo(b,j.gap,j.t==='fx'?.44:.28,j.t==='fx'?.36:.18);if(j.pad)return snap(b);const w=WET[j.t==='fx'||j.t==='bass'?j.s:j.t];return w?wet(b,w[0],w[1]):b}
+/* clean renders (the Lab's Bass: Clean): the whole shot at twice the rate, so the growls fold far less
+   digital fizz back into the top end, then a long half-band filter back down. Same seed as the original */
+const HB2=(()=>{const n=95,h=[];let s=0;for(let i=0;i<n;i++){const k=i-(n-1)/2,a=TAU*i/(n-1),w=.35875-.48829*Math.cos(a)+.14128*Math.cos(2*a)-.01168*Math.cos(3*a),v=(k===0?.5:Math.sin(PI*k*.5)/(PI*k))*w;h.push(v);s+=v}return h.map(v=>v/s)})();
+function half(x){const n=x.length>>1,y=new Float32Array(n),H=HB2,N=H.length,c=N>>1;for(let i=0;i<n;i++){let s=0;const b=2*i-c;for(let k=0;k<N;k++){const j=b+k;if(j>=0&&j<x.length)s+=x[j]*H[k]}y[i]=s}return y}
+let HQ=null;
+function make(j){if(j.hq){HQ=HQ||DSP(SR*2);const b=HQ.make({...j,hq:0,k:j.k.replace('bq|','b|')});return [half(b[0]),half(b[1])]}if(j.t==='dub')return dubshot(j);P0=j.pad?OPEN[j.s]||0:0;const b=raw(j);P0=0;if(j.echo)return echo(b,j.gap,j.t==='fx'?.44:.28,j.t==='fx'?.36:.18);if(j.pad)return snap(b);const w=WET[j.t==='fx'||j.t==='bass'?j.s:j.t];return w?wet(b,w[0],w[1]):b}
 function raw(j){seed=j.seed||((j.k.length*7919+j.k.charCodeAt(j.k.length-1)*31)|0);
   switch(j.t){case'bass':return BASS[j.s](j.f,j.d,j.r);case'fx':return FXS[j.s]();case'koto':return koto(j.m);case'bell':return bell(j.m);case'flute':return flute(j.m);case'glock':return glock(j.m);case'toll':return toll(j.m);case'chord':return chord(j.ms,j.d,j.c);case'riser':return riser(j.d,j.p);}}
 return {make,BASS,FXS,SR}
@@ -530,11 +536,15 @@ const Bank={map:new Map,wait:new Map,q:[],w:[],gentle:false,sr:44100,onload(){},
   /* while music plays, only one renderer works, so the audio thread keeps its share of the phone */
   pump(){let busy=this.w.filter(w=>w.busy).length;for(const w of this.w)if(!w.busy&&this.q.length&&!(this.gentle&&busy)){busy++;w.busy=this.q.shift();w.postMessage(w.busy)}},
   need(j,first){if(this.map.has(j.k))return true;const old=this.wait.get(j.k);if(old){if(first){const i=this.q.indexOf(old);if(i>0){this.q.splice(i,1);this.q.unshift(old)}}return false}this.wait.set(j.k,j);first?this.q.unshift(j):this.q.push(j);this.pump();return false},
-  get(k){return this.map.get(k)}};
+  /* a bass shot's other version (clean or original), played while the chosen one renders */
+  alt(k){return k.includes('bq|')?k.replace('bq|','b|'):k.includes('b|')?k.replace('b|','bq|'):null},
+  get(k){const b=this.map.get(k);if(b)return b;const a=this.alt(k);return a?this.map.get(a):undefined}};
 /* the key, in semitones above F. Every pitched sound is rendered for a key; a new tune moves to NEXT_TONIC once all it could need is rendered there (tonicReady, which the page sets) */
+/* Bass: Clean in the Lab renders these at twice the rate (see make() in dsp.js); Original is the 1.0 sound */
+let CLEAN=true;const CLEAN_SET=new Set(['growl','yoi','gun']);
 let TONIC=0,NEXT_TONIC=null,tonicReady=()=>false;const TONICS=[-2,-1,0,1,2,3];
 const HZ=43.6535,fx=s=>({k:'fx|'+s,t:'fx',s});
-const bassJob=([,len,s,note,rate],bpm,key=TONIC)=>{const d=len*15/bpm,n=note+key;return {k:`b|${s}|${n}|${d.toFixed(3)}|${rate}`,t:'bass',s,f:HZ*Math.pow(2,n/12),d,r:rate*bpm/60}};
+const bassJob=([,len,s,note,rate],bpm,key=TONIC)=>{const d=len*15/bpm,n=note+key,q=CLEAN&&CLEAN_SET.has(s);return {k:`${q?'bq':'b'}|${s}|${n}|${d.toFixed(3)}|${rate}`,t:'bass',s,f:HZ*Math.pow(2,n/12),d,r:rate*bpm/60,...(q?{hq:1}:{})}};
 const chordJob=(c,bpm,key=TONIC)=>({k:'c|'+c+'|'+bpm+(key?'|'+key:''),t:'chord',ms:CH[c][0].map(m=>m+key),d:240/bpm,c:2900}),riserJob=(bpm,key=TONIC)=>({k:'r|'+bpm+(key?'|'+key:''),t:'riser',d:720/bpm,p:Math.pow(2,key/12)}),subEv=n=>[0,8,'sub',n,1];
 const KB={koto:[65,72,79,86],bell:[65,72,79,86],flute:[65,72,79]},TONE_G={flute:.27,bell:.5},toneJob=(i,m)=>({k:i+'|'+m,t:i,m});
 const CORE=['kick','snare','hat','open','clap','crash','impact','suck','iyo','pon','taiko','horn','scratch','zap',...Object.keys(KITS).slice(1).flatMap(k=>KIT_PARTS.map(s=>s+'_'+k))].map(fx).concat(Object.keys(KB).flatMap(i=>KB[i].map(m=>toneJob(i,m))));
@@ -1129,12 +1139,13 @@ Object.assign(Stage,{
 const $=i=>document.getElementById(i),el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.textContent=h;return e},clone=x=>JSON.parse(JSON.stringify(x));
 const COL={yoi:'#ff3d8b',growl:'#ff2d46',chain:'#ff7a00',screech:'#12cbe8',wob:'#7338ff',tear:'#e3122f',gun:'#ffb300',metal:'#b9c3cc',laser:'#ffe100',vox:'#ff8fb3',dive:'#2f6bff',stab:'#c8ff00',sub:'#88888a',krampus:'#24d36b',jingle:'#ffd23f',deep:'#404042',slide:'#5c5c5e',lfo:'#a82c1a',reese:'#818183',hollow:'#a07c2c'};
 const KEY='filth.v1';let save={};try{save=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+CLEAN=save.clean!==false;
 const own=(id,d)=>d&&Array.isArray(d.ev)&&(d.lock||d.lock===undefined&&!isDice(id)&&!PRESETS[id].dark&&JSON.stringify([d.drums,d.ev,d.kit||PRESETS[id].kit])!==JSON.stringify([PRESETS[id].drums,PRESETS[id].ev,PRESETS[id].kit]));
 const kept={};for(const id of ALL_DROPS){const d=save.drops&&save.drops[id];if(own(id,d)||isDice(id)&&!PRESETS[id].dark&&d&&Array.isArray(d.ev)&&d.ev.length)kept[id]={...d,drums:DRUMS[d.drums]?d.drums:PRESETS[id].drums,kit:KITS[d.kit]?d.kit:PRESETS[id].kit,lock:!isDice(id)||!!d.lock}}
 /* Filthmas comes on by itself from December 1 to January 6, unless the player has switched it on or off themselves */
 const inSeason=(d=>d.getMonth()===11||d.getMonth()===0&&d.getDate()<=6)(new Date());let seasonPick=save.season==='xmas'||save.season==='off'?save.season:null;SEASON=(seasonPick?seasonPick==='xmas':inSeason)?'xmas':null;
 const song=new Song({armed:lightIds()[0],bpm:save.bpm>=110&&save.bpm<=175?save.bpm:140,drops:kept,fat:save.fat!==false,audio:['playback','balanced','interactive'].includes(save.audio)?save.audio:save.snappy?'interactive':'balanced'});
-const store=()=>{try{localStorage.setItem(KEY,JSON.stringify({bpm:song.bpm,drops:Object.fromEntries(ALL_DROPS.map(id=>[id,{...song.drops[id],lock:!!song.drops[id].lock}])),fat:song.fat,audio:song.audio,season:seasonPick||undefined}))}catch(e){}};
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify({bpm:song.bpm,drops:Object.fromEntries(ALL_DROPS.map(id=>[id,{...song.drops[id],lock:!!song.drops[id].lock}])),fat:song.fat,audio:song.audio,clean:CLEAN,season:seasonPick||undefined}))}catch(e){}};
 
 let mr=null,cur='Drops',shown='idle',labId=lightIds()[0],sel=null;
 /* every visit starts in its own key */
@@ -1197,7 +1208,7 @@ song.onuse=(id,turned)=>{song.nxt[id]=song.get(id).lock?null:freshAny(id);if(son
 const nextJobs=bpm=>{const s=new Seq({},song);s.bpm=bpm;return ALL().flatMap(id=>s.jobsOf(id,song.get(id),NEXT_TONIC)).concat(HITS.filter(h=>h[0]!=='fx').flatMap(h=>DARK||h[0]==='tone'?[hitJob(h,NEXT_TONIC)]:[hitJob(h,NEXT_TONIC),echoJob(h,NEXT_TONIC)]))};
 tonicReady=bpm=>nextJobs(bpm).every(j=>Bank.map.has(j.k));
 setInterval(()=>{if(NEXT_TONIC==null)NEXT_TONIC=pick(TONICS.filter(k=>k!==TONIC));if(Bank.q.length)return;let n=0;for(const j of nextJobs((seq||loader).bpm))if(!Bank.need(j)&&++n>=4)break},1000);
-function tidy(){if(Bank.map.size<420)return;const s=seq||loader,live=new Set(CORE.concat(DARK?dkit(song.bpm):[],XM()?XCORE:[],HITS.map(h=>hitJob(h)),DARK?[]:HITS.filter(h=>h[0]!=='tone').map(h=>echoJob(h)),NEXT_TONIC==null?[]:nextJobs(s.bpm)).map(j=>j.k));for(const id of ALL())for(const c of[song.get(id),song.nxt[id]])s.jobsOf(id,c).forEach(j=>live.add(j.k));for(const k of [...Bank.map.keys()])if(!live.has(k))Bank.map.delete(k)}
+function tidy(){if(Bank.map.size<420)return;const s=seq||loader,live=new Set(CORE.concat(DARK?dkit(song.bpm):[],XM()?XCORE:[],HITS.map(h=>hitJob(h)),DARK?[]:HITS.filter(h=>h[0]!=='tone').map(h=>echoJob(h)),NEXT_TONIC==null?[]:nextJobs(s.bpm)).map(j=>j.k));for(const id of ALL())for(const c of[song.get(id),song.nxt[id]])s.jobsOf(id,c).forEach(j=>live.add(j.k));for(const k of [...live])if(!Bank.map.has(k)){const a=Bank.alt(k);if(a)live.add(a)}for(const k of [...Bank.map.keys()])if(!live.has(k))Bank.map.delete(k)}
 function count(n,to){const c=$('count');c.lastElementChild.textContent=!to?'to the drop':DARK?to==='break'?'to dubwise':'to the fog':to==='break'?'to the breakdown':'to the intro';c.hidden=!n;if(n&&+c.dataset.n!==n){c.firstElementChild.textContent=n;c.classList.toggle('hot',n<=4);c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop')}c.dataset.n=n}
 setInterval(()=>{if(!on||!ctx||ctx.state!=='running')return;const now=ctx.currentTime,ahead=document.hidden?1.6:.2+2*(ctx.baseLatency||.01);if(seq.t<now-.25)seq.t=now+.05;while(on&&seq.t<now+ahead)seq.tick()},25);
 
@@ -1314,7 +1325,7 @@ const tabs=[...document.querySelectorAll('nav button')];function tab(n){tabs.for
 
 /* ---- drop lab ---- */
 let labBar=0,brush={s:'growl',r:2,n:0},hist=[];const NOTE=['F','F♯','G','A♭','A','B♭','B','C','D♭','D','E♭','E'];
-function labMode(){$('labDrop').textContent=$('drums').textContent=$('kit').textContent='';for(const k in KITS)$('kit').append(new Option(KITS[k]+' kit',k));$('kit').hidden=DARK;for(const id of ids())$('labDrop').append(new Option(PRESETS[id].name,id));for(const d in DRUMS)if(!!DRUMS[d][5]===DARK)$('drums').append(new Option(DRUMS[d][0],d));[...$('pal').children].forEach(b=>b.hidden=DEEP.includes(b.dataset.s)!==DARK||XSOUNDS.includes(b.dataset.s)&&!XM());brush.s=DARK?'deep':XM()?'krampus':'growl'}
+function labMode(){$('labDrop').textContent=$('drums').textContent=$('kit').textContent='';for(const k in KITS)$('kit').append(new Option(KITS[k]+' kit',k));$('kit').hidden=DARK;$('cleanRow').hidden=DARK;for(const id of ids())$('labDrop').append(new Option(PRESETS[id].name,id));for(const d in DRUMS)if(!!DRUMS[d][5]===DARK)$('drums').append(new Option(DRUMS[d][0],d));[...$('pal').children].forEach(b=>b.hidden=DEEP.includes(b.dataset.s)!==DARK||XSOUNDS.includes(b.dataset.s)&&!XM());brush.s=DARK?'deep':XM()?'krampus':'growl'}
 for(let i=0;i<4;i++){const b=el('button','chip','Bar '+(i+1));b.onclick=()=>{labBar=i;sel=null;drawLab()};$('bars').append(b)}
 for(const s in SOUNDS){const b=el('button','chip',SOUNDS[s][0]);b.dataset.s=s;b.style.setProperty('--c',COL[s]);b.onclick=()=>{brush.s=s;if(sel)edit(()=>{sel[2]=s});else audition([0,4,s,brush.n,brush.r]);drawLab()};$('pal').append(b)}
 for(const[r,n]of RATES){const b=el('button','chip',n);b.dataset.r=r;b.onclick=()=>{brush.r=r;if(sel)edit(()=>{sel[4]=r});drawLab()};$('rates').append(b)}
@@ -1340,6 +1351,8 @@ const nudge=d=>{const v=Math.max(-12,Math.min(24,(sel?sel[3]:brush.n)+d));brush.
 $('lock').onclick=()=>{if(D().lock){D().lock=false;song.onuse(labId)}else hold();store();drawLab();paint()};
 const BUF={smooth:'playback',balanced:'balanced',snappy:'interactive'},setBuf=(a,go)=>{song.audio=a;for(const k in BUF)$(k).setAttribute('aria-pressed',BUF[k]===a);store();if(go&&ctx){stop();reopen()}};for(const k in BUF)$(k).onclick=()=>setBuf(BUF[k],true);
 const setSub=f=>{song.fat=f;$('fat').setAttribute('aria-pressed',f);$('lean').setAttribute('aria-pressed',!f);sub();store()};$('fat').onclick=()=>setSub(true);$('lean').onclick=()=>setSub(false);
+/* Bass: Clean or Original for the growls. The other version keeps playing until the chosen one is rendered */
+const setClean=(v,go)=>{CLEAN=v;$('clean').setAttribute('aria-pressed',v);$('gritty').setAttribute('aria-pressed',!v);store();if(!go||!ctx)return;if(seq&&seq.scene&&seq.scene!=='lead')seq.load(seq.scene,true);loadAll();if(on)shout(v?'Clean bass. Give it a few seconds.':'Original grit. Give it a few seconds.',2400)};$('clean').onclick=()=>setClean(true,true);$('gritty').onclick=()=>setClean(false,true);
 
 /* ---- tempo: the new speed is rendered first, then swaps in on a bar line ---- */
 const loader=new Seq({},song);let bpmT=0,want=song.bpm;function tempo(d){want=Math.max(110,Math.min(175,want+d));$('bpm').textContent=want;$('bpmBox').classList.add('wait');clearTimeout(bpmT);bpmT=setTimeout(()=>{const s=new Seq({},song);s.bpm=want;const id=seq&&seq.scene&&seq.scene!=='lead'?seq.scene:song.armed;s.load(song.armed,true);s.load(id,true);const w=want,poll=()=>{if(w!==want)return;if(!s.ready(id))return setTimeout(poll,120);song.bpm=w;loader.bpm=w;if(seq)seq.pendBpm=w;loadAll();store();$('bpmBox').classList.remove('wait');paint()};poll()},450)}
@@ -1410,7 +1423,7 @@ function setSeason(v){v=v||null;if(v===SEASON)return;seasonPick=v||'off';const w
 $('xmas').onclick=()=>setSeason(SEASON?null:'xmas');
 function loadAll(){const s=new Seq({},song);if(XM())XCORE.forEach(j=>Bank.need(j));for(const h of HITS){if(h[0]!=='fx')Bank.need(hitJob(h));if(!DARK&&h[0]!=='tone')Bank.need(echoJob(h))}for(const id of ALL())s.load(id);for(const id of ALL())if(song.nxt[id])s.load(id,false,song.nxt[id])}
 openAudio();for(const id of ALL())if(!song.get(id).lock)song.nxt[id]=freshAny(id);
-playIcon();$('bpm').textContent=song.bpm;setSub(song.fat);setBuf(song.audio);dress();labMode();drawPads();tab('Drops');tint('idle');Stage.init($('cv'));Bank.boot(ctx.sampleRate);loader.load(ids()[0]);CORE.forEach(j=>Bank.need(j));loadAll();paint();
+playIcon();$('bpm').textContent=song.bpm;setSub(song.fat);setBuf(song.audio);setClean(CLEAN);dress();labMode();drawPads();tab('Drops');tint('idle');Stage.init($('cv'));Bank.boot(ctx.sampleRate);loader.load(ids()[0]);CORE.forEach(j=>Bank.need(j));loadAll();paint();
 if(document.fonts&&document.fonts.load)document.fonts.load('40px "Dela Gothic One"',Object.values(SOUNDS).map(s=>s[1]).join('')+'ゴドいよぉぉ〜ポンプーカキュッ!').catch(()=>{});
 idle();requestAnimationFrame(frame);
 if(location.hash==='#debug')window.FM={Bank,song,setDark,setSeason,get season(){return SEASON},boss,setAuto,get auto(){return auto},get dark(){return DARK},get seq(){return seq},get ctx(){return ctx},get rig(){return rig},start,stop,launch,hit,fxOn,fxOff,mp3,Slip,get take(){return take}};
