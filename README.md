@@ -1,4 +1,4 @@
-# Filth machine
+# Filth Factory
 
 A dubstep machine you play with big buttons, in manga style. It runs in the browser on a phone or a computer, with nothing to install.
 

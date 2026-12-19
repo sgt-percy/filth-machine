@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Filth machine</title>
-<meta name="claude:search" content="Filth machine is a dubstep maker you play with big buttons. Launch a breakdown, a build-up and six filthy drops, fire growls, screeches and air horns on top, drag a live wobble bass, hold to stutter or tape-stop, edit every drop step by step, and record a take as MP3. Or hand the controls to the Foreman, an auto DJ who plays a continuous mix. Bold manga look with a masked oni DJ whose mouth is a subwoofer. Also: groovebox, bass music app, wobble synth, beat maker, launchpad.">
+<title>Filth Factory</title>
+<meta name="claude:search" content="Filth Factory is a dubstep maker you play with big buttons. Launch a breakdown, a build-up and six filthy drops, fire growls, screeches and air horns on top, drag a live wobble bass, hold to stutter or tape-stop, edit every drop step by step, and record a take as MP3. Or hand the controls to the Foreman, an auto DJ who plays a continuous mix. Bold manga look with a masked oni DJ whose mouth is a subwoofer. Also: groovebox, bass music app, wobble synth, beat maker, launchpad.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@700&family=Dela+Gothic+One&display=swap">
@@ -44,7 +44,7 @@ h1{font:400 18px/1 var(--big);margin:0;flex:1}
 </style>
 <header>
   <button id="play" aria-label="Play"></button>
-  <h1>Filth machine</h1>
+  <h1>Filth Factory</h1>
   <div class="bpm" id="bpmBox"><button id="slower" aria-label="Slower">−</button><output id="bpm" aria-label="Beats per minute">140</output><button id="faster" aria-label="Faster">+</button></div>
   <button id="rec" aria-label="Record" aria-pressed="false"><i></i></button>
 </header>
@@ -115,7 +115,7 @@ button:disabled{opacity:.4}.lbl{font-size:15px;min-width:48px}
     <div class="row"><span class="lbl">Drums</span><select id="drums" aria-label="Drum pattern"></select><select id="kit" aria-label="Drum kit"></select></div>
     <div class="row"><span class="lbl">Sub</span><button class="chip" id="fat" aria-pressed="true">Fat</button><button class="chip" id="lean" aria-pressed="false">Phone speaker</button></div>
     <div class="row"><span class="lbl">Audio</span><button class="chip" id="smooth" aria-pressed="false">Smooth</button><button class="chip" id="balanced" aria-pressed="true">Balanced</button><button class="chip" id="snappy" aria-pressed="false">Fastest</button></div>
-    <span>Version 1.10</span>
+    <span>Version 1.11</span>
   </div>
 </div>
 <div id="fx" aria-label="Hold effects"></div>
@@ -1143,7 +1143,7 @@ let dl=null;if(window.claude&&claude.use)claude.use('downloads').then(d=>{dl=d})
 const script=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.head.append(s)});
 async function mp3(blob,prog){if(!window.lamejs)await script(window.LAME_URL||'https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js');const a=await ctx.decodeAudioData(await blob.arrayBuffer()),n=a.length,L=a.getChannelData(0),R=a.numberOfChannels>1?a.getChannelData(1):L,enc=new lamejs.Mp3Encoder(2,a.sampleRate,192),out=[],B=1152*24,f=x=>{const o=new Int16Array(x.length);for(let i=0;i<x.length;i++)o[i]=Math.max(-1,Math.min(1,x[i]))*32767;return o};
   for(let i=0;i<n;i+=B){const d=enc.encodeBuffer(f(L.subarray(i,i+B)),f(R.subarray(i,i+B)));if(d.length)out.push(new Uint8Array(d));prog(i/n);await new Promise(r=>setTimeout(r))}const e=enc.flush();if(e.length)out.push(new Uint8Array(e));return new Blob(out,{type:'audio/mpeg'})}
-$('takeSave').onclick=async()=>{if(!take)return;const T=take,b=$('takeSave');if(b.disabled)return;b.disabled=true;try{if(!T.mp3){T.mp3=await mp3(T.blob,p=>{$('takeMsg').textContent='Making MP3 '+(p*100|0)+'%'})}$('takeMsg').textContent='Your take, '+mmss(T.len);if(!dl&&!window.claude){/* hosted on its own site: an ordinary download */const l=document.createElement('a');l.href=URL.createObjectURL(T.mp3);l.download='filth-machine-take.mp3';document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(l.href),6e4);$('takeMsg').textContent='Saved. Go annoy someone.';return}if(!dl){$('takeMsg').textContent='Saving isn’t available in this view. Open the app on claude.ai.';return}await dl.save({filename:'filth-machine-take.mp3',data:T.mp3});$('takeMsg').textContent='Saved. Go annoy someone.'}catch(e){$('takeMsg').textContent=e&&e.code==='declined'?'Not saved. Your take is still here.':'Couldn’t save that take. Try again.'}finally{b.disabled=false}};
+$('takeSave').onclick=async()=>{if(!take)return;const T=take,b=$('takeSave');if(b.disabled)return;b.disabled=true;try{if(!T.mp3){T.mp3=await mp3(T.blob,p=>{$('takeMsg').textContent='Making MP3 '+(p*100|0)+'%'})}$('takeMsg').textContent='Your take, '+mmss(T.len);if(!dl&&!window.claude){/* hosted on its own site: an ordinary download */const l=document.createElement('a');l.href=URL.createObjectURL(T.mp3);l.download='filth-factory-take.mp3';document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(l.href),6e4);$('takeMsg').textContent='Saved. Go annoy someone.';return}if(!dl){$('takeMsg').textContent='Saving isn’t available in this view. Open the app on claude.ai.';return}await dl.save({filename:'filth-factory-take.mp3',data:T.mp3});$('takeMsg').textContent='Saved. Go annoy someone.'}catch(e){$('takeMsg').textContent=e&&e.code==='declined'?'Not saved. Your take is still here.':'Couldn’t save that take. Try again.'}finally{b.disabled=false}};
 
 /* ---- paint ---- */
 function tint(id){const l=DARK?['#22315c','#dc3a22']:LOOK[id]||LOOK.idle;document.documentElement.style.setProperty('--bg',l[0]===PAPER||l[0]===INK?l[1]:l[0]);document.documentElement.style.setProperty('--hot',l[1])}
@@ -1182,7 +1182,7 @@ $('play').onclick=()=>on?stop():start('break');
 /* ---- go ---- */
 const ALL=()=>[ids()[0],'break','build','intro',...ids().slice(1)];
 /* the secret switch: hold the character until the lights go out */
-function setDark(v){if(v===DARK)return;const was=on,keep=auto,clang=Bank.get('pad'+bassJob([0,4,'metal',0,2],song.bpm).k);if(on)stop(true);DARK=v;document.documentElement.classList.toggle('dark',v);document.querySelector('h1').textContent=v?'Bass knight':'Filth machine';$('cv').setAttribute('aria-label',v?'The oni DJ in a samurai helm, his mask opening with the bass':'A masked oni DJ whose mouth opens with the bass');HITS=v?DARK_HITS:LIGHT_HITS;
+function setDark(v){if(v===DARK)return;const was=on,keep=auto,clang=Bank.get('pad'+bassJob([0,4,'metal',0,2],song.bpm).k);if(on)stop(true);DARK=v;document.documentElement.classList.toggle('dark',v);document.querySelector('h1').textContent=v?'Bass knight':'Filth Factory';$('cv').setAttribute('aria-label',v?'The oni DJ in a samurai helm, his mask opening with the bass':'A masked oni DJ whose mouth opens with the bass');HITS=v?DARK_HITS:LIGHT_HITS;
   for(const n of['intro','break','build']){song.sc[n]=freshAny(n);song.nxt[n]=null;song.used[n]=0}song.armed=labId=ids()[0];sel=null;hist=[];for(const id of ALL())if(!song.get(id).lock&&!song.nxt[id])song.nxt[id]=freshAny(id);
   [...$('voices').children].forEach((b,i)=>b.textContent=(v?['Wobble','Reese','Siren']:['Growl','Screech','Robot'])[i]);$('f-crush').firstChild.textContent=v?'Dub echo':'Crush';$('xy').querySelector('p').textContent=v?'Drag to play the sub. Up opens it. Add fingers for chords.':'Drag to growl. Up opens the mouth. Add fingers for chords.';Stage.night=v;Stage.words.length=0;Stage.size();Stage.flick=1;labMode();drawPads();loadAll();mount();if(clang&&ctx.state==='running')rig.play(clang,ctx.currentTime+.02,rig.hit,.7);tint('idle');if(cur==='Lab')drawLab();paint();idle();
   if(was){const go=()=>DARK===v&&!on&&(loader.ready('intro')?start('intro'):setTimeout(go,120));setTimeout(go,500)}else if(keep)setAuto(false,true)}
