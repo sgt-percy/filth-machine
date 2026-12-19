@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Filth machine</title>
-<meta name="claude:search" content="Filth machine is a dubstep maker you play with big buttons. Launch a breakdown, a build-up and six filthy drops, fire growls, screeches and air horns on top, drag a live wobble bass, hold to stutter or tape-stop, edit every drop step by step, and record a take as MP3. Bold manga look with a masked oni DJ whose mouth is a subwoofer. Also: groovebox, bass music app, wobble synth, beat maker, launchpad.">
+<meta name="claude:search" content="Filth machine is a dubstep maker you play with big buttons. Launch a breakdown, a build-up and six filthy drops, fire growls, screeches and air horns on top, drag a live wobble bass, hold to stutter or tape-stop, edit every drop step by step, and record a take as MP3. Or hand the controls to the Foreman, an auto DJ who plays a continuous mix. Bold manga look with a masked oni DJ whose mouth is a subwoofer. Also: groovebox, bass music app, wobble synth, beat maker, launchpad.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@700&family=Dela+Gothic+One&display=swap">
@@ -33,7 +33,11 @@ h1{font:400 18px/1 var(--big);margin:0;flex:1}
 #stage{position:relative;background:var(--bg);border-bottom:5px solid var(--ink);overflow:hidden}
 #stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #mc{position:absolute;left:10px;bottom:12px;max-width:min(62%,320px);background:#fff;border:3px solid var(--ink);padding:5px 10px 6px;font-size:16px;line-height:1.15;box-shadow:4px 4px 0 var(--ink);transform:rotate(-1.5deg);transition:opacity .15s}
-#mc.off{opacity:0}#take:not([hidden])~#mc,#stage:has(#take:not([hidden])) #mc{opacity:0}#mc b{display:block;font-size:13px;color:#c4102a}
+#mc.off{opacity:0;pointer-events:none}#take:not([hidden])~#mc,#stage:has(#take:not([hidden])) #mc{opacity:0;pointer-events:none}#mc b{display:block;font-size:13px;color:#c4102a}
+#mc button{display:block;margin-top:7px;height:40px;padding:0 14px;background:var(--ink);color:var(--paper);border-radius:6px;font:400 14px/1 var(--big)}
+/* the Foreman's switch: lit while he has the controls */
+#auto{position:absolute;left:10px;top:10px;height:40px;padding:0 12px 0 10px;display:flex;align-items:center;gap:7px;background:var(--paper);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);transform:skewX(-7deg);font:400 14px/1 var(--big);color:var(--ink)}
+#auto i{width:12px;height:12px;border-radius:50%;background:#b9b3a6;border:2px solid var(--ink)}#auto[aria-pressed=true]{background:var(--hot)}#auto[aria-pressed=true] i{background:#ff2d46;animation:lamp .86s steps(2) infinite}@keyframes lamp{50%{background:var(--paper)}}
 #count{position:absolute;right:12px;top:8px;text-align:center;font:400 clamp(44px,15vw,84px)/.95 var(--big);color:#fff;-webkit-text-stroke:10px var(--ink);paint-order:stroke fill;pointer-events:none}#count b{display:block;font-weight:400}#count small{display:block;position:relative;margin-top:7px;font:400 15px/1 var(--big);-webkit-text-stroke:6px var(--ink);paint-order:stroke fill}#count.hot{color:#ffe100}#count.pop b{animation:pop .22s ease-out}@keyframes pop{from{transform:scale(1.45)}}
 #take{position:absolute;inset:auto 0 0 0;background:var(--hot);border-top:4px solid var(--ink);display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px}#take span{flex:1 1 100px}
 .btn{background:var(--ink);color:var(--paper);border-radius:8px;height:44px;padding:0 14px;font-size:16px}.btn.alt{background:var(--paper);color:var(--ink);border:3px solid var(--ink)}
@@ -44,7 +48,8 @@ h1{font:400 18px/1 var(--big);margin:0;flex:1}
   <div class="bpm" id="bpmBox"><button id="slower" aria-label="Slower">−</button><output id="bpm" aria-label="Beats per minute">140</output><button id="faster" aria-label="Faster">+</button></div>
   <button id="rec" aria-label="Record" aria-pressed="false"><i></i></button>
 </header>
-<div id="stage"><canvas id="cv" role="img" aria-label="A masked oni DJ whose mouth opens with the bass"></canvas><div id="count" hidden><b>4</b><small>to the drop</small></div><div id="mc" aria-live="off"><b>MC Claude</b><span id="line">Smash a drop.</span></div>
+<div id="stage"><canvas id="cv" role="img" aria-label="A masked oni DJ whose mouth opens with the bass"></canvas><div id="count" hidden><b>4</b><small>to the drop</small></div><div id="mc" aria-live="off"><b>The Foreman</b><span id="line">Smash a drop.</span><button id="askYes" hidden>Take over</button></div>
+  <button id="auto" aria-pressed="false" title="The Foreman plays a continuous mix. Tap again to take back the controls."><i></i>Auto DJ</button>
   <div id="take" hidden><span id="takeMsg">Take 0:00</span><button class="btn" id="takePlay">Play</button><button class="btn" id="takeSave">Save MP3</button><button class="btn alt" id="takeToss">Toss</button></div></div>
 <style>
 #clock{display:grid;grid-template-columns:repeat(16,1fr);gap:3px;background:var(--ink);padding:0 4px 5px;height:15px}#clock i{background:#4a4552}#clock i:nth-child(4n+1){background:#857f90}#clock i.on{background:var(--hot)}
@@ -93,8 +98,8 @@ button:disabled{opacity:.4}.lbl{font-size:15px;min-width:48px}
 /* Bass knight: indigo, moonlight and vermilion */
 .dark{--paper:#ece8d8}.dark header,.dark nav,.dark #fx,.dark #clock{background:#0b1020}.dark #clock i{background:#22315c}.dark #clock i:nth-child(4n+1){background:#6c80b4}.dark #app,.dark #panel{background:#0b1020}.dark body{color:#ece8d8}.dark .pad{border-color:#ece8d8;border-width:3px}.dark .pad::before{background-image:radial-gradient(circle,#0b1020 27%,transparent 30%)}.dark .pad .n,.dark .pad .j{color:#ece8d8}.dark .pad.on{box-shadow:inset 0 0 0 4px #dc3a22}.dark .pad.on::after{background:repeating-radial-gradient(circle,#dc3a22 0 3px,transparent 3px 26px);animation:none;opacity:.55}.dark .pad.next{animation-duration:.86s}.dark #play{background:#dc3a22;color:#fff}.dark nav button[aria-selected=true]{background:#ece8d8;color:#0b1020}
 .dark .chip,.dark select{background:#182343;color:#ece8d8;border-color:#6c80b4}.dark .chip[aria-pressed=true]{background:#ece8d8;color:#0b1020}.dark #pal .chip{background:var(--c);color:#fff}.dark #pal .chip[aria-pressed=true]{color:#fff;box-shadow:0 0 0 3px #0b1020,0 0 0 6px #ece8d8}.dark #grid{background:#0b1020}.dark #grid .c{background:#182343;border-color:#33467c}.dark #grid .c.b{background:#22315c}.dark #grid .e{border-color:#ece8d8}.dark #grid .e.sel{outline-color:#dc3a22}
-.dark #fx button{background:#182343;color:#ece8d8;border:2px solid #33467c}.dark #fx button.on{background:#dc3a22;color:#fff}.dark #xy{border-color:#ece8d8}.dark #xy i{border-color:#0b1020}.dark #xy i.on{background:#41568f}.dark #mc{background:#0b1020;color:#ece8d8;border-color:#ece8d8;box-shadow:none}.dark #mc b{color:#ff7a5e}.dark #count.hot{color:#ff6a4c}.dark #clock i.on{background:#dc3a22}.dark #take{background:#ece8d8;color:#0b1020}.dark .scene .j{color:#a9b4d4}
-#stage,#scenes .pad,#hits .pad,nav button,header button{touch-action:none}#tLab,#tLab button,#tLab select{touch-action:pan-y}#tLab #grid{touch-action:none}
+.dark #fx button{background:#182343;color:#ece8d8;border:2px solid #33467c}.dark #fx button.on{background:#dc3a22;color:#fff}.dark #xy{border-color:#ece8d8}.dark #xy i{border-color:#0b1020}.dark #xy i.on{background:#41568f}.dark #mc{background:#0b1020;color:#ece8d8;border-color:#ece8d8;box-shadow:none}.dark #mc b{color:#ff7a5e}.dark #count.hot{color:#ff6a4c}.dark #clock i.on{background:#dc3a22}.dark #take{background:#ece8d8;color:#0b1020}.dark #mc button{background:#ece8d8;color:#0b1020}.dark #auto{background:#0b1020;color:#ece8d8;border-color:#ece8d8;box-shadow:none}.dark #auto i{background:#33467c;border-color:#ece8d8}.dark #auto[aria-pressed=true]{background:#dc3a22;color:#fff}.dark #auto[aria-pressed=true] i{background:#0b1020}.dark .scene .j{color:#a9b4d4}
+#stage,#scenes .pad,#hits .pad,nav button,header button,#auto,#mc button{touch-action:none}#tLab,#tLab button,#tLab select{touch-action:pan-y}#tLab #grid{touch-action:none}
 @media(min-width:860px){#app{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto auto 1fr auto auto}header{grid-column:1/-1}#stage{grid-column:1;grid-row:2/5;border:0;border-right:5px solid var(--ink)}#clock{grid-column:1/-1;grid-row:5;height:18px;padding-top:4px}nav{grid-column:2;grid-row:2}#panel{grid-column:2;grid-row:3;height:auto}#fx{grid-column:2;grid-row:4}.pad .n{font-size:18px}#tHits .n{font-size:15px}}
 @media(max-height:560px) and (max-width:859px){#panel{height:230px}#fx button{height:44px}}
 </style>
@@ -110,7 +115,7 @@ button:disabled{opacity:.4}.lbl{font-size:15px;min-width:48px}
     <div class="row"><span class="lbl">Drums</span><select id="drums" aria-label="Drum pattern"></select></div>
     <div class="row"><span class="lbl">Sub</span><button class="chip" id="fat" aria-pressed="true">Fat</button><button class="chip" id="lean" aria-pressed="false">Phone speaker</button></div>
     <div class="row"><span class="lbl">Audio</span><button class="chip" id="smooth" aria-pressed="false">Smooth</button><button class="chip" id="balanced" aria-pressed="true">Balanced</button><button class="chip" id="snappy" aria-pressed="false">Fastest</button></div>
-    <span>Version 1.6</span>
+    <span>Version 1.7</span>
   </div>
 </div>
 <div id="fx" aria-label="Hold effects"></div>
@@ -663,6 +668,71 @@ Object.assign(Seq.prototype,{
  P.tick=function(){if(this.wh&&this.step===0&&--this.wh===0){const r=this.r,t=this.t;[r.drum,r.music,r.pat].forEach((b,i)=>{b.gain.cancelScheduledValues(t-.02);b.gain.setTargetAtTime(this.back[i],t-.02,.004)});this.bar=0;this.vis(t,'scene',this.scene);this.land(t)}
    if(this.wh){const s=this.step;this.vis(this.t,'step',s);if(s%4===0)this.vis(this.t,'left',(this.wh-1)*4+4-(s>>2));this.t+=this.s16;if(++this.step===16){this.step=0}return}tick.call(this)};
  P.land=function(t){this.d('dkick',0,t,1);this.d('bowl',0,t,.45);this.d('dopen',0,t,.5);this.fx('impact',t,.4)}}
+/* ---------- THE FOREMAN: a continuous mix that plays itself ---------- */
+/* Every change lands where it would by hand: drops, intros and breakdowns on an 8-bar line, builds sized to reach one.
+   A track is built around one drop. It comes in by an intro, a breakdown or a switch, drops, breaks down, builds, drops again,
+   then hands over to the next track. To keep it from settling: section lengths change; builds run 4 or 8 bars, and now and then
+   fake you out with 8 more; a breakdown can slam straight into the drop; drops switch to a partner drop and back; tracks change
+   by breakdown, by intro, or drop to drop; a stutter, tape stop or dub echo on the way out; and in the second mode, the odd rewind.
+   You can still tap anything. The Foreman plays what you picked and carries on from there. */
+class Foreman{
+  constructor(){this.bag=[];this.fx=()=>{};this.reset()}
+  reset(){this.T=null;this.plan=null;this.block=null}
+  all(){return DARK?DARK_IDS:DROP_IDS}
+  /* drops come out of a shuffled bag, so every one gets a turn before any comes round again */
+  draw(not){const A=this.all();this.bag=this.bag.filter(x=>A.includes(x)&&x!==not);if(!this.bag.length)this.bag=deal(A.filter(x=>x!==not),A.length-1);return this.bag.shift()}
+  /* a new track: its drop, a partner for switch-ups, and how far through it we are (0 before the first drop, 1 after it, 2 after the second) */
+  track(q,D){const A=this.all(),n=this.T?this.T.n+1:0;D=D||this.T&&this.T.up||this.draw(this.T&&this.T.drop);this.bag=this.bag.filter(x=>x!==D);
+    const T=this.T={drop:D,alt:pick(A.filter(x=>x!==D)),phase:0,up:null,n,rw:0};q.load(D,true);q.load(T.alt);return T}
+  tell(q,k,t=q.t){q.vis(t,'auto',k)}
+  /* called as each section starts, or when the Foreman joins one already playing: how long it runs and what follows */
+  enter(q,id,was,join){
+    const old=this.plan,P=this.plan={id,len:0,to:null,at:0,sent:null,moves:[]},from=join?q.bar+1:0,planned=!join&&!!old&&old.sent===id;
+    /* the first bar the next section can be queued in must still be ahead of us */
+    const fit=(len,lead)=>{while(len-lead<from)len+=8;return len};
+    let T=this.T;if(id==='lead')return;
+    if(id==='build'||soft(id))this.block=null;
+    if(id==='build'){if(!join&&q.len>=4&&q.len<=8&&chance(.16))P.psych=q.len-2;return}
+    if(soft(id)){
+      if(!T||T.phase>1||id==='intro'&&T.phase>0){T=this.track(q);if(T.n&&!join)this.tell(q,'track')}
+      q.song.armed=T.drop;q.load(T.drop,true);
+      let len=id==='intro'?pick([16,16,16,8,24]):pick([8,16,16]);
+      if(id==='break'&&T.phase===1&&chance(.15)){P.to=T.drop;P.surprise=1}
+      else{P.to='build';if(len>=16&&chance(.3))len-=4}
+      P.len=fit(len,1);P.at=P.len-1;return}
+    if(!PRESETS[id])return;
+    const B=this.block;
+    if(planned&&B&&B.runs.length&&B.runs[0][0]===id){const r=B.runs.shift();P.len=r[1];P.to=B.runs.length?B.runs[0][0]:B.exit;this.tell(q,'switch')}
+    else{
+      /* a new run of drops: this track's first or second, the next track by a switch, or the player's own pick */
+      const fresh=!T||id!==T.drop&&id!==T.alt;
+      if(fresh){T=this.track(q,id);if(T.n&&planned)this.tell(q,'track')}else if(planned&&old.surprise)this.tell(q,'surprise');
+      T.phase=fresh?1:PRESETS[was]?T.phase||1:Math.min(2,T.phase+1);
+      const E=id===T.drop?T.alt:T.drop,runs=(T.phase<2?pick([[16],[16],[16],[24],[8,8],[8,8,8]]):pick([[16],[16],[24],[32],[16,8],[8,8,8],[8,16]])).map((n,i)=>[i%2?E:id,n]);
+      let exit='break';if(T.phase>1){T.up=this.draw(T.drop);q.load(T.up,true);exit=pick(['break','break','intro',T.up,T.up])}
+      const r=runs.shift();this.block={runs,exit};P.to=runs.length?runs[0][0]:exit;P.len=fit(r[1],soft(P.to)?4:1);
+      if(DARK&&!join&&T.phase===1&&!T.rw&&!PRESETS[was]&&chance(.3)){T.rw=1;P.moves.push([1,8,'rewind'])}}
+    /* a flourish on the way out, on the last beats before the change */
+    const hard=!soft(P.to);if(DARK){if(chance(.33))P.out=[12,'echo']}else if(chance(hard?.35:.18))P.out=[8,hard?'stutter':'tape'];
+    P.at=P.len-(hard?1:4)}
+  /* called before every sixteenth is scheduled. Changes are queued early in a bar, so a drop still gets its beat of silence */
+  step(q){
+    if(q.wh||!q.scene||q.scene==='lead')return;
+    if(!this.plan||this.plan.id!==q.scene)this.enter(q,q.scene,null,true);
+    const P=this.plan,s=q.step,b=q.bar;
+    if(P.psych===b&&s===1){P.psych=null;if(q.extend())this.tell(q,'psych',q.t+15*q.s16)}
+    for(const m of P.moves)if(!m.done&&m[0]===b&&m[1]===s){m.done=1;if(m[2]==='rewind'&&!q.next&&q.wheel(q.t))this.tell(q,'rewind')}
+    if(P.out&&b===P.len-1&&s===P.out[0]&&P.sent&&q.next===P.sent){const k=P.out[1];this.fx(k,q.t,(k==='echo'?4:8)*q.s16)}
+    if(s!==1||!P.to)return;
+    if(q.next&&q.next!==P.sent){P.to=null;return}/* the player queued something: they lead, and the Foreman picks up after it */
+    if(P.sent){if(!q.next){P.sent=null;P.len+=8;P.at+=8}return}/* they cancelled ours: go round once more */
+    if(b!==P.at){while(P.at<b){P.at+=8;P.len+=8}return}
+    if(!q.ready(P.to)){q.load(P.to,true);P.len+=8;P.at+=8;return}/* not rendered yet: one more phrase */
+    q.next=P.sent=P.to;q.rush=0;q.vis(q.t,'plan')}
+}
+{const P=Seq.prototype,go=P.go,tick=P.tick;
+ P.go=function(id){const was=this.scene;go.call(this,id);if(this.auto)this.auto.enter(this,id,was)};
+ P.tick=function(){if(this.auto)this.auto.step(this);tick.call(this)}}
 /* ---------- THE STAGE: manga panel drawn on canvas ---------- */
 const INK='#0c0b0e',PAPER='#fffdf6';
 const LOOK={idle:['#ff2d46','#ffe100'],intro:['#fffdf6','#ff2d46'],break:['#63c7ff','#ff6f91'],build:['#ffdc00','#ff2d46'],lead:['#0c0b0e','#ff2d46'],
@@ -822,19 +892,28 @@ function revive(){const old=rig;for(const k in held){held[k]=null;$('f-'+k).clas
 function sub(){if(rig)rig.shelf.gain.setTargetAtTime(song.fat?DARK?2:2.5:-5,ctx.currentTime,.02)}
 for(const ev of['pointerup','click','touchend','keydown'])addEventListener(ev,()=>wake(),{capture:true,passive:true});
 
-/* what MC Claude shouts */
+/* what the Foreman shouts */
 const SAY={idle:['Smash a drop.'],intro:['Deep breaths, everybody.','Warm up those necks.'],break:['Pretty, right? It won’t last.','Hit Build-up when you’re ready.','Enjoy the calm.'],build:['Hold on to something.','Oh no. Oh no no no.','Everybody get low!'],
   drop:['DISGUSTING.','That is FILTHY.','Call your mom.','My neck!','Who allowed this?!','REWIND!','Put it back. PUT IT BACK.','Illegal in nine countries.','Open this pit up!']};
 const HUSH={idle:['Lights out. Pick a tune.'],intro:['Eyes down.','Let it breathe.'],break:['Less is more.','Listen to the space.'],build:['Patience.','Wait for it…'],drop:['Feel that in your chest.','Respect the sub.','Clean cut.','Nod. Just nod.','Silence, then this.','Big tune.']};
 let mcT=0,lastSay='';function mc(kind,ms=2400){const a=(DARK?HUSH:SAY)[kind].filter(x=>x!==lastSay),s=a[Math.random()*a.length|0]||SAY[kind][0];lastSay=s;shout(s,ms)}
-function shout(s,ms=2400){$('line').textContent=s;$('mc').classList.remove('off');clearTimeout(mcT);if(ms)mcT=setTimeout(()=>$('mc').classList.add('off'),ms)}
+/* the Foreman's own lines: offering to take the controls, and calling his moves once he has them */
+const BOSS={idle:['Smash a drop. Or want me to take the controls?'],stuck:['You’ve been on this one a while. Want me to take the controls?','Stuck on a loop? I can take over.','Long shift. Want me to drive for a bit?'],
+  on:['I’ve got the controls. Sit back.','Shift’s started. Hands off the decks.','The Foreman’s driving now.'],off:['All yours.','Back to you, boss.'],track:['Next track. Keep up.','New track, same filth.','Next one off the line.'],
+  switch:['SWITCH UP!','Plot twist!','Same pit, new monster.'],surprise:['No build. No mercy.','Who needs a build-up?','Surprise inspection!'],psych:['Psych! One more section.','Not yet. Overtime!']};
+const BOSS_HUSH={idle:['Lights out. Pick a tune, or let me select.'],stuck:['Long time on one riddim. Want me to select?','Let me take the decks for a bit?'],on:['I’ll select. You listen.','Leave it with me.'],off:['Your selection.','Over to you.'],
+  track:['Next dubplate.','Another one from the box.'],switch:['Switch the riddim.','Same session, new plate.'],surprise:['Straight in.','No warning.'],psych:['Hold it… hold it.','Not yet.'],rewind:['Pull up! Come again, selecta!','Wheel it!']};
+const boss_=k=>{const L=(DARK?BOSS_HUSH:BOSS)[k];return L&&pick(L)};
+function ask(s,ms){shout(s,ms);$('mc').classList.add('ask');$('askYes').hidden=false}
+const idle=()=>ask(boss_('idle'),0);
+function shout(s,ms=2400){$('mc').classList.remove('ask');$('askYes').hidden=true;$('line').textContent=s;$('mc').classList.remove('off');clearTimeout(mcT);if(ms)mcT=setTimeout(()=>$('mc').classList.add('off'),ms)}
 
 /* ---- transport ---- */
 const ICON={play:'<svg viewBox="0 0 20 20" fill="currentColor"><path d="M3 1l16 9-16 9z"/></svg>',stop:'<svg viewBox="0 0 20 20" fill="currentColor"><path d="M2 2h16v16H2z"/></svg>'};
 const playIcon=()=>{$('play').innerHTML=on?ICON.stop:ICON.play;$('play').setAttribute('aria-label',on?'Stop':'Play')};
-function start(id){if(stale&&!on)reopen();wake();if(on)return launch(id);const old=rig;mount();old.vol.disconnect();Q=[];seq=new Seq(rig,song);seq.vis=(t,...a)=>Q.push([t,a]);
+function start(id){if(stale&&!on)reopen();wake();if(on)return launch(id);const old=rig;mount();old.vol.disconnect();Q=[];seq=new Seq(rig,song);seq.vis=(t,...a)=>Q.push([t,a]);if(auto){boss.reset();seq.auto=boss}
   const drop=PRESETS[id];if(drop){song.armed=id;seq.after=id}seq.load(id,true);seq.next=drop?'lead':id;seq.t=ctx.currentTime+.12;on=true;Bank.gentle=true;playIcon();paint()}
-function stop(){if(!on)return;on=false;Bank.gentle=false;Bank.pump();const r=rig;r.vol.gain.setTargetAtTime(0,ctx.currentTime,.02);setTimeout(()=>r.vol.disconnect(),260);mount();seq=null;Q=[];Stage.on('scene','idle');shown='idle';tint('idle');count(0);document.querySelectorAll('#clock i.on').forEach(i=>i.classList.remove('on'));playIcon();paint();mc('idle',0)}
+function stop(keep){if(!keep)setAuto(false,true);if(!on)return;on=false;Bank.gentle=false;Bank.pump();const r=rig;r.vol.gain.setTargetAtTime(0,ctx.currentTime,.02);setTimeout(()=>r.vol.disconnect(),260);mount();seq=null;Q=[];Stage.on('scene','idle');shown='idle';tint('idle');count(0);document.querySelectorAll('#clock i.on').forEach(i=>i.classList.remove('on'));playIcon();paint();idle()}
 /* In a build-up (or one that is queued) the first tap picks the drop and a second tap drops early. Tapping Build-up again keeps it climbing. */
 function launch(id){if(!on)return start(id);
   if(PRESETS[id]){const building=seq.scene==='build'&&!seq.next||seq.next==='build';
@@ -929,11 +1008,11 @@ RATES.forEach(r=>$('xy').append(el('i','',r[1])));
 
 /* ---- hold effects ---- */
 const ease=(p,v,t,k=.0015)=>{p.cancelScheduledValues(t);p.setTargetAtTime(v,t,k)};
-const FX={stutter:['Stutter',r=>{const t=ctx.currentTime+.005,s=60/song.bpm,d=r.stD.delayTime,o=r.stOut.gain;ease(r.stIn.gain,0,t);ease(r.stFb.gain,1,t);ease(r.dry.gain,0,t);o.cancelScheduledValues(t);o.setTargetAtTime(1,t,.0015);d.cancelScheduledValues(t);d.setValueAtTime(s/2,t);
+const FX={stutter:['Stutter',(r,when)=>{const t=when||ctx.currentTime+.005,s=60/song.bpm,d=r.stD.delayTime,o=r.stOut.gain;ease(r.stIn.gain,0,t);ease(r.stFb.gain,1,t);ease(r.dry.gain,0,t);o.cancelScheduledValues(t);o.setTargetAtTime(1,t,.0015);d.cancelScheduledValues(t);d.setValueAtTime(s/2,t);
    /* repeats get shorter, with a tiny dip where each loop joins */
-   let at=t;for(const[len,n]of[[s/2,2],[s/4,4],[s/8,8],[s/16,64]])for(let i=0;i<n;i++){if(at>t){o.setTargetAtTime(0,at-.004,.001);if(i===0)d.setValueAtTime(len,at);o.setTargetAtTime(1,at+.001,.001)}at+=len}},r=>{const t=ctx.currentTime+.005;ease(r.stIn.gain,1,t);ease(r.stFb.gain,0,t);ease(r.stOut.gain,0,t);ease(r.dry.gain,1,t);r.stD.delayTime.cancelScheduledValues(t);r.stD.delayTime.setValueAtTime(30/song.bpm,t+.015)}],
- tape:['Tape stop',r=>{const t=ctx.currentTime+.005,T=1.05,n=64,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*T;c[i]=.001+x*x/(2*T)}ease(r.tDry.gain,0,t);ease(r.tpOut.gain,1,t);r.tpOut.gain.setTargetAtTime(0,t+T*.82,.05);r.tpD.delayTime.cancelScheduledValues(t);r.tpD.delayTime.setValueCurveAtTime(c,t,T)},r=>{const t=ctx.currentTime+.005;ease(r.tpOut.gain,0,t);r.tpD.delayTime.cancelScheduledValues(0);r.tpD.delayTime.setValueAtTime(.001,t+.02);ease(r.tDry.gain,1,t)}],
- crush:['Crush',r=>{if(r.dark){const t=ctx.currentTime+.003;r.ecD.delayTime.value=45/song.bpm;ease(r.ecFb.gain,.8,t,.02);ease(r.ecIn.gain,.85,t,.003);ease(r.back.gain,.35,t,.05)}else r.crush.curve=STAIRS},r=>{if(r.dark){const t=ctx.currentTime+.003;ease(r.ecIn.gain,0,t,.003);ease(r.ecFb.gain,.62,t,.1);ease(r.back.gain,1,t,.01)}else r.crush.curve=null}],
+   let at=t;for(const[len,n]of[[s/2,2],[s/4,4],[s/8,8],[s/16,64]])for(let i=0;i<n;i++){if(at>t){o.setTargetAtTime(0,at-.004,.001);if(i===0)d.setValueAtTime(len,at);o.setTargetAtTime(1,at+.001,.001)}at+=len}},(r,at)=>{const t=at||ctx.currentTime+.005;ease(r.stIn.gain,1,t);ease(r.stFb.gain,0,t);ease(r.stOut.gain,0,t);ease(r.dry.gain,1,t);r.stD.delayTime.cancelScheduledValues(t);r.stD.delayTime.setValueAtTime(30/song.bpm,t+.015)}],
+ tape:['Tape stop',(r,at,T=1.05)=>{const t=at||ctx.currentTime+.005,n=64,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*T;c[i]=.001+x*x/(2*T)}ease(r.tDry.gain,0,t);ease(r.tpOut.gain,1,t);r.tpOut.gain.setTargetAtTime(0,t+T*.82,.05);r.tpD.delayTime.cancelScheduledValues(t);r.tpD.delayTime.setValueCurveAtTime(c,t,T)},(r,at)=>{const t=at||ctx.currentTime+.005;ease(r.tpOut.gain,0,t);if(!at)r.tpD.delayTime.cancelScheduledValues(0);r.tpD.delayTime.setValueAtTime(.001,t+.02);ease(r.tDry.gain,1,t)}],
+ crush:['Crush',(r,at)=>{if(r.dark){const t=at||ctx.currentTime+.003;r.ecD.delayTime.value=45/song.bpm;ease(r.ecFb.gain,.8,t,.02);ease(r.ecIn.gain,.85,t,.003);ease(r.back.gain,.35,t,.05)}else r.crush.curve=STAIRS},(r,at)=>{if(r.dark){const t=at||ctx.currentTime+.003;ease(r.ecIn.gain,0,t,.003);ease(r.ecFb.gain,.62,t,.1);ease(r.back.gain,1,t,.01)}else r.crush.curve=null}],
  drown:['Drown',r=>{const f=r.lp.frequency,t=ctx.currentTime;r.lp.Q.setTargetAtTime(5,t,.05);ease(f,240,t,.07)},r=>{const f=r.lp.frequency,t=ctx.currentTime;r.lp.Q.setTargetAtTime(.8,t,.03);ease(f,20000,t,.06)}]};
 const held={};function fxOn(k){if(held[k]||!ctx||!rig)return;held[k]=rig;FX[k][1](rig);$('f-'+k).classList.add('on')}function fxOff(k){const r=held[k];if(!r)return;held[k]=null;FX[k][2](r);$('f-'+k).classList.remove('on')}
 for(const k in FX){const b=el('button','',FX[k][0]),on=new Set,up=e=>{on.delete(e.pointerId);if(!on.size)fxOff(k)};b.id='f-'+k;b.append(el('small','','hold'));b.addEventListener('pointerdown',e=>{on.add(e.pointerId);try{b.setPointerCapture(e.pointerId)}catch(_){}fxOn(k)});for(const ev of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,up);
@@ -1001,30 +1080,42 @@ function frame(ms){requestAnimationFrame(frame);const now=ms/1000,dt=Math.min(.1
   if(ctx&&rig){const t=heard();Q.sort((a,b)=>a[0]-b[0]);while(Q.length&&Q[0][0]<=t){const[,a]=Q.shift();event(...a)}rig.ears.getFloatTimeDomainData(buf);let s=0,p=0,y=0;if(DARK){/* sub barely moves from sample to sample, so at night weigh the body of the note too */for(let i=0;i<1024;i++){y+=.012*(buf[i]-y);const d=buf[i]-y;s+=.11*buf[i]*buf[i]+.5*d*d}}else for(let i=1;i<1024;i++){const d=buf[i]-buf[i-1]*.96;s+=d*d}Stage.hand=growler.voices.size>0||shots.some(x=>ctx.currentTime<x.end&&ctx.currentTime>=x.t);if(Number.isFinite(s))env=Math.min(1,Math.sqrt(s/1024)*3.1);else revive()}
   slow=slow*.97+dt*.03;if(slow>.026&&now-lastQ>2&&Stage.cap>1){Stage.cap=Math.max(1,Stage.cap-.35);Stage.size();lastQ=now}
   Stage.draw(now,dt,env)}
-function event(type,a,b){if(type==='left'){count(a,b);return}if(type==='scene'){if(a==='build'&&tips++<2)setTimeout(()=>shown==='build'&&shout('Tap a drop to pick it. Tap it again to drop early!',4200),60);shown=a;tint(a);paint();if(a!=='lead')mc(PRESETS[a]?'drop':a,PRESETS[a]?1500:2800);if(cur==='Lab'&&PRESETS[a]&&labId!==a){labId=a;sel=null;drawLab()}}
+function event(type,a,b){if(type==='left'){count(a,b);return}if(type==='auto'){const s=boss_(a);if(s)shout(s,2600);return}if(type==='plan'){paint();return}if(type==='autofx'){$('f-'+a).classList.toggle('on',!!b||!!held[a]);return}
+  if(type==='bar')stuck(a);if(type==='scene'){if(a==='build'&&!auto&&tips++<2)setTimeout(()=>shown==='build'&&shout('Tap a drop to pick it. Tap it again to drop early!',4200),60);shown=a;tint(a);paint();if(a!=='lead')mc(PRESETS[a]?'drop':a,PRESETS[a]?1500:2800);if(cur==='Lab'&&PRESETS[a]&&labId!==a){labId=a;sel=null;drawLab()}}
   if(type==='step'){clock.forEach((c,i)=>c.classList.toggle('on',i===a));if(cur==='Lab'&&shown===labId){const st=(Stage.bar%4)===labBar?a:-1;$('grid').querySelectorAll('.c').forEach(c=>c.classList.toggle('now',+c.dataset.i===st));$('grid').querySelectorAll('.e').forEach(c=>c.classList.toggle('now',st>=+c.dataset.at&&st<+c.dataset.at+ +c.dataset.len))}}
   if(type==='iyo')$('mc').classList.add('off');
   if(type==='wheel'){Stage.word('巻き戻し!',1.3,PAPER,1.2);Stage.shake=1;return}if(type==='hitfx'){Stage.word(a,1.1,null,.5,'live');Stage.shake=Math.max(Stage.shake,.7);Stage.punch=.8;return}if(type==='bass'&&!on)Stage.liveHit=.9;Stage.on(type,a,b)}
 
+/* ---- the Foreman: offers to take the controls, then plays a continuous mix (the planning is in auto.js) ---- */
+const boss=new Foreman();let auto=false,offered=-1e9,touched=0;
+for(const ev of['pointerdown','keydown'])addEventListener(ev,()=>{touched=performance.now()},{capture:true,passive:true});
+function setAuto(v,quiet){if(v===auto)return;auto=v;$('auto').setAttribute('aria-pressed',v);if(seq)seq.auto=v?boss:null;
+  if(v){boss.reset();if(on)shout(boss_('on'),2600);else{start('intro');Q.push([seq.t+.01,['auto','on']])}}else if(!quiet&&on)shout(boss_('off'),2000)}
+$('auto').onclick=()=>setAuto(!auto);$('askYes').onclick=()=>setAuto(true);
+/* his flourishes use the same hold effects you do, timed to the beat. Your hands on an effect come first */
+boss.fx=(k,t,d)=>{const id=k==='echo'?'crush':k;if(!rig||Object.values(held).some(Boolean)||id==='crush'&&!rig.dark)return;try{FX[id][1](rig,t,d);FX[id][2](rig,t+d)}catch(e){return}Q.push([t,['autofx',id,1]],[t+d,['autofx',id,0]])};
+/* left on one section for 24 bars without a touch, he offers. Not more than once every couple of minutes */
+function stuck(bar){const now=performance.now();if(on&&!auto&&!seq.next&&bar>=24&&bar%8===0&&shown!=='build'&&shown!=='lead'&&now-touched>12000&&now-offered>120000){offered=now;ask(boss_('stuck'),9000)}}
+
 /* ---- keyboard, for the desk ---- */
 const KEYS={q:'intro',w:'break',e:'build'},HK='asdfghjkl;',FK={z:'stutter',x:'tape',c:'crush',v:'drown'};
-addEventListener('keydown',e=>{if(e.repeat||e.metaKey||e.ctrlKey||e.altKey||/SELECT|INPUT/.test(e.target.tagName))return;const k=e.key.toLowerCase();if(k===' '&&!e.target.closest('button')){e.preventDefault();on?stop():start('break')}else if(k==='0')setDark(!DARK);else if(k>='1'&&k<='6')launch(ids()[k-1]);else if(KEYS[k])launch(KEYS[k]);else if(HK.includes(k)&&k!==' ')hit(HK.indexOf(k));else if(FK[k])fxOn(FK[k])});addEventListener('keyup',e=>{const k=FK[e.key.toLowerCase()];if(k)fxOff(k)});
+addEventListener('keydown',e=>{if(e.repeat||e.metaKey||e.ctrlKey||e.altKey||/SELECT|INPUT/.test(e.target.tagName))return;const k=e.key.toLowerCase();if(k===' '&&!e.target.closest('button')){e.preventDefault();on?stop():start('break')}else if(k==='0')setDark(!DARK);else if(k==='m')setAuto(!auto);else if(k>='1'&&k<='6')launch(ids()[k-1]);else if(KEYS[k])launch(KEYS[k]);else if(HK.includes(k)&&k!==' ')hit(HK.indexOf(k));else if(FK[k])fxOn(FK[k])});addEventListener('keyup',e=>{const k=FK[e.key.toLowerCase()];if(k)fxOff(k)});
 $('play').onclick=()=>on?stop():start('break');
 
 /* ---- go ---- */
 const ALL=()=>[ids()[0],'break','build','intro',...ids().slice(1)];
 /* the secret switch: hold the character until the lights go out */
-function setDark(v){if(v===DARK)return;const was=on,clang=Bank.get('pad'+bassJob([0,4,'metal',0,2],song.bpm).k);if(on)stop();DARK=v;document.documentElement.classList.toggle('dark',v);document.querySelector('h1').textContent=v?'Bass knight':'Filth machine';$('cv').setAttribute('aria-label',v?'The oni DJ in a samurai helm, his mask opening with the bass':'A masked oni DJ whose mouth opens with the bass');HITS=v?DARK_HITS:LIGHT_HITS;
+function setDark(v){if(v===DARK)return;const was=on,keep=auto,clang=Bank.get('pad'+bassJob([0,4,'metal',0,2],song.bpm).k);if(on)stop(true);DARK=v;document.documentElement.classList.toggle('dark',v);document.querySelector('h1').textContent=v?'Bass knight':'Filth machine';$('cv').setAttribute('aria-label',v?'The oni DJ in a samurai helm, his mask opening with the bass':'A masked oni DJ whose mouth opens with the bass');HITS=v?DARK_HITS:LIGHT_HITS;
   for(const n of['intro','break','build']){song.sc[n]=freshAny(n);song.nxt[n]=null;song.used[n]=0}song.armed=labId=ids()[0];sel=null;hist=[];for(const id of ALL())if(!song.get(id).lock&&!song.nxt[id])song.nxt[id]=freshAny(id);
-  [...$('voices').children].forEach((b,i)=>b.textContent=(v?['Wobble','Reese','Siren']:['Growl','Screech','Robot'])[i]);$('f-crush').firstChild.textContent=v?'Dub echo':'Crush';$('xy').querySelector('p').textContent=v?'Drag to play the sub. Up opens it. Add fingers for chords.':'Drag to growl. Up opens the mouth. Add fingers for chords.';Stage.night=v;Stage.words.length=0;Stage.size();Stage.flick=1;labMode();drawPads();loadAll();mount();if(clang&&ctx.state==='running')rig.play(clang,ctx.currentTime+.02,rig.hit,.7);tint('idle');if(cur==='Lab')drawLab();paint();mc('idle',0);
-  if(was){const go=()=>DARK===v&&!on&&(loader.ready('intro')?start('intro'):setTimeout(go,120));setTimeout(go,500)}}
-{const st=$('stage');let h=0,x0=0,y0=0;const off=()=>{clearInterval(h);h=0;Stage.hold=0};st.addEventListener('pointerdown',e=>{if(e.target.closest('#take')||fingers.size>1)return;x0=e.clientX;y0=e.clientY;const t=performance.now();clearInterval(h);h=setInterval(()=>{if(fingers.size>1){off();return}const p=(performance.now()-t)/1300;Stage.hold=Math.min(1,p);if(p>=1){off();try{navigator.vibrate&&navigator.vibrate(70)}catch(_){}setDark(!DARK)}},40)});for(const ev of['pointerup','pointercancel','pointerleave'])st.addEventListener(ev,off);st.addEventListener('pointermove',e=>{if(h&&Math.hypot(e.clientX-x0,e.clientY-y0)>28)off()})}
+  [...$('voices').children].forEach((b,i)=>b.textContent=(v?['Wobble','Reese','Siren']:['Growl','Screech','Robot'])[i]);$('f-crush').firstChild.textContent=v?'Dub echo':'Crush';$('xy').querySelector('p').textContent=v?'Drag to play the sub. Up opens it. Add fingers for chords.':'Drag to growl. Up opens the mouth. Add fingers for chords.';Stage.night=v;Stage.words.length=0;Stage.size();Stage.flick=1;labMode();drawPads();loadAll();mount();if(clang&&ctx.state==='running')rig.play(clang,ctx.currentTime+.02,rig.hit,.7);tint('idle');if(cur==='Lab')drawLab();paint();idle();
+  if(was){const go=()=>DARK===v&&!on&&(loader.ready('intro')?start('intro'):setTimeout(go,120));setTimeout(go,500)}else if(keep)setAuto(false,true)}
+{const st=$('stage');let h=0,x0=0,y0=0;const off=()=>{clearInterval(h);h=0;Stage.hold=0};st.addEventListener('pointerdown',e=>{if(e.target.closest('#take,#auto,#mc button')||fingers.size>1)return;x0=e.clientX;y0=e.clientY;const t=performance.now();clearInterval(h);h=setInterval(()=>{if(fingers.size>1){off();return}const p=(performance.now()-t)/1300;Stage.hold=Math.min(1,p);if(p>=1){off();try{navigator.vibrate&&navigator.vibrate(70)}catch(_){}setDark(!DARK)}},40)});for(const ev of['pointerup','pointercancel','pointerleave'])st.addEventListener(ev,off);st.addEventListener('pointermove',e=>{if(h&&Math.hypot(e.clientX-x0,e.clientY-y0)>28)off()})}
 function loadAll(){const s=new Seq({},song);for(const h of HITS){if(h[0]!=='fx')Bank.need(hitJob(h));if(!DARK)Bank.need(echoJob(h))}for(const id of ALL())s.load(id);for(const id of ALL())if(song.nxt[id])s.load(id,false,song.nxt[id])}
 openAudio();for(const id of ALL())if(!song.get(id).lock)song.nxt[id]=freshAny(id);
 playIcon();$('bpm').textContent=song.bpm;setSub(song.fat);setBuf(song.audio);labMode();drawPads();tab('Drops');tint('idle');Stage.init($('cv'));Bank.boot(ctx.sampleRate);loader.load('yoi');CORE.forEach(j=>Bank.need(j));loadAll();paint();
 if(document.fonts&&document.fonts.load)document.fonts.load('40px "Dela Gothic One"',Object.values(SOUNDS).map(s=>s[1]).join('')+'ゴドいよぉぉ〜ポンプーカキュッ!').catch(()=>{});
-requestAnimationFrame(frame);
-if(location.hash==='#debug')window.FM={Bank,song,setDark,get dark(){return DARK},get seq(){return seq},get ctx(){return ctx},get rig(){return rig},start,stop,launch,hit,mp3,Slip,get take(){return take}};
+idle();requestAnimationFrame(frame);
+if(location.hash==='#debug')window.FM={Bank,song,setDark,boss,setAuto,get auto(){return auto},get dark(){return DARK},get seq(){return seq},get ctx(){return ctx},get rig(){return rig},start,stop,launch,hit,mp3,Slip,get take(){return take}};
 }
 </script>
 </body></html>

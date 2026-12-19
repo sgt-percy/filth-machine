@@ -17,9 +17,15 @@ Use headphones, and start with the volume down.
 - **Lab** lets you rewrite any drop step by step, or lock one you like.
 - The red button records a take, which you can save as an MP3.
 
+## Auto DJ
+
+Tap **Auto DJ** at the top left, or say yes when the Foreman offers, and he plays a continuous mix by himself: intros, breakdowns, builds and drops in a sensible order, with switch-ups, fake-out builds, surprise drops and the odd stutter or tape stop. Every change still lands on the 8-bar phrase.
+
+While he has the controls, play Hits, Growl and the effects over the top. Tap any section or drop and he plays your pick, then carries on from there. Tap Auto DJ again to take the controls back.
+
 Intros, breakdowns and drops change every time you tap them. Tapping Intro or Breakdown brings it in at the end of the current 8-bar phrase; tap again to go sooner.
 
-On a computer: `Q` `W` `E` for intro, breakdown and build-up, `1` to `6` for drops, `A` to `;` for hits, hold `Z` `X` `C` `V` for effects, and space to start or stop.
+On a computer: `Q` `W` `E` for intro, breakdown and build-up, `1` to `6` for drops, `A` to `;` for hits, hold `Z` `X` `C` `V` for effects, `M` for Auto DJ, and space to start or stop.
 
 The screen flashes briefly when a drop lands. Turning on reduced motion on your device stops that.
 
