@@ -17,6 +17,10 @@ Use headphones, and start with the volume down.
 - **Lab** lets you rewrite any drop step by step, pick its drum kit, or lock one you like.
 - The red button records a take, which you can save as an MP3.
 
+## Filthmas
+
+From December 1 to January 6 the factory dresses up for Christmas: six new drops (Sleighed, Krampus, Naughty, Carol, Coal and a Gift box that's different every time), sleigh bells on everything, carols on the glockenspiel, a HO HO HO before the drop, and a Santa hat on the DJ. Tap **Xmas** at the top left to switch it off or back on, any time of year.
+
 ## Auto DJ
 
 Tap **Auto DJ** at the top left, or say yes when the Foreman offers, and he plays a continuous mix by himself: intros, breakdowns, builds and drops in a sensible order, with switch-ups, fake-out builds, surprise drops and the odd stutter or tape stop. Every change still lands on the 8-bar phrase.

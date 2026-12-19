@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Filth Factory</title>
-<meta name="claude:search" content="Filth Factory is a dubstep maker you play with big buttons. Launch a breakdown, a build-up and six filthy drops, fire growls, screeches and air horns on top, drag a live wobble bass, hold to stutter or tape-stop, edit every drop step by step, and record a take as MP3. Or hand the controls to the Foreman, an auto DJ who plays a continuous mix. Bold manga look with a masked oni DJ whose mouth is a subwoofer. Also: groovebox, bass music app, wobble synth, beat maker, launchpad.">
+<meta name="claude:search" content="Filth Factory is a dubstep maker you play with big buttons. Launch a breakdown, a build-up and six filthy drops, fire growls, screeches and air horns on top, drag a live wobble bass, hold to stutter or tape-stop, edit every drop step by step, and record a take as MP3. Or hand the controls to the Foreman, an auto DJ who plays a continuous mix. Bold manga look with a masked oni DJ whose mouth is a subwoofer. At Christmas: Filthmas, with sleigh bells, carols, a Krampus drop and a Santa hat. Also: groovebox, bass music app, wobble synth, beat maker, launchpad.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@700&family=Dela+Gothic+One&display=swap">
@@ -37,6 +37,8 @@ h1{font:400 18px/1 var(--big);margin:0;flex:1}
 #mc button{display:block;margin-top:7px;height:40px;padding:0 14px;background:var(--ink);color:var(--paper);border-radius:6px;font:400 14px/1 var(--big)}
 /* the Foreman's switch: lit while he has the controls */
 #auto{position:absolute;left:10px;top:10px;height:40px;padding:0 12px 0 10px;display:flex;align-items:center;gap:7px;background:var(--paper);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);transform:skewX(-7deg);font:400 14px/1 var(--big);color:var(--ink)}
+/* the season switch sits under it */
+#xmas{position:absolute;left:10px;top:58px;height:40px;padding:0 12px 0 10px;display:flex;align-items:center;gap:7px;background:var(--paper);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);transform:skewX(-7deg);font:400 14px/1 var(--big);color:var(--ink)}#xmas svg{width:16px;height:16px}#xmas[aria-pressed=true]{background:#e3122f;color:#fff}.dark #xmas{display:none}
 #auto i{width:12px;height:12px;border-radius:50%;background:#b9b3a6;border:2px solid var(--ink)}#auto[aria-pressed=true]{background:var(--hot)}#auto[aria-pressed=true] i{background:#ff2d46;animation:lamp .86s steps(2) infinite}@keyframes lamp{50%{background:var(--paper)}}
 #count{position:absolute;right:12px;top:8px;text-align:center;font:400 clamp(44px,15vw,84px)/.95 var(--big);color:#fff;-webkit-text-stroke:10px var(--ink);paint-order:stroke fill;pointer-events:none}#count b{display:block;font-weight:400}#count small{display:block;position:relative;margin-top:7px;font:400 15px/1 var(--big);-webkit-text-stroke:6px var(--ink);paint-order:stroke fill}#count.hot{color:#ffe100}#count.pop b{animation:pop .22s ease-out}@keyframes pop{from{transform:scale(1.45)}}
 #take{position:absolute;inset:auto 0 0 0;background:var(--hot);border-top:4px solid var(--ink);display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px}#take span{flex:1 1 100px}
@@ -50,6 +52,7 @@ h1{font:400 18px/1 var(--big);margin:0;flex:1}
 </header>
 <div id="stage"><canvas id="cv" role="img" aria-label="A masked oni DJ whose mouth opens with the bass"></canvas><div id="count" hidden><b>4</b><small>to the drop</small></div><div id="mc" aria-live="off"><b>The Foreman</b><span id="line">Smash a drop.</span><button id="askYes" hidden>Take over</button></div>
   <button id="auto" aria-pressed="false" title="The Foreman plays a continuous mix. Tap again to take back the controls."><i></i>Auto DJ</button>
+  <button id="xmas" aria-pressed="false" title="Filthmas: Christmas drops, sleigh bells and carols. Tap again for the usual drops."><svg viewBox="-10 -10 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M0-9V9M-7.8-4.5L7.8 4.5M-7.8 4.5L7.8-4.5M-2.5-7L0-4.5L2.5-7M-2.5 7L0 4.5L2.5 7"/></svg>Xmas</button>
   <div id="take" hidden><span id="takeMsg">Take 0:00</span><button class="btn" id="takePlay">Play</button><button class="btn" id="takeSave">Save MP3</button><button class="btn alt" id="takeToss">Toss</button></div></div>
 <style>
 #clock{display:grid;grid-template-columns:repeat(16,1fr);gap:3px;background:var(--ink);padding:0 4px 5px;height:15px}#clock i{background:#4a4552}#clock i:nth-child(4n+1){background:#857f90}#clock i.on{background:var(--hot)}
@@ -99,7 +102,7 @@ button:disabled{opacity:.4}.lbl{font-size:15px;min-width:48px}
 .dark{--paper:#ece8d8}.dark header,.dark nav,.dark #fx,.dark #clock{background:#0b1020}.dark #clock i{background:#22315c}.dark #clock i:nth-child(4n+1){background:#6c80b4}.dark #app,.dark #panel{background:#0b1020}.dark body{color:#ece8d8}.dark .pad{border-color:#ece8d8;border-width:3px}.dark .pad::before{background-image:radial-gradient(circle,#0b1020 27%,transparent 30%)}.dark .pad .n,.dark .pad .j{color:#ece8d8}.dark .pad.on{box-shadow:inset 0 0 0 4px #dc3a22}.dark .pad.on::after{background:repeating-radial-gradient(circle,#dc3a22 0 3px,transparent 3px 26px);animation:none;opacity:.55}.dark .pad.next{animation-duration:.86s}.dark #play{background:#dc3a22;color:#fff}.dark nav button[aria-selected=true]{background:#ece8d8;color:#0b1020}
 .dark .chip,.dark select{background:#182343;color:#ece8d8;border-color:#6c80b4}.dark .chip[aria-pressed=true]{background:#ece8d8;color:#0b1020}.dark #pal .chip{background:var(--c);color:#fff}.dark #pal .chip[aria-pressed=true]{color:#fff;box-shadow:0 0 0 3px #0b1020,0 0 0 6px #ece8d8}.dark #grid{background:#0b1020}.dark #grid .c{background:#182343;border-color:#33467c}.dark #grid .c.b{background:#22315c}.dark #grid .e{border-color:#ece8d8}.dark #grid .e.sel{outline-color:#dc3a22}
 .dark #fx button{background:#182343;color:#ece8d8;border:2px solid #33467c}.dark #fx button.on{background:#dc3a22;color:#fff}.dark #xy{border-color:#ece8d8}.dark #xy i{border-color:#0b1020}.dark #xy i.on{background:#41568f}.dark #mc{background:#0b1020;color:#ece8d8;border-color:#ece8d8;box-shadow:none}.dark #mc b{color:#ff7a5e}.dark #count.hot{color:#ff6a4c}.dark #clock i.on{background:#dc3a22}.dark #take{background:#ece8d8;color:#0b1020}.dark #mc button{background:#ece8d8;color:#0b1020}.dark #auto{background:#0b1020;color:#ece8d8;border-color:#ece8d8;box-shadow:none}.dark #auto i{background:#33467c;border-color:#ece8d8}.dark #auto[aria-pressed=true]{background:#dc3a22;color:#fff}.dark #auto[aria-pressed=true] i{background:#0b1020}.dark .scene .j{color:#a9b4d4}
-#stage,#scenes .pad,#hits .pad,nav button,header button,#auto,#mc button{touch-action:none}#tLab,#tLab button,#tLab select{touch-action:pan-y}#tLab #grid{touch-action:none}
+#stage,#scenes .pad,#hits .pad,nav button,header button,#auto,#xmas,#mc button{touch-action:none}#tLab,#tLab button,#tLab select{touch-action:pan-y}#tLab #grid{touch-action:none}
 @media(min-width:860px){#app{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto auto 1fr auto auto}header{grid-column:1/-1}#stage{grid-column:1;grid-row:2/5;border:0;border-right:5px solid var(--ink)}#clock{grid-column:1/-1;grid-row:5;height:18px;padding-top:4px}nav{grid-column:2;grid-row:2}#panel{grid-column:2;grid-row:3;height:auto}#fx{grid-column:2;grid-row:4}.pad .n{font-size:18px}#tHits .n{font-size:15px}}
 @media(max-height:560px) and (max-width:859px){#panel{height:230px}#fx button{height:44px}}
 </style>
@@ -115,7 +118,7 @@ button:disabled{opacity:.4}.lbl{font-size:15px;min-width:48px}
     <div class="row"><span class="lbl">Drums</span><select id="drums" aria-label="Drum pattern"></select><select id="kit" aria-label="Drum kit"></select></div>
     <div class="row"><span class="lbl">Sub</span><button class="chip" id="fat" aria-pressed="true">Fat</button><button class="chip" id="lean" aria-pressed="false">Phone speaker</button></div>
     <div class="row"><span class="lbl">Audio</span><button class="chip" id="smooth" aria-pressed="false">Smooth</button><button class="chip" id="balanced" aria-pressed="true">Balanced</button><button class="chip" id="snappy" aria-pressed="false">Fastest</button></div>
-    <span>Version 1.11</span>
+    <span>Version 1.12</span>
   </div>
 </div>
 <div id="fx" aria-label="Hold effects"></div>
@@ -370,9 +373,58 @@ const DMIX={skank:[.62,.2,.6,.52,5],melo:[.6,.25,.7,.42,4],pluck:[.55,.25,.7,.3,
 function tape(b,gap,fb,reps){const n0=b[0].length,G=gap*SR|0,n=n0+G*reps,L=new Float32Array(n),R=new Float32Array(n);L.set(b[0]);R.set(b[1]);let s=b[0].map((v,i)=>(v+b[1][i])*.5);for(let k=1;k<=reps;k++){const h=new SVF(230+45*k,.7,SR),l=new SVF(3000/Math.pow(1.35,k-1),.7,SR),g=Math.pow(fb,k-1)*.62,a=k&1?1:.5,c=k&1?.5:1;s=s.map(v=>{h.run(v);l.run(h.hp);return l.lp});for(let i=0;i<n0;i++){L[i+G*k]+=s[i]*g*a;R[i+G*k]+=s[i]*g*c}}for(let i=0;i<1500;i++){L[n-1-i]*=i/1500;R[n-1-i]*=i/1500}return [L,R]}
 function dubshot(j){const M=DMIX[j.s];let b=norm(DUB[j.s==='rimx'?'rim':j.s](j),M[0]);if(M[3])b=tape(b,j.gap,M[3],M[4]);return M[1]?wet(b,M[1],M[2]):b}
 
+/* ---------- CHRISTMAS: sleigh bells, a jolly HO HO HO, a church bell, a glockenspiel, and two extra dirty basses ---------- */
+/* a strap of sixteen little bells. Each rings a few clashing partials and dies away in about a quarter of a second */
+const BELLS=[];for(let k=0;k<16;k++)BELLS.push({f:3200+rnd()*3600,pan:rnd()*1.6-.8,p:[[1,1,14+rnd()*10],[1.53+.06*rnd(),.7,20+rnd()*10],[2.21+.08*rnd(),.55,26],[2.88+.1*rnd(),.4,32]]});
+/* strokes are [time, strength, spread]: on each, most of the bells get hit by their pellet, which bounces a couple of times */
+function sleighBells(dur,strokes){const n=dur*SR|0,L=new Float32Array(n),R=new Float32Array(n),X=new Float32Array(n);
+  for(const b of BELLS){X.fill(0);for(const[t0,a,spr]of strokes){if(rnd()<.18)continue;let t=t0+rnd()*spr,g=a*(.6+.4*rnd());for(let k=0;k<3&&g>.05;k++){const i=t*SR|0;if(i<n)X[i]+=g*(rnd()<.5?1:-1);t+=.006+rnd()*.018;g*=.45+.2*rnd()}}
+    const gl=Math.sqrt(.5-.5*b.pan),gr=Math.sqrt(.5+.5*b.pan);
+    for(const[k,amp,dk]of b.p){const w=TAU*b.f*k/SR;if(w>PI*.9)continue;const r=Math.exp(-dk/SR),a1=2*r*Math.cos(w),a2=r*r,g=Math.sin(w)*amp;let y1=0,y2=0;for(let i=0;i<n;i++){const y=a1*y1-a2*y2+X[i];y2=y1;y1=y;L[i]+=y*g*gl;R[i]+=y*g*gr}}}
+  /* the rattle of the strap: a hiss on every stroke. Then nothing below 1.8 kHz */
+  const nl=F1(7000,1.2),nr=F1(7400,1.2),hl=F1(1800,.7),hr=F1(1800,.7);for(let i=0;i<n;i++){const t=i/SR;let e=0;for(const[t0,a]of strokes)if(t>=t0)e=Math.max(e,a*Math.exp(-(t-t0)*60)*Math.min(1,(t-t0)*400));nl.run(nz());nr.run(nz());hl.run(L[i]+nl.bp*e*.5);hr.run(R[i]+nr.bp*e*.5);L[i]=hl.hp;R[i]=hr.hp}
+  return [L,R]}
+Object.assign(FXS,{
+ /* one flick of the strap, for the hats */
+ jingle(){return norm(sleighBells(.32,[[0,1,.012]]),.55)},
+ /* a shake there and back, for open hats and snares */
+ shake(){return norm(sleighBells(.48,[[0,1,.02],[.085,.7,.025]]),.5)},
+ /* a long shake, for the hit pad and the drops */
+ sleigh(){const S=[];for(let k=0;k<18;k++)S.push([k*.06,(k%2?.55:.85)*Math.min(1,.4+k*.15),.02]);S.push([1.12,1,.02]);return norm(sleighBells(1.55,S),.7)},
+ /* HO HO HO: a big low voice, an "h" of breath, then an "o" closing to "oo", three times */
+ ho(){return norm(st(SR*1.5|0,(L,R,n)=>{const mk=()=>[F1(460,5),F1(900,7),F1(2600,8)],A=mk(),B=mk(),body=F1(220,.7),S=[[0,.24,124,102],[.29,.24,118,98],[.58,.72,130,82]];let p=0,q=.37;
+   for(let i=0;i<n;i++){const t=i/SR;let on=null;for(const x of S)if(t>=x[0]&&t<x[0]+x[1]+.09)on=x;if(!on)continue;
+    const tau=t-on[0],u=Math.min(1,tau/on[1]),f=on[2]+(on[3]-on[2])*Math.pow(u,.7)+(on[1]>.5?2.5*sn(tau*5.5)*u:0);
+    if(i%16===0){const v=vowel(['o','o','u'],u);for(let k=0;k<3;k++){A[k].set(v[k],[5,7,8][k]);B[k].set(v[k]*1.02,[5,7,8][k])}}
+    const d=f/SR;p+=d;p-=p|0;q+=d*1.004;q-=q|0;const h=Math.exp(-Math.pow((tau-.025)/.03,2)),v=Math.min(1,Math.max(0,(tau-.02)*30))*Math.min(1,Math.max(0,(on[1]+.09-tau)/.09)),z=nz()*(h*1.6+.05*v);
+    const sl=saw(p,d)*v+z,sr=saw(q,d)*v+z;let l=0,r=0;for(let k=0;k<3;k++){A[k].run(sl);B[k].run(sr);const g=[1.4,1,.45][k];l+=A[k].bp*g;r+=B[k].bp*g}body.run(sl);
+    L[i]=tanh((l+body.lp*.35*v)*2.2);R[i]=tanh((r+body.lp*.35*v)*2.2)}}),.85)}});
+Object.assign(WET,{ho:[.28,.6],sleigh:[.2,.5],glock:[.4,.9],toll:[.3,1.2]});
+/* church bell: hum an octave down, a minor third inside it, and a slow shimmer between the ears */
+function toll(m){const f=440*semi(m-69),n=SR*4.2|0,P=[[.5,.5,.55],[1,.8,.9],[1.19,.65,1.2],[1.5,.35,1.5],[2,.7,1.7],[2.51,.28,2.4],[2.66,.22,2.9],[3.01,.22,3.3],[4.1,.14,4.6],[5.4,.08,6]];
+  return norm(st(n,(L,R)=>{const h=F1(2400,1.1);for(let i=0;i<n;i++){const t=i/SR;let l=0,r=0;for(const[k,a,dk]of P){const e=a*Math.exp(-t*dk);if(e<1e-4)continue;l+=e*sn(f*k*t);r+=e*sn(f*k*1.0012*t+.25*k)}h.run(nz());const s=h.bp*Math.exp(-t*45)*.6,at=Math.min(1,t*900);L[i]=l*at+s;R[i]=r*at+s}}),.7)}
+/* glockenspiel: a struck bar, so its overtones sit off the harmonic series */
+function glock(m){const f=440*semi(m-69),n=SR*1.5|0;return norm(st(n,(L,R)=>{const h=F1(6000,.8);for(let i=0;i<n;i++){const t=i/SR,a=Math.min(1,t*2000),e1=Math.exp(-t*2.4),e2=.3*Math.exp(-t*7),e3=.1*Math.exp(-t*14);h.run(nz());const k=h.hp*Math.exp(-t*300)*.25;
+  L[i]=(sn(f*t)*e1+sn(f*2.756*t)*e2+sn(f*5.404*t)*e3)*a+k;R[i]=(sn(f*1.0015*t)*e1+sn(f*2.756*t+.2)*e2+sn(f*5.404*t+.3)*e3)*a+k}}),.6)}
+Object.assign(OPEN,{krampus:.12,jingle:.1});
+Object.assign(BASS,{
+ /* krampus: the growl's dirtier brother. Folded over, crushed between samples, and screaming at the top of each wobble */
+ krampus(f,dur,r){const n=dur*FS|0,x=new Float32Array(n),M=new Mouth(6),M2=new Mouth(9),N=new SVF(1200,1.3);let p=0,m=0,k=0,q=0,I=0,a=0,fb=0,hold=0,hc=0,fold=1,hn=6;const dt=f/FS;
+  for(let i=0;i<n;i++){if(i%CT===0){const l=(i/FS*r+P0)%1;a=Math.pow(Math.sin(PI*Math.pow(l,.6)),1.1);const v=vowel(['u','o','a','x','a','er','u'],l);M.set(v,1+.15*a);M2.set(v,1.55);N.set(300+3400*a,1.5);I=.4+2.5*a;fold=1.3+2.4*a;hn=4+((1-a)*8|0)}
+   p+=dt;m+=dt*.5;k+=dt*2.01;q+=dt*1.004;q-=q|0;const mo=sn(m+.25*fb),c=sn(p+I*mo+.5*a*sn(k));fb=c;
+   let s=Math.sin(fold*(c+.35*saw(q,dt)));if(++hc>=hn){hc=0;hold=s}s=tanh((s*.6+hold*.55)*2.4);
+   const v1=M.run(s),v2=M2.run(s);N.run(s);s=v1*1.5+v2*.5+N.bp*.7+s*.18;x[i]=tanh(s*3)*(.34+.66*a)}
+  return finish(x,{comp:1.1,drive:1.8,width:.42,sub:subLayer(n,f,1)})},
+ /* jingle: a growl with a bell inside it. The FM ratio is off the harmonic series, so it rings like metal, with a ting at the start of every wobble */
+ jingle(f,dur,r){const n=dur*FS|0,x=new Float32Array(n),M=new Mouth(5),H=new SVF(2000,2);let p=0,m=0,u=0,I=0,a=0,fb=0,rg=0,lt=0;const dt=f/FS;
+  for(let i=0;i<n;i++){if(i%CT===0){const l=(i/FS*r+P0)%1;a=.5-.5*Math.cos(TAU*Math.pow(l,.7));M.set(vowel(['o','a','i','a','o'],l),1.1);H.set(1600+4400*a,2.6);I=.3+2.3*a;rg=.25+.65*a;lt=l/r}
+   p+=dt;m+=dt*3.5;u+=dt*7.07;const c=sn(p+I*sn(m+.2*fb)+rg*.6*sn(u));fb=c;
+   let s=tanh(c*2.4+.4*sn(p*2));const v=M.run(s);H.run(s);s=v*1.3+H.bp*1.1*a+s*.25+.35*Math.exp(-lt*28)*sn(p*12.6);x[i]=tanh(s*2.6)*(.4+.6*a)}
+  return finish(x,{comp:1,drive:1.6,width:.5,sub:subLayer(n,f,.95)})}});
+
 function make(j){if(j.t==='dub')return dubshot(j);P0=j.pad?OPEN[j.s]||0:0;const b=raw(j);P0=0;if(j.echo)return echo(b,j.gap,j.t==='fx'?.44:.28,j.t==='fx'?.36:.18);if(j.pad)return snap(b);const w=WET[j.t==='fx'||j.t==='bass'?j.s:j.t];return w?wet(b,w[0],w[1]):b}
 function raw(j){seed=j.seed||((j.k.length*7919+j.k.charCodeAt(j.k.length-1)*31)|0);
-  switch(j.t){case'bass':return BASS[j.s](j.f,j.d,j.r);case'fx':return FXS[j.s]();case'koto':return koto(j.m);case'bell':return bell(j.m);case'flute':return flute(j.m);case'chord':return chord(j.ms,j.d,j.c);case'riser':return riser(j.d,j.p);}}
+  switch(j.t){case'bass':return BASS[j.s](j.f,j.d,j.r);case'fx':return FXS[j.s]();case'koto':return koto(j.m);case'bell':return bell(j.m);case'flute':return flute(j.m);case'glock':return glock(j.m);case'toll':return toll(j.m);case'chord':return chord(j.ms,j.d,j.c);case'riser':return riser(j.d,j.p);}}
 return {make,BASS,FXS,SR}
 }
 /* ---------- THE ENGINE: patterns, clock, mixer, hold effects ---------- */
@@ -419,6 +471,8 @@ const PRESETS={
  gacha:{name:'Gacha',jp:'ガチャ',drums:'halftime',ev:[]}
 };
 const DROP_IDS=Object.keys(PRESETS);
+/* seasons: a season pack swaps the first mode's drops, hits, setup sections, look and lines (xmas.js is the first). SEASON is the one switched on, or null */
+let SEASON=null;const SEASONS={},lightIds=()=>SEASON&&SEASONS[SEASON]?SEASONS[SEASON].ids:DROP_IDS;
 /* drum kits: each swaps the kick, snare, clap and hats. Every drop has a home kit, and its new versions pick from the kits it likes */
 const KITS={punch:'Punch',tank:'Tank',snap:'Snap',factory:'Factory',dusty:'Dusty'},KIT_PARTS=['kick','snare','clap','hat','open'];
 const HOME_KIT={yoi:'punch',robot:'factory',kaiju:'tank',grind:'tank',banshee:'snap',gacha:'punch'};for(const id in HOME_KIT)PRESETS[id].kit=HOME_KIT[id];
@@ -445,12 +499,12 @@ const THEME={
 const RIFF=[[[0,2],[2,1],[3,2],[5,1]],[[0,1],[1,1],[2,1],[3,1],[4,2]],[[0,3],[3,3]],[[0,2],[2,2],[4,1],[5,1]],[[0,1],[1,2],[3,1],[4,2]]],PENT=[3,5,7,10,12,15,17,19];
 const riff=()=>{let k=2+(Math.random()*4|0);return pick(RIFF).map(([o,l])=>{const e=[o,l,'stab',PENT[k],1];k=Math.max(0,Math.min(7,k+pick([-2,-1,-1,1,1,2])));return e})};
 /* a full roll of the dice: motif, answer, motif, meltdown */
-function gacha(){
-  const H=[[4,2,2],[3,3,2],[6,2],[2,2,4],[2,1,2,1,2],[8],[4,4],[1,1,2,4],[3,1,4]],main=pick(['yoi','growl','chain','wob','tear']),ans=pick(['screech','gun','metal','vox','yoi','growl','chain'].filter(s=>s!==main)),spice=pick(['laser','metal','stab','gun','screech','vox']),notes=[0,0,0,0,1,3,-2,-4];
+function gacha(o={}){
+  const H=[[4,2,2],[3,3,2],[6,2],[2,2,4],[2,1,2,1,2],[8],[4,4],[1,1,2,4],[3,1,4]],main=pick(o.main||['yoi','growl','chain','wob','tear']),ans=pick((o.ans||['screech','gun','metal','vox','yoi','growl','chain']).filter(s=>s!==main)),spice=pick(['laser','metal','stab','gun','screech','vox']),notes=[0,0,0,0,1,3,-2,-4];
   const half=(at,snd)=>{let p=at;return pick(H).map((l,i,a)=>{const k=i===a.length-1&&chance(.45)?spice:chance(.78)?snd:ans;const e=[p,l,k,k==='stab'?pick([7,10,12,15]):i?pick(notes):0,k==='stab'?1:rateFor(l)];p+=l;return e})};
   const A=[...half(0,main),...half(8,ans)],B=[...half(16,main),...half(24,main)],C=A.map(e=>[e[0]+32,...e.slice(1)]);
   return {kit:pick(Object.keys(KITS)),drums:pick(['halftime','skippy','heavy','stomp','grind','double','halftime']),ev:[...A,...B,...C,...half(48,main),[56,4,pick([main,'gun']),pick([-2,-4,1]),pick([3,4,6])],[60,4,pick(['dive','dive','gun','vox']),0,pick([2,3,4])]]}}
-function vary(id){if(id==='gacha')return gacha();const T=THEME[id],at=(c,p,m)=>c.map(([o,l,s,n,r])=>{const x=m&&s!=='stab';return [p+o,l,s,x&&chance(.12)?pick([-5,-4,-2,1,3]):n,x&&s!=='dive'&&chance(.25)?rateFor(l):r]});
+function vary(id){if(id==='gacha')return gacha();if(THEME[id].roll)return THEME[id].roll();const T=THEME[id],at=(c,p,m)=>c.map(([o,l,s,n,r])=>{const x=m&&s!=='stab';return [p+o,l,s,x&&chance(.12)?pick([-5,-4,-2,1,3]):n,x&&s!=='dive'&&chance(.25)?rateFor(l):r]});
   const H=id==='yoi'?[0,1,2].map(()=>[...riff(),[6,2,pick(['yoi','growl','metal','screech','gun']),0,pick([2,4])]]):deal(T.hook,3),A=deal(T.ans,3),f=pick([[0,0,1,1,0,2,1],[0,0,1,1,0,0,2],[0,0,0,1,0,2,1]]);
   return {kit:pick(T.kits),drums:pick(T.drums),ev:[...at(H[f[0]],0),...at(A[f[1]],8),...at(H[f[2]],16,1),...at(A[f[3]],24,1),...at(H[f[4]],32),...at(A[f[5]],40),...at(H[f[6]],48,1),...at(pick(T.end),56)]}}
 
@@ -482,7 +536,7 @@ let TONIC=0,NEXT_TONIC=null,tonicReady=()=>false;const TONICS=[-2,-1,0,1,2,3];
 const HZ=43.6535,fx=s=>({k:'fx|'+s,t:'fx',s});
 const bassJob=([,len,s,note,rate],bpm,key=TONIC)=>{const d=len*15/bpm,n=note+key;return {k:`b|${s}|${n}|${d.toFixed(3)}|${rate}`,t:'bass',s,f:HZ*Math.pow(2,n/12),d,r:rate*bpm/60}};
 const chordJob=(c,bpm,key=TONIC)=>({k:'c|'+c+'|'+bpm+(key?'|'+key:''),t:'chord',ms:CH[c][0].map(m=>m+key),d:240/bpm,c:2900}),riserJob=(bpm,key=TONIC)=>({k:'r|'+bpm+(key?'|'+key:''),t:'riser',d:720/bpm,p:Math.pow(2,key/12)}),subEv=n=>[0,8,'sub',n,1];
-const KB={koto:[65,72,79,86],bell:[65,72,79,86],flute:[65,72,79]},toneJob=(i,m)=>({k:i+'|'+m,t:i,m});
+const KB={koto:[65,72,79,86],bell:[65,72,79,86],flute:[65,72,79]},TONE_G={flute:.27,bell:.5},toneJob=(i,m)=>({k:i+'|'+m,t:i,m});
 const CORE=['kick','snare','hat','open','clap','crash','impact','suck','iyo','pon','taiko','horn','scratch','zap',...Object.keys(KITS).slice(1).flatMap(k=>KIT_PARTS.map(s=>s+'_'+k))].map(fx).concat(Object.keys(KB).flatMap(i=>KB[i].map(m=>toneJob(i,m))));
 const DEMON=[[0,6,'vox',-5,.667],[6,4,'vox',0,1],[10,2,'vox',3,2],[12,2,'vox',7,2]];
 
@@ -532,7 +586,7 @@ class Rig{
 }
 
 /* ----- the song: what each section is now, and what it turns into next ----- */
-class Song{constructor(o={}){this.bpm=140;this.armed='yoi';this.drops={};this.sc={};this.nxt={};this.used={};Object.assign(this,o);for(const id of ALL_DROPS)if(!this.drops[id])this.drops[id]=PRESETS[id].dark||id==='gacha'?freshAny(id):JSON.parse(JSON.stringify({kit:PRESETS[id].kit,drums:PRESETS[id].drums,ev:PRESETS[id].ev}));for(const id in roll)if(!this.sc[id])this.sc[id]=roll[id]()}
+class Song{constructor(o={}){this.bpm=140;this.armed='yoi';this.drops={};this.sc={};this.nxt={};this.used={};Object.assign(this,o);for(const id of ALL_DROPS)if(!this.drops[id])this.drops[id]=PRESETS[id].dark||isDice(id)?freshAny(id):JSON.parse(JSON.stringify({kit:PRESETS[id].kit,drums:PRESETS[id].drums,ev:PRESETS[id].ev}));for(const id in roll)if(!this.sc[id])this.sc[id]=roll[id]()}
   get(id){return this.drops[id]||this.sc[id]}
   put(id,c){if(this.drops[id])this.drops[id]=c;else this.sc[id]=c}}
 
@@ -552,7 +606,7 @@ class Seq{
   swap(id){const S=this.song,n=this.turn(id);if(n){S.put(id,n);S.nxt[id]=null}S.used[id]=1;if(S.onuse)S.onuse(id,!!n)}
   fx(s,t,g=1,rate=1,bus){return this.r.play(Bank.get('fx|'+kitSound(this.kit,s)),t,bus||this.r.drum,g*this.lv,rate)}
   kitOf(id){const D=this.song.get(PRESETS[id]?id:this.song.armed);return D&&!D.dark&&(D.kit||HOME_KIT[PRESETS[id]?id:this.song.armed])||'punch'}
-  tone(i,m,t,g=.6){m+=TONIC;let k=KB[i][0];for(const x of KB[i])if(Math.abs(x-m)<Math.abs(k-m))k=x;this.r.play(Bank.get(i+'|'+k),t,this.r.music,this.lv*g*(i==='flute'?.27:i==='bell'?.5:1),Math.pow(2,(m-k)/12))}
+  tone(i,m,t,g=.6){m+=TONIC;let k=KB[i][0];for(const x of KB[i])if(Math.abs(x-m)<Math.abs(k-m))k=x;this.r.play(Bank.get(i+'|'+k),t,this.r.music,this.lv*g*(TONE_G[i]||1),Math.pow(2,(m-k)/12))}
   chord(c,t,g,dur){return this.r.play(Bank.get(chordJob(c,this.bpm).k),t,this.r.music,g*this.lv,1,dur)}
   low(n,t,g){this.r.play(Bank.get(bassJob(subEv(n),this.bpm).k),t,this.r.pat,g*.75*this.lv)}
   kick(t,g=1){this.fx('kick',t,g);this.r.pump(t,.12,.045);this.vis(t,'kick')}
@@ -641,7 +695,7 @@ class Seq{
     else{if(s%[4,2,1][b]===0)this.snare(t,g,1);if(hi)this.fx('snare',t+this.s16/2,g)}}
   /* the held breath: one bar, then the drop */
   hush(k,s,t){if(s===0){this.quiet(t);this.vis(t,'iyo',k);this.fx('taiko',t,.6)}
-    if(k==='demon'){for(const e of DEMON)if(e[0]===s)this.bassEv(e,t,this.r.hit,.8)}else if(k==='clock'){if([0,4,8,10,12,13].includes(s)){this.fx('pon',t,.75,s%8===0?.8:1.2);this.vis(t,'kick')}if(s===8)this.fx('suck',t,.7,.85/(this.s16*8))}else if(s===0)this.fx('iyo',t,.72,1.5/(this.s16*14));
+    if(k==='demon'){for(const e of DEMON)if(e[0]===s)this.bassEv(e,t,this.r.hit,.8)}else if(k==='hoho'){if(s===0)this.fx('ho',t,.95)}else if(k==='clock'){if([0,4,8,10,12,13].includes(s)){this.fx('pon',t,.75,s%8===0?.8:1.2);this.vis(t,'kick')}if(s===8)this.fx('suck',t,.7,.85/(this.s16*8))}else if(s===0)this.fx('iyo',t,.72,1.5/(this.s16*14));
     if(s===14){this.fx('pon',t,1);this.vis(t,'pon')}}
   lead(s,t){this.hush('iyo',s,t)}
 }
@@ -661,7 +715,7 @@ Object.assign(DRUMS,{
 DRUMS.roots[1]='K.......S.K.....K.....K.S.K.....';
 Object.assign(PRESETS,{deep:{name:'Deep',jp:'深'},midnight:{name:'Midnight',jp:'夜中'},wobbler:{name:'Wobbler',jp:'揺れ'},steppa:{name:'Steppa',jp:'重低'},ghost:{name:'Ghost',jp:'幽霊'},dubplate:{name:'Dubplate',jp:'ガチャ'}});
 const DARK_IDS=['deep','midnight','wobbler','steppa','ghost','dubplate'];for(const id of DARK_IDS)Object.assign(PRESETS[id],{dark:1,ev:[],drums:'dmz'});
-const ALL_DROPS=[...DROP_IDS,...DARK_IDS],isDice=id=>id==='gacha'||id==='dubplate';
+const ALL_DROPS=[...DROP_IDS,...DARK_IDS],isDice=id=>id==='gacha'||id==='dubplate'||id==='gift';
 const DCH={Fm:[65,68,72],Eb:[63,67,70],Db:[61,65,68],Gb:[61,66,70],Bbm:[61,65,70],Cm:[60,63,67]},DPAD={Fm:[53,60,63,67],Db:[49,56,60,65],Bbm:[53,58,61,72],Gb:[54,58,61,65]};
 const PITCHED=['skank','melo','pluck','pad'],dj=(s,m,bpm,key=TONIC)=>{const k=PITCHED.includes(s)?key:0,ms=s==='pad'?DPAD[m]:DCH[m];return {k:`d|${s}|${m}|${bpm||0}${k?'|'+k:''}`,t:'dub',s,m:typeof m==='number'?m+k:0,ms:ms&&ms.map(x=>x+k),gap:bpm?45/bpm:0,d:bpm?240/bpm:0}};
 const DKIT=[['dkick',0],['dsnare',0],['rim',0],['wood',0],['conga',0],['conga',1],['shk',0],['dhat',0],['dopen',0],['spin',0],['bowl',0]],DTEMPO=[['rimx',0],['vinyl',0],['siren',0],['drip',0]];
@@ -724,6 +778,102 @@ Object.assign(Seq.prototype,{
  P.tick=function(){if(this.wh&&this.step===0&&--this.wh===0){const r=this.r,t=this.t;[r.drum,r.music,r.pat].forEach((b,i)=>{b.gain.cancelScheduledValues(t-.02);b.gain.setTargetAtTime(this.back[i],t-.02,.004)});this.bar=0;this.vis(t,'scene',this.scene);this.land(t)}
    if(this.wh){const s=this.step;this.vis(this.t,'step',s);if(s%4===0)this.vis(this.t,'left',(this.wh-1)*4+4-(s>>2));this.t+=this.s16;if(++this.step===16){this.step=0}return}tick.call(this)};
  P.land=function(t){this.d('dkick',0,t,1);this.d('bowl',0,t,.45);this.d('dopen',0,t,.5);this.fx('impact',t,.4)}}
+/* ---------- FILTHMAS: the Christmas season. Six drops, sleigh bells on everything, carols on the glockenspiel, a HO HO HO before the drop ---------- */
+/* The first season pack. It swaps the first mode's drops, hits, setup sections, look and lines, and changes nothing in the second mode.
+   The look is in xmas_look.js, the switch in ui.js. Every carol here is centuries old and free to use. */
+const XMAS_IDS=['sleigh','krampus','naughty','carol','coal','gift'];SEASONS.xmas={ids:XMAS_IDS};ALL_DROPS.push(...XMAS_IDS);
+const XM=()=>SEASON==='xmas'&&!DARK;
+Object.assign(SOUNDS,{krampus:['Krampus','ガルルァ'],jingle:['Jingle','リンリン']});
+const XSOUNDS=['krampus','jingle'];
+/* the glockenspiel plays the carols, the church bell rings in breakdowns and drops. Both are rendered once and pitched to the key as they play */
+Object.assign(KB,{glock:[65,72,79,86],toll:[53,65]});Object.assign(TONE_G,{glock:.55,toll:.6});
+const XCORE=['jingle','shake','sleigh','ho'].map(fx).concat(['glock','toll'].flatMap(i=>KB[i].map(m=>toneJob(i,m))));
+/* "Jingle bells" in a minor key: Ab Ab Ab, Ab Ab Ab, Ab C F G Ab, then "oh what fun" on Bb. On the hype lead those are 15, 19, 12, 14 and 17 */
+Object.assign(PRESETS,{
+ sleigh:{name:'Sleighed',jp:'シャン',drums:'double',ev:[
+  [0,1,'stab',15,1],[1,1,'stab',15,1],[2,2,'stab',15,1],[4,2,'jingle',0,2],[6,2,'growl',0,4],[8,1,'stab',15,1],[9,1,'stab',15,1],[10,2,'stab',15,1],[12,4,'jingle',0,1],
+  [16,1,'stab',15,1],[17,1,'stab',19,1],[18,2,'stab',12,1],[20,1,'stab',14,1],[21,3,'stab',15,1],[24,4,'yoi',0,2],[28,4,'jingle',-4,3],
+  [32,1,'stab',15,1],[33,1,'stab',15,1],[34,2,'stab',15,1],[36,2,'jingle',0,4],[38,2,'metal',0,2],[40,1,'stab',15,1],[41,1,'stab',15,1],[42,2,'stab',15,1],[44,4,'yoi',3,2],
+  [48,1,'stab',17,1],[49,1,'stab',17,1],[50,1,'stab',17,1],[51,1,'stab',17,1],[52,1,'stab',15,1],[53,1,'stab',15,1],[54,1,'stab',14,1],[55,1,'stab',19,1],[56,4,'jingle',0,3],[60,4,'dive',0,3]]},
+ krampus:{name:'Krampus',jp:'悪魔',drums:'heavy',ev:[
+  [0,8,'krampus',0,.5],[8,4,'tear',0,1],[12,4,'krampus',1,2],
+  [16,6,'krampus',0,1],[22,2,'metal',0,2],[24,4,'vox',0,1],[28,4,'krampus',-2,3],
+  [32,8,'krampus',0,.5],[40,2,'krampus',0,4],[42,2,'krampus',3,4],[44,4,'tear',-4,2],
+  [48,4,'krampus',0,2],[52,4,'krampus',0,3],[56,4,'krampus',-2,6],[60,4,'dive',-4,3]]},
+ /* "God rest ye merry gentlemen": F F C C, Bb Ab G F, then "let nothing you dismay" climbing Eb F G Ab Bb C */
+ naughty:{name:'Naughty',jp:'悪い子',drums:'stomp',ev:[
+  [0,2,'chain',0,4],[2,2,'chain',0,4],[4,2,'screech',7,2],[6,2,'screech',7,2],[8,2,'chain',5,4],[10,2,'chain',3,4],[12,2,'chain',2,4],[14,2,'chain',0,4],
+  [16,4,'gun',0,6],[20,4,'chain',0,3],[24,3,'screech',3,1.333],[27,1,'laser',0,4],[28,4,'chain',-2,2],
+  [32,2,'chain',0,6],[34,2,'chain',0,6],[36,2,'screech',7,4],[38,2,'screech',7,4],[40,2,'chain',5,6],[42,2,'chain',3,6],[44,2,'chain',2,6],[46,2,'chain',0,6],
+  [48,2,'chain',-2,4],[50,2,'chain',0,4],[52,2,'chain',2,4],[54,2,'chain',3,4],[56,4,'screech',5,3],[60,4,'gun',7,6]]},
+ /* "Carol of the bells": Ab G Ab F, long short short long, then the same figure a step up and a fifth up */
+ carol:{name:'Carol',jp:'鐘',drums:'halftime',ev:[
+  [0,4,'jingle',3,1],[4,2,'jingle',2,2],[6,2,'jingle',3,2],[8,4,'jingle',0,1],[12,2,'growl',0,4],[14,2,'metal',0,2],
+  [16,4,'jingle',5,1],[20,2,'jingle',3,2],[22,2,'jingle',5,2],[24,4,'jingle',2,1],[28,4,'krampus',0,3],
+  [32,4,'jingle',3,1],[36,2,'jingle',2,2],[38,2,'jingle',3,2],[40,4,'jingle',0,1],[44,2,'gun',0,6],[46,2,'jingle',0,4],
+  [48,4,'jingle',7,2],[52,2,'jingle',5,4],[54,2,'jingle',7,4],[56,4,'jingle',3,3],[60,4,'dive',0,3]]},
+ coal:{name:'Coal',jp:'石炭',drums:'grind',ev:[
+  [0,6,'wob',0,.667],[6,2,'krampus',0,2],[8,2,'tear',0,2],[10,6,'krampus',-2,2],
+  [16,4,'tear',0,3],[20,4,'krampus',0,3],[24,2,'vox',0,2],[26,6,'wob',-4,.667],
+  [32,6,'krampus',0,.667],[38,2,'chain',0,4],[40,2,'tear',0,2],[42,6,'krampus',1,2],
+  [48,8,'wob',-2,3],[56,4,'krampus',-4,3],[60,2,'tear',-5,4],[62,2,'gun',-5,6]]},
+ gift:{name:'Gift box',jp:'福袋',drums:'halftime',ev:[]}});
+Object.assign(HOME_KIT,{sleigh:'snap',krampus:'tank',naughty:'snap',carol:'punch',coal:'tank',gift:'punch'});for(const id of XMAS_IDS)PRESETS[id].kit=HOME_KIT[id];
+/* the gift box: a dice drop with the season's monsters in it, and half the time a "jingle bells" on the hype lead to open */
+const CHOP=[[0,1,'stab',15,1],[1,1,'stab',15,1],[2,2,'stab',15,1]];
+function giftBox(){const d=gacha({main:['krampus','jingle','krampus','yoi','tear'],ans:['screech','gun','metal','vox','jingle','growl','chain']});if(chance(.5)){const m=d.ev.find(e=>e[0]>=8)||[0,4,'krampus',0,2];d.ev=[...CHOP,[4,4,m[2]==='stab'?'krampus':m[2],0,2],...d.ev.filter(e=>e[0]>=8)]}d.kit=pick(['punch','tank','snap','factory']);return d}
+/* half-bar cells for new versions, as THEME in engine.js. Carol hooks stop short of the last note, and every answer starts on it */
+Object.assign(THEME,{
+ sleigh:{kits:['snap','punch','punch','tank'],drums:['double','skippy','halftime','double'],
+  hook:[[[0,1,'stab',15,1],[1,1,'stab',15,1],[2,2,'stab',15,1],[4,2,'jingle',0,2],[6,2,'growl',0,4]],[[0,1,'stab',15,1],[1,1,'stab',19,1],[2,1,'stab',12,1],[3,1,'stab',14,1],[4,4,'jingle',0,1]],[[0,1,'stab',17,1],[1,1,'stab',17,1],[2,1,'stab',17,1],[3,1,'stab',15,1],[4,4,'yoi',0,2]],[[0,2,'stab',15,1],[2,2,'stab',15,1],[4,4,'jingle',0,2]],[[0,1,'stab',15,1],[1,1,'stab',15,1],[2,2,'stab',15,1],[4,1,'jingle',0,4],[5,1,'jingle',0,4],[6,2,'metal',0,2]]],
+  ans:[[[0,4,'jingle',0,1],[4,2,'growl',0,4],[6,2,'yoi',3,2]],[[0,4,'yoi',0,2],[4,4,'jingle',-4,3]],[[0,2,'jingle',0,2],[2,2,'jingle',0,4],[4,4,'growl',0,1]],[[0,3,'jingle',0,1.333],[3,1,'laser',0,4],[4,4,'yoi',-4,3]],[[0,4,'jingle',3,2],[4,2,'gun',0,6],[6,2,'jingle',1,2]]],
+  end:[[[0,4,'jingle',-4,3],[4,4,'dive',0,3]],[[0,2,'jingle',0,4],[2,2,'jingle',3,4],[4,2,'jingle',5,6],[6,2,'stab',19,1]],[[0,4,'growl',0,4],[4,4,'vox',0,1]]]},
+ krampus:{kits:['tank','tank','factory','punch'],drums:['heavy','heavy','halftime','grind'],
+  hook:[[[0,8,'krampus',0,.5]],[[0,6,'krampus',0,1],[6,2,'metal',0,2]],[[0,4,'krampus',0,1],[4,4,'krampus',0,2]],[[0,3,'krampus',0,1.333],[3,5,'dive',0,2]],[...CHOP,[4,4,'krampus',0,1]]],
+  ans:[[[0,4,'tear',0,1],[4,4,'krampus',1,1]],[[0,4,'vox',0,1],[4,4,'krampus',3,3]],[[0,4,'dive',0,2],[4,4,'krampus',-2,2]],[[0,8,'krampus',-4,.5]],[[0,2,'vox',0,2],[2,6,'krampus',-5,1.333]],[[0,4,'krampus',-2,3],[4,4,'growl',-4,1]]],
+  end:[[[0,4,'krampus',-2,4],[4,4,'dive',-4,3]],[[0,8,'dive',0,3]],[[0,2,'krampus',0,2],[2,2,'krampus',1,2],[4,2,'krampus',3,4],[6,2,'gun',0,6]]]},
+ naughty:{kits:['snap','snap','punch','factory'],drums:['stomp','halftime','stomp','double'],
+  hook:[[[0,2,'chain',0,4],[2,2,'chain',0,4],[4,2,'screech',7,2],[6,2,'screech',7,2]],[[0,2,'chain',5,4],[2,2,'chain',3,4],[4,2,'chain',2,4],[6,2,'chain',0,4]],[[0,3,'screech',0,1.333],[3,3,'screech',3,1.333],[6,2,'chain',0,4]],[[0,2,'chain',-2,4],[2,2,'chain',0,4],[4,2,'chain',2,4],[6,2,'chain',3,4]],[[0,1,'screech',0,4],[1,1,'screech',0,4],[2,2,'gun',0,4],[4,4,'chain',0,3]]],
+  ans:[[[0,4,'gun',0,6],[4,4,'chain',0,3]],[[0,3,'screech',3,1.333],[3,1,'laser',0,4],[4,4,'chain',-2,2]],[[0,4,'growl',0,3],[4,2,'laser',0,2],[6,2,'vox',0,2]],[[0,4,'chain',0,3],[4,4,'screech',5,2]],[[0,4,'metal',0,2],[4,1,'screech',7,4],[5,1,'screech',5,4],[6,2,'screech',3,2]]],
+  end:[[[0,4,'screech',5,3],[4,4,'gun',7,6]],[[0,4,'gun',0,6],[4,4,'dive',0,4]],[[0,2,'chain',3,4],[2,2,'chain',2,4],[4,2,'chain',0,6],[6,2,'chain',-2,8]]]},
+ carol:{kits:['punch','tank','snap','punch'],drums:['halftime','halftime','skippy','heavy'],
+  hook:[[[0,4,'jingle',3,1],[4,2,'jingle',2,2],[6,2,'jingle',3,2]],[[0,4,'jingle',3,2],[4,2,'jingle',2,4],[6,2,'jingle',3,4]],[[0,4,'jingle',5,1],[4,2,'jingle',3,2],[6,2,'jingle',5,2]],[[0,4,'jingle',7,2],[4,2,'jingle',5,4],[6,2,'jingle',7,4]],[[0,2,'stab',15,1],[2,1,'stab',14,1],[3,1,'stab',15,1],[4,2,'stab',12,1],[6,2,'jingle',3,4]]],
+  ans:[[[0,4,'jingle',0,1],[4,2,'growl',0,4],[6,2,'jingle',0,4]],[[0,4,'jingle',0,1],[4,4,'krampus',0,2]],[[0,4,'jingle',0,1],[4,2,'gun',0,6],[6,2,'metal',0,2]],[[0,4,'jingle',0,2],[4,4,'yoi',-4,3]],[[0,2,'jingle',0,2],[2,2,'jingle',0,4],[4,4,'growl',-2,1]]],
+  end:[[[0,4,'jingle',3,3],[4,4,'dive',0,3]],[[0,2,'jingle',7,4],[2,2,'jingle',5,4],[4,2,'jingle',3,6],[6,2,'jingle',2,8]],[[0,4,'krampus',0,4],[4,4,'vox',0,1]]]},
+ coal:{kits:['tank','factory','tank','dusty'],drums:['grind','heavy','grind','skippy'],
+  hook:[[[0,6,'wob',0,.667],[6,2,'krampus',0,2]],[[0,4,'tear',0,3],[4,4,'krampus',0,3]],[[0,8,'krampus',-2,1.5]],[[0,3,'krampus',0,1.333],[3,3,'krampus',0,1.333],[6,2,'tear',0,2]],[[0,6,'krampus',0,.667],[6,2,'chain',0,4]]],
+  ans:[[[0,2,'tear',0,2],[2,6,'krampus',-2,2]],[[0,2,'vox',0,2],[2,6,'wob',-4,.667]],[[0,2,'krampus',0,2],[2,6,'tear',1,2]],[[0,8,'tear',-5,1]],[[0,4,'krampus',-4,3],[4,4,'tear',-4,2]],[[0,2,'krampus',0,4],[2,2,'krampus',0,2],[4,4,'wob',-5,1]]],
+  end:[[[0,4,'krampus',-4,3],[4,2,'tear',-5,4],[6,2,'gun',-5,6]],[[0,8,'dive',-4,2]],[[0,4,'krampus',-2,4],[4,4,'krampus',-5,6]]]},
+ gift:{roll:giftBox}});
+
+/* ---- carols for the intro, breakdown and build: eight bars of [step, note], with the chords that go under them ---- */
+const up12=b=>b.map(([s,m])=>[s,m+12]);
+const CAROLS={
+ /* Ab G Ab F, once a bar, over the falling bass of the original */
+ carol:{prog:['Fm','Eb','Db','C'],mel(){const b=[[0,68],[4,67],[6,68],[8,65]],A=[b,b,b,b];return [...A,...A.map(up12)]}},
+ /* the same figure in threes against the beat, the way the carol really runs. Three bars and it comes back round */
+ ring:{prog:['Fm','Eb','Db','C'],mel(){const B=[[],[],[]];for(let c=0;c<8;c++)for(const[o,m]of[[0,68],[2,67],[3,68],[4,65]]){const p=c*6+o;B[p>>4].push([p%16,m])}const A=[...B,B[0]];return [...A,...A.map(up12)]}},
+ god:{prog:['Fm','Eb','Cm','C'],mel(){const A=[[[0,65],[4,65],[8,72],[12,72]],[[0,70],[4,68],[8,67],[12,65]],[[0,63],[4,65],[8,67],[12,68]],[[0,70],[4,72]]];return [...A,...A.map(up12)]}},
+ jingle:{prog:['Fm','Db','C','Fm'],mel(){return [[[0,68],[4,68],[8,68]],[[0,68],[4,68],[8,68]],[[0,68],[4,72],[8,65],[14,67]],[[0,68]],[[0,70],[4,70],[8,70],[14,70]],[[0,70],[4,68],[8,68],[12,68],[14,68]],[[0,68],[4,67],[8,67],[12,68]],[[0,67],[8,72]]]}}};
+const carolOf=()=>{const k=pick(['carol','ring','god','jingle','carol','ring']),C=CAROLS[k];return {tune:k,prog:C.prog,mel:C.mel()}};
+const xmasSet={
+ intro(){const c=carolOf();return {xmas:1,style:pick(['solo','march','solo','tease']),prog:c.prog,inst:pick(['glock','glock','bell']),mel:c.mel,tune:c.tune,tk:[0,3,6,10,14]}},
+ break(){const c=carolOf();return {xmas:1,feel:pick(['air','half','pump','arp','air']),prog:c.prog,inst:pick(['glock','bell','glock']),mel:c.mel,tune:c.tune}},
+ build(){const c=chance(.6)?carolOf():null,prog=c?c.prog:pick(PROGS);return {xmas:1,prog,inst:'glock',mel:c?c.mel:melody(prog),arp:pick(['glock','bell','glock']),roll:pick(['straight','gallop','triplet','straight']),end:pick(['hoho','hoho','demon','clock']),up:pick([0,1,2,3])}}};
+for(const n of['intro','break','build']){const prev=roll[n];roll[n]=()=>XM()?xmasSet[n]():prev()}
+
+/* ---- the sleigh: every hat is a sleigh bell, every open hat and snare a shake, and a steady jingle on the eighths wherever the drums leave a gap ---- */
+{const P=Seq.prototype,fx=P.fx,snare=P.snare,drop=P.drop,brk=P.break,intro=P.intro,go=P.go,lead=P.lead;
+ P.fx=function(s,t,g=1,rate=1,bus){if(XM()){if(s==='hat'){s='jingle';g*=1.15}else if(s==='open')s='shake'}return fx.call(this,s,t,g,rate,bus)};
+ P.snare=function(t,g=1,fill){snare.call(this,t,g,fill);if(XM()&&!fill)fx.call(this,'shake',t,g*.65)};
+ P.drop=function(s,t){drop.call(this,s,t);if(!XM()||s%2)return;const D=this.song.get(this.scene),c=DRUMS[D.drums][2][this.bar%2*16+s];if(c!=='h'&&c!=='o')fx.call(this,'jingle',t,s%4?.32:.22)};
+ /* breakdowns: a church bell every four bars and sleigh bells in the snow */
+ P.break=function(s,t){brk.call(this,s,t);if(!XM())return;if(s%4===2)fx.call(this,'jingle',t,this.bar%8>3?.2:.12);if(s===0&&this.bar%4===0)this.tone('toll',53,t,.42)};
+ P.intro=function(s,t){intro.call(this,s,t);if(!XM())return;if(s===0&&this.bar===0)this.tone('toll',53,t,.4);if(this.bar>1&&s%4===2&&this.song.sc.intro.style==='solo')fx.call(this,'jingle',t,.14)};
+ /* every drop lands with a bell and a long shake */
+ P.go=function(id){go.call(this,id);if(XM()&&PRESETS[id]){const t=this.t;fx.call(this,'sleigh',t,.5);this.tone('toll',53,t,.34)}};
+ /* starting cold on a drop: HO HO HO instead of the kabuki call */
+ P.lead=function(s,t){return XM()?this.hush('hoho',s,t):lead.call(this,s,t)}}
 /* ---------- THE FOREMAN: a continuous mix that plays itself ---------- */
 /* Every change lands where it would by hand: drops, intros and breakdowns on an 8-bar line, builds sized to reach one.
    A track is built around one drop. It comes in by an intro, a breakdown or a switch, drops, breaks down, builds, drops again,
@@ -734,7 +884,7 @@ Object.assign(Seq.prototype,{
 class Foreman{
   constructor(){this.bag=[];this.fx=()=>{};this.reset()}
   reset(){this.T=null;this.plan=null;this.block=null}
-  all(){return DARK?DARK_IDS:DROP_IDS}
+  all(){return DARK?DARK_IDS:lightIds()}
   /* drops come out of a shuffled bag, so every one gets a turn before any comes round again */
   draw(not){const A=this.all();this.bag=this.bag.filter(x=>A.includes(x)&&x!==not);if(!this.bag.length)this.bag=deal(A.filter(x=>x!==not),A.length-1);return this.bag.shift()}
   /* a new track: its drop, a partner for switch-ups, and how far through it we are (0 before the first drop, 1 after it, 2 after the second) */
@@ -797,20 +947,22 @@ const LOOK={idle:['#ff2d46','#ffe100'],intro:['#fffdf6','#ff2d46'],break:['#63c7
   yoi:['#ff3d8b','#ffe100'],robot:['#ff7a00','#19d3ff'],kaiju:['#e3122f','#ffe100'],grind:['#7338ff','#c8ff00'],banshee:['#12cbe8','#ff3d8b'],gacha:['#c8ff00','#ff2d46']};
 const Stage={
   cap:1.6,cv:null,c:null,w:0,h:0,words:[],petals:[],jaw:0,eye:.0,flare:0,punch:0,shake:0,inv:0,scene:'idle',t0:0,kick:0,snareT:0,bar:0,step:0,iyo:0,pon:0,dark:0,env:0,lines:null,lt:0,calm:matchMedia('(prefers-reduced-motion:reduce)').matches,mc:null,
-  hand:false,lift:0,prev:'idle',night:false,hold:0,flick:0,rings:[],
+  hand:false,lift:0,prev:'idle',night:false,hold:0,flick:0,rings:[],season:null,
+  /* colours for a scene, from the season's own table when one is on */
+  lk(id){const L=this.season&&SEASONS[this.season].look||LOOK;return L[id]||L.idle},
   init(cv){this.cv=cv;this.c=cv.getContext('2d');const ro=new ResizeObserver(()=>this.size());ro.observe(cv);this.size();for(let i=0;i<26;i++)this.petals.push([Math.random(),Math.random(),Math.random()*6.28,.5+Math.random()])},
   size(){const r=this.cv.getBoundingClientRect(),d=Math.min(this.cap,devicePixelRatio||1);this.w=Math.max(1,r.width);this.h=Math.max(1,r.height);this.cv.width=this.w*d;this.cv.height=this.h*d;this.d=d;this.lines=null;
     /* halftone that swells toward the bottom corner */
     const o=this.tone=document.createElement('canvas');o.width=this.cv.width;o.height=this.cv.height;const x=o.getContext('2d');x.scale(d,d);x.fillStyle=this.night?'#16234a':INK;const g=9,H=this.h,W=this.w;for(let j=0;j*g*.5<H+g;j++)for(let i=0;i*g<W+g;i++){const px=i*g+(j&1?g/2:0),py=j*g*.5,u=Math.hypot((px-W*.5)/W*1.5,(py-H*.42)/H*1.25),r=(u-.48)*5.2;if(r>.5){x.beginPath();x.arc(px,py,Math.min(r,4.4),0,7);x.fill()}}},
   on(type,a,b){const s=this;switch(type){
-    case'scene':s.prev=s.scene;s.lift=0;s.scene=a;s.words.length=0;s.t0=s.now;if(PRESETS[a]&&s.night){s.iyo=0;s.dark=0;s.kick=1.6;s.rings.push([s.now,1]);s.word('ズゥゥン…',1.35,PAPER,1.3)}else if(PRESETS[a]){s.inv=6;s.punch=1.25;s.shake=1;s.iyo=0;s.dark=0;s.word('ドンッ!!',1.7,LOOK[a][1],.62)}else{s.iyo=0;s.dark=0}break;
+    case'scene':s.prev=s.scene;s.lift=0;s.scene=a;s.words.length=0;s.t0=s.now;if(PRESETS[a]&&s.night){s.iyo=0;s.dark=0;s.kick=1.6;s.rings.push([s.now,1]);s.word('ズゥゥン…',1.35,PAPER,1.3)}else if(PRESETS[a]){s.inv=6;s.punch=1.25;s.shake=1;s.iyo=0;s.dark=0;s.word('ドンッ!!',1.7,s.lk(a)[1],.62)}else{s.iyo=0;s.dark=0}break;
     case'kick':s.kick=1;s.punch=Math.max(s.punch,.35);break;case'snare':s.snareT=1;s.punch=Math.max(s.punch,.75);s.shake=Math.max(s.shake,.55);break;
     case'roll':s.shake=Math.max(s.shake,.28);s.kick=Math.max(s.kick,.5);break;case'bass':if(s.night){s.rings.push([s.now,.6]);if(s.rings.length>7)s.rings.shift()}s.flare=1;s.word(SOUNDS[a][1],Math.min(1.25,.72+b*.9),null,Math.min(.9,b+.12),a);break;
-    case'iyo':s.iyo=s.now||1;s.word({dark:'シーン…',demon:'ウラァァァ!',clock:'チッ…チッ…'}[a]||'いよぉぉ〜',1.15,PAPER,1.45,'iyo');break;case'pon':s.pon=1;s.word('ポン!',1.5,'#ffe100',.3,'pon');break;case'gap':s.dark=1;break;
+    case'iyo':s.iyo=s.now||1;s.word({dark:'シーン…',demon:'ウラァァァ!',clock:'チッ…チッ…',hoho:'ホッホッホー!'}[a]||'いよぉぉ〜',1.15,PAPER,1.45,'iyo');break;case'pon':s.pon=1;s.word('ポン!',1.5,'#ffe100',.3,'pon');break;case'gap':s.dark=1;break;
     case'bar':s.bar=a;if(s.scene==='build'&&a<3)s.word(['ゴゴゴゴ','ゴゴゴゴゴ','ドドドドド'][a],.8+.16*a,null,1.5,'rumble');break;case'step':s.step=a;break;case'lift':s.lift=Math.min(1,a);break}},
   word(txt,size,col,life,kind){if(this.words.length>4)this.words.shift();this.slot=((this.slot||0)+1)%4;const big=kind===undefined;this.words.push({txt,size,col,life,kind,at:this.now,slot:big?9:this.slot,rot:big?-.08:(this.slot%2?.16:-.2)*(.6+Math.random()*.7),j:Math.random()})},
   draw(now,dt,env){
-    const c=this.c,W=this.w,H=this.h,s=this;s.now=now;const drop=!!PRESETS[s.scene],nt=s.night,[bg,hot]=nt?['#0d1633','#dc3a22']:LOOK[s.scene]||LOOK.idle,k=Math.min(1,dt*60),dec=(v,r)=>v*Math.pow(r,k);
+    const c=this.c,W=this.w,H=this.h,s=this;s.now=now;const drop=!!PRESETS[s.scene],nt=s.night,[bg,hot]=nt?['#0d1633','#dc3a22']:s.lk(s.scene),xm=s.season==='xmas'&&!nt,calmBg=xm?s.snowNight:s.dusk,k=Math.min(1,dt*60),dec=(v,r)=>v*Math.pow(r,k);
     if(!Number.isFinite(env))env=0;if(!Number.isFinite(s.env+s.jaw))s.env=s.jaw=0;s.env+=(Math.min(1,env*1.9)-s.env)*(env*1.9>s.env?.75:.3);s.punch=dec(s.punch,.86);s.shake=dec(s.shake,.88);s.kick=dec(s.kick,.84);s.snareT=dec(s.snareT,.87);s.flare=dec(s.flare,.93);s.pon=dec(s.pon,.9);
     const jawT=(drop||s.hand)&&!s.dark&&!s.iyo?(nt?.1+.5*s.env+.55*Math.max(0,s.flare-.35):.14+.95*s.env):s.scene==='build'?.05+.05*Math.sin(now*40)*s.lift:Math.min(.8,s.liveHit||0);s.jaw+=(jawT-s.jaw)*(jawT>s.jaw?.6:.34);s.liveHit=dec(s.liveHit||0,.93);
     const eyeT=nt?(s.iyo?1:drop?.42+.4*s.flare:s.scene==='build'?.3+.6*s.lift:s.scene==='break'?.05:.5):drop?1:s.scene==='build'?.1+.9*s.lift:s.iyo?1:s.scene==='break'?0:s.scene==='idle'?.82:.6;s.eye+=(eyeT-s.eye)*.2;
@@ -819,18 +971,19 @@ const Stage={
     const cx=W/2,cy=H*.5,still=s.calm?0:1,sh=s.shake*9*still;
     const black=s.iyo||s.dark;c.fillStyle=black?INK:bg;c.fillRect(0,0,W,H);
     if(nt&&!black)s.nightScene(c,W,H,now,drop);else if(black&&nt){}else if(black){s.speed(c,cx,cy,hot,.62,26,1.4)}
-    else if(s.scene==='break')s.dusk(c,W,H,now);
+    else if(s.scene==='break')calmBg.call(s,c,W,H,now);
     else{if(s.scene!=='intro')c.globalAlpha=1;c.drawImage(s.tone,0,0,W,H);
       if(drop)s.speed(c,cx,cy,PAPER,.5-.1*s.env,30,1.5),s.speed(c,cx,cy,INK,.62-.16*s.env,44,1);
-      else if(s.scene==='build'){const a=1-Math.min(1,(now-s.t0)/2.4);if(a>0&&(s.prev==='break'||s.prev==='intro')){c.globalAlpha=a;if(s.prev==='break')s.dusk(c,W,H,now);else{c.fillStyle=PAPER;c.fillRect(0,0,W,H);c.drawImage(s.tone,0,0,W,H)}c.globalAlpha=1}s.rise(c,W,H,now,hot)}else if(s.scene==='idle')s.speed(c,cx,cy,INK,.74,34,1)}
+      else if(s.scene==='build'){const a=1-Math.min(1,(now-s.t0)/2.4);if(a>0&&(s.prev==='break'||s.prev==='intro')){c.globalAlpha=a;if(s.prev==='break')calmBg.call(s,c,W,H,now);else{c.fillStyle=PAPER;c.fillRect(0,0,W,H);c.drawImage(s.tone,0,0,W,H)}c.globalAlpha=1}s.rise(c,W,H,now,hot)}else if(s.scene==='idle')s.speed(c,cx,cy,INK,.74,34,1)}
+    if(xm&&!black)s.garland(c,W,H,now);
     if(s.snareT>.12&&!black&&!nt){c.save();c.translate(cx,cy);s.burst(c,Math.max(W,H)*(.36+.2*(1-s.snareT)),PAPER,hot);c.restore()}
         c.save();const zoom=s.iyo?1.75+.75*Math.min(1,(now-s.iyo)/1.5):1+.1*s.punch*still;const base=Math.min(H/398,W/400)*(drop?1.06:1);
     c.translate(cx+(Math.random()-.5)*sh*2,cy+H*.052+(Math.random()-.5)*sh*2+(s.iyo?H*.12:0)+s.kick*(nt?9:5)*still+(s.scene==='break'?Math.sin(now*1.35)*4*still:0));c.scale(base*zoom,base*zoom);
     if(nt)c.rotate(Math.sin(now*1.1)*.02*still);else if(drop)c.rotate(Math.sin(now*7.3)*.035*still*(1+s.env));
-    hero(c,{arm:nt,jaw:s.jaw,eye:s.eye,hot,bg,env:s.env,iris:nt?'#ff5a2e':hot,flare:nt?0:s.flare*.5+s.env*.6+(s.scene==='build'?.45*s.lift:0),t:now,glow:drop||!!s.iyo,calm:nt||s.scene==='break',still});c.restore();
+    hero(c,{arm:nt,jaw:s.jaw,eye:s.eye,hot,bg,env:s.env,iris:nt?'#ff5a2e':hot,flare:nt?0:s.flare*.5+s.env*.6+(s.scene==='build'?.45*s.lift:0),t:now,glow:drop||!!s.iyo,calm:nt||s.scene==='break',still,xmas:xm});c.restore();
     if(s.iyo){/* eye cut-in */const b=H*.24,k2=W*.09;c.fillStyle=INK;c.beginPath();c.moveTo(0,0);c.lineTo(W,0);c.lineTo(W,b-k2*.5);c.lineTo(0,b+k2*.5);c.fill();c.beginPath();c.moveTo(0,H);c.lineTo(W,H);c.lineTo(W,H-b-k2*.5);c.lineTo(0,H-b+k2*.5);c.fill();c.strokeStyle=PAPER;c.lineWidth=4;c.beginPath();c.moveTo(0,b+k2*.5);c.lineTo(W,b-k2*.5);c.moveTo(0,H-b+k2*.5);c.lineTo(W,H-b-k2*.5);c.stroke()}
     for(const w of s.words)s.say(c,w,W,H,now,hot,bg);s.words=s.words.filter(w=>now-w.at<w.life+.12);
-    if(nt)s.rain(c,W,H,now);else if(s.scene==='break'||s.scene==='build'&&s.prev==='break'&&now-s.t0<2)s.leaves(c,W,H,now);
+    if(nt)s.rain(c,W,H,now);else if(xm)s.snow(c,W,H,now);else if(s.scene==='break'||s.scene==='build'&&s.prev==='break'&&now-s.t0<2)s.leaves(c,W,H,now);
     if(s.hold||s.flick>.02){s.flick=dec(s.flick,.9);const f=Math.max(s.hold*(.35+.65*Math.abs(Math.sin(now*(18+30*s.hold)))),s.flick);c.globalAlpha=Math.min(.96,f);c.fillStyle=nt&&s.hold?PAPER:'#000';c.fillRect(0,0,W,H);c.globalAlpha=1}
     if(s.inv>0&&!s.calm){const f=s.inv;if(f>4||f<=2&&f>0){c.globalCompositeOperation='difference';c.fillStyle='#fff';c.fillRect(0,0,W,H);c.globalCompositeOperation='source-over'}s.inv-=dt*24}
   },
@@ -865,7 +1018,8 @@ function hero(c,o){
   both(()=>{P([[0,120],[46,104],[92,112,150,138],[206,160,232,250],[0,250]],INK,0);P([[52,108],[120,122,168,158],[188,176,200,214],[176,214],[160,176,118,152],[84,134,50,132]],hot,4)});
   if(o.arm)armour.sode(c,P,both);P([[-44,70],[44,70],[50,150],[0,176],[-50,150]],'#e9ded8',5);both(()=>P([[20,168],[62,86],[92,96],[86,150],[40,214],[10,214]],PAPER,6));
   /* horns */
-  if(!o.arm)both(()=>{P([[34,-104],[40,-140,66,-166],[86,-186,82,-206],[112,-178,100,-142],[92,-114,74,-92]],PAPER,6);c.strokeStyle=INK;c.lineWidth=4;c.beginPath();c.moveTo(50,-128);c.quadraticCurveTo(72,-128,90,-114);c.moveTo(62,-148);c.quadraticCurveTo(82,-146,99,-136);c.moveTo(76,-168);c.quadraticCurveTo(90,-166,103,-158);c.stroke()});
+  const HORN=[[34,-104],[40,-140,66,-166],[86,-186,82,-206],[112,-178,100,-142],[92,-114,74,-92]],horns=()=>both(()=>{P(HORN,PAPER,6);if(o.xmas){santa.cane(c,HORN);P(HORN,null,6);return}c.strokeStyle=INK;c.lineWidth=4;c.beginPath();c.moveTo(50,-128);c.quadraticCurveTo(72,-128,90,-114);c.moveTo(62,-148);c.quadraticCurveTo(82,-146,99,-136);c.moveTo(76,-168);c.quadraticCurveTo(90,-166,103,-158);c.stroke()});
+  if(!o.arm&&!o.xmas)horns();
   /* face, jaw drops with the bass */
   const face=[[0,-108],[70,-108,88,-50],[94,-10,84,28],[78,66,62,84],[40,108+J*.9,0,116+J],[-40,108+J*.9,-62,84],[-78,66,-84,28],[-94,-10,-88,-50],[-70,-108,0,-108]];P(face,PAPER,7);
   c.save();c.beginPath();face.forEach((p,i)=>i?c.quadraticCurveTo(...p):c.moveTo(...p));c.clip();c.fillStyle='#d9cfe0';c.beginPath();c.moveTo(34,-110);c.quadraticCurveTo(66,-30,44,130+J);c.lineTo(120,130+J);c.lineTo(120,-110);c.fill();c.beginPath();c.moveTo(-100,-110);c.lineTo(100,-110);c.lineTo(100,-44);c.quadraticCurveTo(40,-18,10,-32);c.quadraticCurveTo(-30,-14,-100,-38);c.fill();c.restore();
@@ -893,6 +1047,7 @@ function hero(c,o){
   both(()=>P([[84,-44],[112,-6,96,60+sw],[88,84+sw],[90,30,74,-20]],INK,3))}
   /* headphones */
   if(!o.arm){c.beginPath();c.arc(0,-22,118,Math.PI*1.04,Math.PI*1.96);c.lineWidth=26;c.strokeStyle=INK;c.stroke();c.lineWidth=14;c.strokeStyle=PAPER;c.stroke();c.beginPath();c.arc(0,-22,118,Math.PI*1.3,Math.PI*1.7);c.lineWidth=14;c.strokeStyle=hot;c.stroke()}
+  if(o.xmas)santa.hat(c,P,o,horns);
   const q=1+.1*jaw;both(()=>{c.save();c.translate(112,-4);c.scale(q,q);c.fillStyle=PAPER;c.strokeStyle=INK;c.lineWidth=7;c.beginPath();c.ellipse(0,0,25,43,0,0,7);c.fill();c.stroke();c.fillStyle=hot;c.beginPath();c.ellipse(5,0,15,29,0,0,7);c.fill();c.lineWidth=5;c.stroke();c.fillStyle=INK;c.beginPath();c.ellipse(8,0,6,13,0,0,7);c.fill();c.restore()});
 }
 /* ---------- BASS KNIGHT: the same DJ after dark, in a samurai helm ---------- */
@@ -923,17 +1078,65 @@ Object.assign(Stage,{
     c.fillStyle='#8ea3d3';for(let i=0;i<2;i++){c.globalAlpha=.3;const y=H*(.84+.08*i),o=(now*(7+i*5)*st)%120;c.beginPath();c.moveTo(0,H);c.lineTo(0,y);for(let x=-120;x<=W+120;x+=60)c.quadraticCurveTo(x+o+30,y-11+i*3,x+o+60,y);c.lineTo(W,H);c.fill()}c.globalAlpha=1},
   rain(c,W,H,now){this.leaves(c,W,H,now*.8,NITE.red)}
 });
+/* ---------- FILTHMAS LOOK: the oni in a Santa hat with his horns through it, candy-cane horns, snow, and a string of lights that flash with the beat ---------- */
+/* stage colours for each scene, as LOOK in stage.js: [background, hot] */
+SEASONS.xmas.look={idle:['#12a150','#ffd23f'],intro:['#fffdf6','#e3122f'],break:['#0b2140','#9fe3ff'],build:['#ffd23f','#e3122f'],lead:['#0c0b0e','#e3122f'],
+  sleigh:['#12a150','#ff2d46'],krampus:['#5a0b16','#24d36b'],naughty:['#ffd23f','#e3122f'],carol:['#8fdcff','#e3122f'],coal:['#2a2730','#ff7a00'],gift:['#7338ff','#ffd23f']};
+const XRED='#e3122f',XGREEN='#12a150';
+const santa={
+  /* the hat goes on after the headphones. The horns come through it from under the fur, and the pom-pom swings with the beat */
+  hat(c,P,o,horns){const sw=Math.sin(o.t*(o.calm?1.4:4.2))*5*o.still,fl=Math.min(1,o.flare||0)*8*o.still,tx=150+sw,ty=-172+fl;
+    P([[-100,-92],[-92,-190,-4,-214],[80,-236+fl,tx,ty],[104,-192,72,-166],[98,-130,100,-92]],XRED,6);
+    c.save();c.globalAlpha=.22;c.fillStyle=INK;c.beginPath();c.moveTo(20,-216);c.quadraticCurveTo(80,-236+fl,tx,ty);c.quadraticCurveTo(104,-192,72,-166);c.quadraticCurveTo(98,-130,100,-92);c.lineTo(58,-96);c.quadraticCurveTo(72,-170,20,-216);c.fill();c.restore();
+    c.strokeStyle='#ff6f7f';c.lineWidth=4;c.beginPath();c.moveTo(-70,-120);c.quadraticCurveTo(-64,-186,-12,-206);c.stroke();
+    /* horns only from outside the brow, so they seem to come up through the hat */
+    c.save();c.beginPath();c.rect(-400,-400,800,800);c.arc(0,-22,104,0,7);c.clip('evenodd');horns();c.restore();
+    const puffs=(r,col)=>{c.fillStyle=col;c.beginPath();for(let a=1.16;a<1.85;a+=.06){const x=Math.cos(a*Math.PI)*118,y=-22+Math.sin(a*Math.PI)*118;c.moveTo(x+r,y);c.arc(x,y,r,0,7)}c.fill()};puffs(20.5,INK);puffs(16,PAPER);
+    /* holly */
+    c.save();c.translate(-74,-122);for(const[a,x]of[[-.5,-11],[.4,11]]){c.save();c.translate(x,2);c.rotate(a);P([[-16,0],[-10,-7],[-4,-4],[0,-9],[5,-4],[10,-7],[16,0],[10,7],[5,4],[0,9],[-4,4],[-10,7]],XGREEN,3);c.restore()}
+    for(const[x,y]of[[-5,-3],[5,-4],[0,5]]){c.fillStyle=XRED;c.beginPath();c.arc(x,y,6,0,7);c.fill();c.strokeStyle=INK;c.lineWidth=2.5;c.stroke();c.fillStyle='#fff';c.beginPath();c.arc(x-2,y-2,1.8,0,7);c.fill()}c.restore();
+    c.fillStyle=INK;c.beginPath();c.arc(tx,ty,25,0,7);c.fill();c.fillStyle=PAPER;c.beginPath();c.arc(tx,ty,20.5,0,7);c.fill();c.fillStyle='#d9cfe0';c.beginPath();c.arc(tx+6,ty+6,11,0,7);c.fill()},
+  /* candy stripes round each horn */
+  cane(c,H){c.save();c.beginPath();H.forEach((p,i)=>i?p.length===2?c.lineTo(...p):p.length===4?c.quadraticCurveTo(...p):c.bezierCurveTo(...p):c.moveTo(...p));c.closePath();c.clip();c.strokeStyle=XRED;c.lineWidth=9;c.beginPath();for(let d=-10;d<160;d+=21){const x=34+.43*d,y=-98-.9*d;c.moveTo(x-50,y-8);c.lineTo(x+50,y+22)}c.stroke();c.restore()}
+};
+Object.assign(Stage,{
+  /* breakdown: a snowy night, a big moon, and a sleigh crossing it */
+  snowNight(c,W,H,now){const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0b2140');g.addColorStop(1,'#46709f');c.fillStyle=g;c.fillRect(0,0,W,H);
+    const m=Math.min(W,H),k=this.calmK();c.fillStyle='#fff3c4';c.beginPath();c.arc(W/2,H*.42,m*.4,0,7);c.fill();
+    const u=k?now%24/24:.62,s=m*.0034;c.save();c.translate(-W*.25+u*W*1.5,H*.25-Math.sin(u*Math.PI)*H*.06);c.scale(s,s);c.fillStyle=INK;c.strokeStyle=INK;c.lineCap='round';
+    c.beginPath();c.moveTo(-40,0);c.lineTo(0,0);c.quadraticCurveTo(10,0,12,-14);c.lineTo(18,-14);c.lineTo(14,6);c.quadraticCurveTo(10,12,-30,12);c.quadraticCurveTo(-44,10,-40,0);c.fill();c.beginPath();c.arc(-18,-8,8,0,7);c.arc(-32,-7,11,0,7);c.fill();
+    c.lineWidth=3;c.beginPath();c.moveTo(-46,18);c.lineTo(10,18);c.quadraticCurveTo(22,18,22,10);c.moveTo(-30,12);c.lineTo(-30,18);c.moveTo(0,12);c.lineTo(0,18);c.stroke();c.lineWidth=1.5;c.beginPath();c.moveTo(16,-8);c.lineTo(124,-18);c.stroke();
+    for(let i=0;i<4;i++){const x=36+i*30,y=-16+Math.sin(now*k*9+i*1.3)*3;c.beginPath();c.ellipse(x,y,11,5,0,0,7);c.fill();c.beginPath();c.arc(x+13,y-8,4,0,7);c.fill();c.lineWidth=2.4;c.beginPath();c.moveTo(x+8,y-3);c.lineTo(x+13,y-8);
+      const kk=Math.sin(now*k*9+i*1.3)*3;c.moveTo(x-7,y+3);c.lineTo(x-12-kk,y+11);c.moveTo(x-4,y+3);c.lineTo(x-1-kk,y+11);c.moveTo(x+5,y+3);c.lineTo(x+10+kk,y+10);c.moveTo(x+8,y+3);c.lineTo(x+14+kk,y+9);
+      c.moveTo(x+12,y-11);c.lineTo(x+9,y-19);c.moveTo(x+10,y-15);c.lineTo(x+6,y-16);c.moveTo(x+14,y-11);c.lineTo(x+17,y-19);c.stroke()}c.restore();
+    const hill=(y,a,b,col)=>{c.fillStyle=col;c.strokeStyle=INK;c.lineWidth=3;c.beginPath();c.moveTo(-5,H*y);c.quadraticCurveTo(W*.28,H*(y-a),W*.55,H*(y+b));c.quadraticCurveTo(W*.8,H*(y-a*.8),W+5,H*(y-.02));c.lineTo(W+5,H+5);c.lineTo(-5,H+5);c.closePath();c.fill();c.stroke()};
+    hill(.78,.15,.03,'#cfdff0');
+    const pine=(x,b,h)=>{const w=h*.42;for(let j=0;j<3;j++){const y=b-h*j*.27,ww=w*(1-j*.22);c.fillStyle='#0f6b3a';c.strokeStyle=INK;c.lineWidth=2.5;c.beginPath();c.moveTo(x-ww,y);c.lineTo(x,y-h*.5);c.lineTo(x+ww,y);c.closePath();c.fill();c.stroke();c.fillStyle='#fff';c.beginPath();c.moveTo(x-ww*.35,y-h*.33);c.lineTo(x,y-h*.5);c.lineTo(x+ww*.35,y-h*.33);c.quadraticCurveTo(x,y-h*.28,x-ww*.35,y-h*.33);c.fill()}};
+    for(const[x,b,h]of[[.07,.8,.3],[.19,.79,.22],[.85,.77,.27],[.95,.79,.2]])pine(W*x,H*b,H*h);
+    hill(.9,.07,.02,'#ffffff')},
+  /* a string of lights across the top: every other bulb lit, swapping on each eighth, all of them brighter on the kick */
+  garland(c,W,H,now){const n=Math.max(7,Math.round(W/46)),y0=H*.015,sag=H*.08,col=['#ff2d46','#24d36b','#ffd23f','#3aa8ff'],sw=this.calm?0:(this.step>>1)&1;
+    c.strokeStyle=INK;c.lineWidth=2.5;c.beginPath();c.moveTo(-10,y0);c.quadraticCurveTo(W/2,y0+sag*2,W+10,y0);c.stroke();
+    for(let i=0;i<n;i++){const u=(i+.5)/n,x=-10+(W+20)*u,y=y0+4*u*(1-u)*sag,lit=(i+sw)%2===0,k=col[i%4];
+      if(lit){c.globalAlpha=.28+.4*Math.min(1,this.kick);c.fillStyle=k;c.beginPath();c.arc(x,y+12,15,0,7);c.fill();c.globalAlpha=1}
+      c.fillStyle=INK;c.fillRect(x-3.5,y-1,7,6);c.fillStyle=lit?k:'#5d5866';c.strokeStyle=INK;c.lineWidth=2;c.beginPath();c.ellipse(x,y+12,5.5,8,0,0,7);c.fill();c.stroke();if(lit){c.fillStyle='#fff';c.beginPath();c.arc(x-1.8,y+9,1.7,0,7);c.fill()}}},
+  /* snow falls in every scene */
+  snow(c,W,H,now){if(!this.flakes){this.flakes=[];for(let i=0;i<46;i++)this.flakes.push([Math.random(),Math.random(),1.8+Math.random()*2.8,.5+Math.random(),Math.random()*6.28])}
+    const k=this.calmK();c.fillStyle='#fff';c.strokeStyle=INK;c.lineWidth=1.3;for(const f of this.flakes){const x=(((f[0]+Math.sin(now*k*.8+f[4])*.015)%1)+1)%1*(W+20)-10,y=((f[1]+now*k*.05*f[3])%1)*(H+20)-10;c.beginPath();c.arc(x,y,f[2],0,7);c.fill();c.stroke()}}
+});
 /* ---------- THE BUTTONS ---------- */
 {
 const $=i=>document.getElementById(i),el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.textContent=h;return e},clone=x=>JSON.parse(JSON.stringify(x));
-const COL={yoi:'#ff3d8b',growl:'#ff2d46',chain:'#ff7a00',screech:'#12cbe8',wob:'#7338ff',tear:'#e3122f',gun:'#ffb300',metal:'#b9c3cc',laser:'#ffe100',vox:'#ff8fb3',dive:'#2f6bff',stab:'#c8ff00',sub:'#8d8596',deep:'#2b3d72',slide:'#46599a',lfo:'#a82c1a',reese:'#6c80b4',hollow:'#a07c2c'};
+const COL={yoi:'#ff3d8b',growl:'#ff2d46',chain:'#ff7a00',screech:'#12cbe8',wob:'#7338ff',tear:'#e3122f',gun:'#ffb300',metal:'#b9c3cc',laser:'#ffe100',vox:'#ff8fb3',dive:'#2f6bff',stab:'#c8ff00',sub:'#8d8596',krampus:'#24d36b',jingle:'#ffd23f',deep:'#2b3d72',slide:'#46599a',lfo:'#a82c1a',reese:'#6c80b4',hollow:'#a07c2c'};
 const KEY='filth.v1';let save={};try{save=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
-const own=(id,d)=>d&&Array.isArray(d.ev)&&(d.lock||d.lock===undefined&&id!=='gacha'&&!PRESETS[id].dark&&JSON.stringify([d.drums,d.ev,d.kit||PRESETS[id].kit])!==JSON.stringify([PRESETS[id].drums,PRESETS[id].ev,PRESETS[id].kit]));
-const kept={};for(const id of ALL_DROPS){const d=save.drops&&save.drops[id];if(own(id,d)||id==='gacha'&&d&&Array.isArray(d.ev)&&d.ev.length)kept[id]={...d,drums:DRUMS[d.drums]?d.drums:PRESETS[id].drums,kit:KITS[d.kit]?d.kit:PRESETS[id].kit,lock:id!=='gacha'||!!d.lock}}
-const song=new Song({bpm:save.bpm>=110&&save.bpm<=175?save.bpm:140,drops:kept,fat:save.fat!==false,audio:['playback','balanced','interactive'].includes(save.audio)?save.audio:save.snappy?'interactive':'balanced'});
-const store=()=>{try{localStorage.setItem(KEY,JSON.stringify({bpm:song.bpm,drops:Object.fromEntries(ALL_DROPS.map(id=>[id,{...song.drops[id],lock:!!song.drops[id].lock}])),fat:song.fat,audio:song.audio}))}catch(e){}};
+const own=(id,d)=>d&&Array.isArray(d.ev)&&(d.lock||d.lock===undefined&&!isDice(id)&&!PRESETS[id].dark&&JSON.stringify([d.drums,d.ev,d.kit||PRESETS[id].kit])!==JSON.stringify([PRESETS[id].drums,PRESETS[id].ev,PRESETS[id].kit]));
+const kept={};for(const id of ALL_DROPS){const d=save.drops&&save.drops[id];if(own(id,d)||isDice(id)&&!PRESETS[id].dark&&d&&Array.isArray(d.ev)&&d.ev.length)kept[id]={...d,drums:DRUMS[d.drums]?d.drums:PRESETS[id].drums,kit:KITS[d.kit]?d.kit:PRESETS[id].kit,lock:!isDice(id)||!!d.lock}}
+/* Filthmas comes on by itself from December 1 to January 6, unless the player has switched it on or off themselves */
+const inSeason=(d=>d.getMonth()===11||d.getMonth()===0&&d.getDate()<=6)(new Date());let seasonPick=save.season==='xmas'||save.season==='off'?save.season:null;SEASON=(seasonPick?seasonPick==='xmas':inSeason)?'xmas':null;
+const song=new Song({armed:lightIds()[0],bpm:save.bpm>=110&&save.bpm<=175?save.bpm:140,drops:kept,fat:save.fat!==false,audio:['playback','balanced','interactive'].includes(save.audio)?save.audio:save.snappy?'interactive':'balanced'});
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify({bpm:song.bpm,drops:Object.fromEntries(ALL_DROPS.map(id=>[id,{...song.drops[id],lock:!!song.drops[id].lock}])),fat:song.fat,audio:song.audio,season:seasonPick||undefined}))}catch(e){}};
 
-let mr=null,cur='Drops',shown='idle',labId='yoi',sel=null;
+let mr=null,cur='Drops',shown='idle',labId=lightIds()[0],sel=null;
 /* every visit starts in its own key */
 TONIC=pick(TONICS);
 let ctx=null,rig=null,seq=null,live=null,on=false,dest=null,Q=[],growler=null;
@@ -956,14 +1159,19 @@ for(const ev of['pointerup','click','touchend','keydown'])addEventListener(ev,()
 const SAY={idle:['Smash a drop.'],intro:['Deep breaths, everybody.','Warm up those necks.'],break:['Pretty, right? It won’t last.','Hit Build-up when you’re ready.','Enjoy the calm.'],build:['Hold on to something.','Oh no. Oh no no no.','Everybody get low!'],
   drop:['DISGUSTING.','That is FILTHY.','Call your mom.','My neck!','Who allowed this?!','REWIND!','Put it back. PUT IT BACK.','Illegal in nine countries.','Open this pit up!']};
 const HUSH={idle:['Lights out. Pick a tune.'],intro:['Eyes down.','Let it breathe.'],break:['Less is more.','Listen to the space.'],build:['Patience.','Wait for it…'],drop:['Feel that in your chest.','Respect the sub.','Clean cut.','Nod. Just nod.','Silence, then this.','Big tune.']};
-let mcT=0,lastSay='';function mc(kind,ms=2400){const a=(DARK?HUSH:SAY)[kind].filter(x=>x!==lastSay),s=a[Math.random()*a.length|0]||SAY[kind][0];lastSay=s;shout(s,ms)}
+/* at Christmas he runs Santa's workshop */
+const XSAY={idle:['Merry Filthmas. Smash a drop.'],intro:['Clock in, elves.','Warm up those necks, elves.','Chestnuts roasting. Necks next.'],break:['Silent night. Not for long.','All is calm. Enjoy it.','Snow’s falling. So is this tune.'],build:['He’s checking it twice…','Sleigh bells incoming!','Here comes the sleigh!','Everybody get low!'],
+  drop:['NAUGHTY.','Straight on the naughty list.','Coal for EVERYONE.','Unwrap THAT.','Deck the halls with FILTH.','Jingle all the WAY.','Santa’s not coming. I am.','Elf down! ELF DOWN!','Ho ho HOLY.']};
+let mcT=0,lastSay='';function mc(kind,ms=2400){const a=(DARK?HUSH:XM()?XSAY:SAY)[kind].filter(x=>x!==lastSay),s=a[Math.random()*a.length|0]||SAY[kind][0];lastSay=s;shout(s,ms)}
 /* the Foreman's own lines: offering to take the controls, and calling his moves once he has them */
 const BOSS={idle:['Smash a drop. Or want me to take the controls?'],stuck:['You’ve been on this one a while. Want me to take the controls?','Stuck on a loop? I can take over.','Long shift. Want me to drive for a bit?'],
   on:['I’ve got the controls. Sit back.','Shift’s started. Hands off the decks.','The Foreman’s driving now.'],off:['All yours.','Back to you, boss.'],track:['Next track. Keep up.','New track, same filth.','Next one off the line.'],
   switch:['SWITCH UP!','Plot twist!','Same pit, new monster.'],surprise:['No build. No mercy.','Who needs a build-up?','Surprise inspection!'],psych:['Psych! One more section.','Not yet. Overtime!']};
 const BOSS_HUSH={idle:['Lights out. Pick a tune, or let me select.'],stuck:['Long time on one riddim. Want me to select?','Let me take the decks for a bit?'],on:['I’ll select. You listen.','Leave it with me.'],off:['Your selection.','Over to you.'],
   track:['Next dubplate.','Another one from the box.'],switch:['Switch the riddim.','Same session, new plate.'],surprise:['Straight in.','No warning.'],psych:['Hold it… hold it.','Not yet.'],rewind:['Pull up! Come again, selecta!','Wheel it!']};
-const boss_=k=>{const L=(DARK?BOSS_HUSH:BOSS)[k];return L&&pick(L)};
+const XBOSS={idle:['Merry Filthmas. Smash a drop, or want me to take the controls?'],stuck:['You’ve been on this one a while. Want me to take the sleigh?','Stuck on a loop? I can take over, elf.'],on:['Workshop’s open. Hands off the decks.','I’ve got the sleigh. Sit back.','The Foreman’s driving now. Ho ho ho.'],off:['All yours, elf.','Back to you. Merry Christmas.'],
+  track:['Next present.','Another one off the line.','Unwrap the next one.'],switch:['SWITCH UP!','Regift!','Same sleigh, new monster.'],surprise:['No build. No mercy. Merry Christmas.','Surprise present!'],psych:['Psych! Not unwrapped yet.','Overtime in the workshop!']};
+const boss_=k=>{const L=(DARK?BOSS_HUSH:XM()?XBOSS:BOSS)[k];return L&&pick(L)};
 function ask(s,ms){shout(s,ms);$('mc').classList.add('ask');$('askYes').hidden=false}
 const idle=()=>ask(boss_('idle'),0);
 function shout(s,ms=2400){$('mc').classList.remove('ask');$('askYes').hidden=true;$('line').textContent=s;$('mc').classList.remove('off');clearTimeout(mcT);if(ms)mcT=setTimeout(()=>$('mc').classList.add('off'),ms)}
@@ -986,19 +1194,19 @@ let hints=0;
 /* after a section starts, roll its next version and render it quietly in the background */
 song.onuse=(id,turned)=>{song.nxt[id]=song.get(id).lock?null:freshAny(id);if(song.nxt[id])(seq||loader).load(id,false,song.nxt[id]);if(turned&&cur==='Lab'&&labId===id){sel=null;drawLab()}if(PRESETS[id])store();tidy()};
 /* the next key: picked at random, then rendered a few sounds at a time whenever the renderers are idle. Seq.go() moves to it when a new tune starts and all of this is ready */
-const nextJobs=bpm=>{const s=new Seq({},song);s.bpm=bpm;return ALL().flatMap(id=>s.jobsOf(id,song.get(id),NEXT_TONIC)).concat(HITS.filter(h=>h[0]!=='fx').flatMap(h=>DARK?[hitJob(h,NEXT_TONIC)]:[hitJob(h,NEXT_TONIC),echoJob(h,NEXT_TONIC)]))};
+const nextJobs=bpm=>{const s=new Seq({},song);s.bpm=bpm;return ALL().flatMap(id=>s.jobsOf(id,song.get(id),NEXT_TONIC)).concat(HITS.filter(h=>h[0]!=='fx').flatMap(h=>DARK||h[0]==='tone'?[hitJob(h,NEXT_TONIC)]:[hitJob(h,NEXT_TONIC),echoJob(h,NEXT_TONIC)]))};
 tonicReady=bpm=>nextJobs(bpm).every(j=>Bank.map.has(j.k));
 setInterval(()=>{if(NEXT_TONIC==null)NEXT_TONIC=pick(TONICS.filter(k=>k!==TONIC));if(Bank.q.length)return;let n=0;for(const j of nextJobs((seq||loader).bpm))if(!Bank.need(j)&&++n>=4)break},1000);
-function tidy(){if(Bank.map.size<420)return;const s=seq||loader,live=new Set(CORE.concat(DARK?dkit(song.bpm):[],HITS.map(h=>hitJob(h)),DARK?[]:HITS.map(h=>echoJob(h)),NEXT_TONIC==null?[]:nextJobs(s.bpm)).map(j=>j.k));for(const id of ALL())for(const c of[song.get(id),song.nxt[id]])s.jobsOf(id,c).forEach(j=>live.add(j.k));for(const k of [...Bank.map.keys()])if(!live.has(k))Bank.map.delete(k)}
+function tidy(){if(Bank.map.size<420)return;const s=seq||loader,live=new Set(CORE.concat(DARK?dkit(song.bpm):[],XM()?XCORE:[],HITS.map(h=>hitJob(h)),DARK?[]:HITS.filter(h=>h[0]!=='tone').map(h=>echoJob(h)),NEXT_TONIC==null?[]:nextJobs(s.bpm)).map(j=>j.k));for(const id of ALL())for(const c of[song.get(id),song.nxt[id]])s.jobsOf(id,c).forEach(j=>live.add(j.k));for(const k of [...Bank.map.keys()])if(!live.has(k))Bank.map.delete(k)}
 function count(n,to){const c=$('count');c.lastElementChild.textContent=!to?'to the drop':DARK?to==='break'?'to dubwise':'to the fog':to==='break'?'to the breakdown':'to the intro';c.hidden=!n;if(n&&+c.dataset.n!==n){c.firstElementChild.textContent=n;c.classList.toggle('hot',n<=4);c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop')}c.dataset.n=n}
 setInterval(()=>{if(!on||!ctx||ctx.state!=='running')return;const now=ctx.currentTime,ahead=document.hidden?1.6:.2+2*(ctx.baseLatency||.01);if(seq.t<now-.25)seq.t=now+.05;while(on&&seq.t<now+ahead)seq.tick()},25);
 
 /* ---- pads ---- */
 const pad=(id,n,j,c,cls='')=>{const b=el('button','pad '+cls);b.dataset.id=id;b.style.setProperty('--c',c);b.append(el('span','j',j),el('span','n',n),el('span','tag','Next'),el('span','p'),el('span','k'));b.setAttribute('aria-label',n);return b};
-const ids=()=>DARK?DARK_IDS:DROP_IDS;
-function drawPads(){$('scenes').textContent='';for(const[id,n,j,c]of DARK?[['intro','Fog','霧','#182343'],['break','Dubwise','響','#182343'],['build','Tension','闇','#182343']]:[['intro','Intro','序','#fffdf6'],['break','Breakdown','静','#63c7ff'],['build','Build-up','ゴゴ','#ffdc00']])$('scenes').append(pad(id,n,j,c,'scene'));
-  ids().forEach((id,i)=>$('scenes').append(pad(id,PRESETS[id].name,PRESETS[id].jp,DARK?['#22315c','#2b3d72','#7a2114','#2b3d72','#22315c','#3a4f8c'][i]:LOOK[id][0],'drop')));
-  $('hits').textContent='';HITS.forEach((h,i)=>{const k=h[0],f=k==='fx'||k==='dub';$('hits').append(pad(i,f?h[3]||h[2]:SOUNDS[k][0],f?h[4]||h[3]:SOUNDS[k][1].replace(/[!]/g,'').slice(0,4),DARK?i===11?'#a82c1a':i<4?'#2f427a':'#1e2b52':f?['#fffdf6','#c8ff00','#ffe100','#ff2d46'][i-8]:COL[k]))})}
+const ids=()=>DARK?DARK_IDS:lightIds();
+function drawPads(){$('scenes').textContent='';const xm=XM();for(const[id,n,j,c]of DARK?[['intro','Fog','霧','#182343'],['break','Dubwise','響','#182343'],['build','Tension','闇','#182343']]:[['intro','Intro','序','#fffdf6'],['break','Breakdown',xm?'雪':'静',xm?'#8fdcff':'#63c7ff'],['build','Build-up','ゴゴ',xm?'#24d36b':'#ffdc00']])$('scenes').append(pad(id,n,j,c,'scene'));
+  ids().forEach((id,i)=>$('scenes').append(pad(id,PRESETS[id].name,PRESETS[id].jp,DARK?['#22315c','#2b3d72','#7a2114','#2b3d72','#22315c','#3a4f8c'][i]:Stage.lk(id)[0],'drop')));
+  $('hits').textContent='';HITS.forEach((h,i)=>{const k=h[0],f=k==='fx'||k==='dub'||k==='tone';$('hits').append(pad(i,k==='fx'?h[2]:f?h[3]:SOUNDS[k][0],k==='fx'?h[3]:f?h[4]:SOUNDS[k][1].replace(/[!]/g,'').slice(0,4),DARK?i===11?'#a82c1a':i<4?'#2f427a':'#1e2b52':f?(xm?['#fffdf6','#e3122f','#ffd23f','#24d36b']:['#fffdf6','#c8ff00','#ffe100','#ff2d46'])[i-8]:COL[k]))})}
 /* ---- fingers: browsers only send "click" for one finger at a time, so touches are handled finger by finger ---- */
 const fingers=new Set,tapped=new WeakMap,began=new Map,justTapped=b=>performance.now()-(tapped.get(b)||-1e4)<800;
 addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;fingers.add(e.pointerId);const b=e.target.closest&&e.target.closest('button');if(b&&!b.disabled&&!b.closest('#scenes,#hits,#fx,nav'))began.set(e.pointerId,[b,e.clientX,e.clientY])},true);
@@ -1011,7 +1219,11 @@ onPress($('scenes'),'.pad',b=>{launch(b.dataset.id);b.classList.add('hit');setTi
 
 let HITS,LIGHT_HITS=[['yoi',4,0,2],['growl',4,0,1],['screech',4,0,1],['chain',4,0,3],['gun',4,0,4],['metal',4,0,2],['laser',4,0,2],['dive',4,0,2],['fx','horn','Air horn','プァーン'],['fx','scratch','Scratch','キュッ'],['fx','iyo','Iyooo','いよぉ'],['fx','impact','Boom','ドカン']];
 const DARK_HITS=[['lfo',4,0,2],['reese',4,0,1],['hollow',4,0,1],['slide',8,-2,1],['dub','siren',0,'Siren','ウゥゥ'],['dub','melo',67,'Melodica','ピィ'],['dub','skank','Fm','Skank','チャッ'],['dub','pluck',72,'Pluck','ポロン'],['dub','rimx',0,'Rimshot','カッ'],['dub','conga',1,'Conga','ポコ'],['dub','drip',0,'Drip','ポチャ'],['dub','spin',0,'Rewind','巻戻']];HITS=LIGHT_HITS;
-const hitJob=(h,key=TONIC)=>{if(h[0]==='fx')return fx(h[1]);if(h[0]==='dub')return dj(h[1],h[2],['conga','spin'].includes(h[1])?0:song.bpm,key);if(DARK)return bassJob([0,h[1],h[0],h[2],h[3]],song.bpm,key);const j=bassJob([0,h[1],h[0],h[2],h[3]],song.bpm,key);return {...j,k:'pad'+j.k,pad:1}};
+/* Filthmas hits: the two new monsters, sleigh bells, HO HO HO and a church bell in the key of the tune */
+const XMAS_HITS=[['krampus',4,0,2],['jingle',4,0,1],['yoi',4,0,2],['growl',4,0,1],['screech',4,0,1],['chain',4,0,3],['gun',4,0,4],['dive',4,0,2],['fx','sleigh','Sleigh','シャン'],['fx','ho','Ho ho ho','ホー'],['tone','toll',53,'Bell','ゴーン'],['fx','impact','Boom','ドカン']],lightHits=()=>XM()?XMAS_HITS:LIGHT_HITS;HITS=lightHits();
+/* a pitched one-shot plays the rendered note nearest the key, sped up or slowed to fit */
+const nearest=(i,m)=>KB[i].reduce((k,x)=>Math.abs(x-m)<Math.abs(k-m)?x:k);
+const hitJob=(h,key=TONIC)=>{if(h[0]==='fx')return fx(h[1]);if(h[0]==='tone')return toneJob(h[1],nearest(h[1],h[2]+key));if(h[0]==='dub')return dj(h[1],h[2],['conga','spin'].includes(h[1])?0:song.bpm,key);if(DARK)return bassJob([0,h[1],h[0],h[2],h[3]],song.bpm,key);const j=bassJob([0,h[1],h[0],h[2],h[3]],song.bpm,key);return {...j,k:'pad'+j.k,pad:1}};
 const echoJob=(h,key=TONIC)=>{const j=h[0]==='fx'?fx(h[1]):hitJob(h,key),gap=45/song.bpm;return {...j,k:'echo'+j.k+'|'+gap.toFixed(3),echo:1,gap}};
 const padDown=new Map;for(const ev of['pointerup','pointercancel'])addEventListener(ev,e=>padDown.delete(e.pointerId),true);
 let late=null;$('hits').addEventListener('pointerdown',e=>{const b=e.target.closest('.pad');if(!b)return;padDown.set(e.pointerId,+b.dataset.id);b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),120);if(ctx&&ctx.state==='running')hit(+b.dataset.id);else late=+b.dataset.id});
@@ -1019,7 +1231,7 @@ $('hits').addEventListener('click',e=>{const b=e.target.closest('.pad');if(!b)re
 /* pads land on the next thirty-second, unless you were only just late */
 function grid(){const n=ctx.currentTime+.004;if(!on)return n;const s=seq.s16/2;let t=seq.t;while(t-s>=n)t-=s;return n-(t-s)<.022?n:t}
 function hit(i){wake();const h=HITS[i],t=grid();if(!h)return;
-  if(h[0]==='dub'){if(h[1]==='spin'&&on){shout(seq.wheel(ctx.currentTime+.01)?'REWIND! Come again, selecta!':'One at a time.',2000);return}const j=hitJob(h);if(!Bank.need(j,true))return;rig.play(Bank.get(j.k),t,rig.hit,.9);Q.push([t,['hitfx',h[4]]]);return}if(h[0]==='fx'){const b=Bank.get('fx|'+h[1]);rig.play(b,t,rig.hit,h[1]==='horn'?.7:1);rig.play(Bank.get(echoJob(h).k),t,rig.hit,1);if(h[1]==='impact')rig.pump(t,.2,.12);Q.push([t,['hitfx',h[3]]]);return}
+  if(h[0]==='dub'){if(h[1]==='spin'&&on){shout(seq.wheel(ctx.currentTime+.01)?'REWIND! Come again, selecta!':'One at a time.',2000);return}const j=hitJob(h);if(!Bank.need(j,true))return;rig.play(Bank.get(j.k),t,rig.hit,.9);Q.push([t,['hitfx',h[4]]]);return}if(h[0]==='tone'){const m=h[2]+TONIC,k=nearest(h[1],m),j=toneJob(h[1],k);if(!Bank.need(j,true))return;rig.play(Bank.get(j.k),t,rig.hit,.8,Math.pow(2,(m-k)/12));Q.push([t,['hitfx',h[4]]]);return}if(h[0]==='fx'){const b=Bank.get('fx|'+h[1]);rig.play(b,t,rig.hit,h[1]==='horn'?.7:1);rig.play(Bank.get(echoJob(h).k),t,rig.hit,1);if(h[1]==='impact')rig.pump(t,.2,.12);Q.push([t,['hitfx',h[3]]]);return}
   const j=hitJob(h);if(!Bank.need(j,true))return;fire(Bank.get(j.k),t,h[0],h[1],i);if(!DARK)rig.play(Bank.get(echoJob(h).k),t,rig.hit,1)}
 /* one bass pad replaces the last, unless you are still holding it or hit them together: then they stack */
 let shots=[];function fire(b,t,s,len,i=-1){const d=len*15/song.bpm,still=new Set(padDown.values());shots=shots.filter(x=>{if(t>x.end)return false;if(x.i!==i&&(still.has(x.i)||t-x.t<.07))return true;rig.cut(x.src,t);return false});
@@ -1102,7 +1314,7 @@ const tabs=[...document.querySelectorAll('nav button')];function tab(n){tabs.for
 
 /* ---- drop lab ---- */
 let labBar=0,brush={s:'growl',r:2,n:0},hist=[];const NOTE=['F','F♯','G','A♭','A','B♭','B','C','D♭','D','E♭','E'];
-function labMode(){$('labDrop').textContent=$('drums').textContent=$('kit').textContent='';for(const k in KITS)$('kit').append(new Option(KITS[k]+' kit',k));$('kit').hidden=DARK;for(const id of ids())$('labDrop').append(new Option(PRESETS[id].name,id));for(const d in DRUMS)if(!!DRUMS[d][5]===DARK)$('drums').append(new Option(DRUMS[d][0],d));[...$('pal').children].forEach(b=>b.hidden=DEEP.includes(b.dataset.s)!==DARK);brush.s=DARK?'deep':'growl'}
+function labMode(){$('labDrop').textContent=$('drums').textContent=$('kit').textContent='';for(const k in KITS)$('kit').append(new Option(KITS[k]+' kit',k));$('kit').hidden=DARK;for(const id of ids())$('labDrop').append(new Option(PRESETS[id].name,id));for(const d in DRUMS)if(!!DRUMS[d][5]===DARK)$('drums').append(new Option(DRUMS[d][0],d));[...$('pal').children].forEach(b=>b.hidden=DEEP.includes(b.dataset.s)!==DARK||XSOUNDS.includes(b.dataset.s)&&!XM());brush.s=DARK?'deep':XM()?'krampus':'growl'}
 for(let i=0;i<4;i++){const b=el('button','chip','Bar '+(i+1));b.onclick=()=>{labBar=i;sel=null;drawLab()};$('bars').append(b)}
 for(const s in SOUNDS){const b=el('button','chip',SOUNDS[s][0]);b.dataset.s=s;b.style.setProperty('--c',COL[s]);b.onclick=()=>{brush.s=s;if(sel)edit(()=>{sel[2]=s});else audition([0,4,s,brush.n,brush.r]);drawLab()};$('pal').append(b)}
 for(const[r,n]of RATES){const b=el('button','chip',n);b.dataset.r=r;b.onclick=()=>{brush.r=r;if(sel)edit(()=>{sel[4]=r});drawLab()};$('rates').append(b)}
@@ -1122,7 +1334,7 @@ function drawLab(){if(cur!=='Lab')return;$('labDrop').value=labId;$('drums').val
 $('labDrop').onchange=e=>{labId=e.target.value;sel=null;drawLab()};$('drums').onchange=e=>{snap();D().drums=e.target.value;hold();store();drawLab()};$('kit').onchange=e=>{snap();D().kit=e.target.value;hold();store();if(seq&&seq.scene&&seq.scene!=='lead')seq.kit=seq.kitOf(seq.scene);drawLab()};
 $('mutate').onclick=()=>{snap();sel=null;song.drops[labId]=freshAny(labId);hold();(seq||loader).load(labId,true);store();drawLab();paint()};
 $('undo').onclick=()=>{const h=hist.pop();if(!h)return;labId=h[0];song.drops[labId]=JSON.parse(h[1]);sel=null;if(!D().lock&&!song.nxt[labId])song.onuse(labId);(seq||loader).load(labId,true);store();drawLab();paint()};
-$('reset').onclick=()=>{snap();sel=null;song.drops[labId]=labId==='gacha'||DARK?freshAny(labId):clone({kit:PRESETS[labId].kit,drums:PRESETS[labId].drums,ev:PRESETS[labId].ev});song.used[labId]=0;song.onuse(labId);(seq||loader).load(labId,true);store();drawLab();paint()};
+$('reset').onclick=()=>{snap();sel=null;song.drops[labId]=isDice(labId)||DARK?freshAny(labId):clone({kit:PRESETS[labId].kit,drums:PRESETS[labId].drums,ev:PRESETS[labId].ev});song.used[labId]=0;song.onuse(labId);(seq||loader).load(labId,true);store();drawLab();paint()};
 $('clear').onclick=()=>{snap();sel=null;D().ev=D().ev.filter(v=>v[0]>>4!==labBar);hold();store();drawLab()};$('del').onclick=()=>{if(sel){snap();D().ev=D().ev.filter(v=>v!==sel);sel=null;hold();store();drawLab()}};
 const nudge=d=>{const v=Math.max(-12,Math.min(24,(sel?sel[3]:brush.n)+d));brush.n=v;if(sel)edit(()=>{sel[3]=v});drawLab()};$('up').onclick=()=>nudge(1);$('down').onclick=()=>nudge(-1);
 $('lock').onclick=()=>{if(D().lock){D().lock=false;song.onuse(labId)}else hold();store();drawLab();paint()};
@@ -1146,7 +1358,7 @@ async function mp3(blob,prog){if(!window.lamejs)await script(window.LAME_URL||'h
 $('takeSave').onclick=async()=>{if(!take)return;const T=take,b=$('takeSave');if(b.disabled)return;b.disabled=true;try{if(!T.mp3){T.mp3=await mp3(T.blob,p=>{$('takeMsg').textContent='Making MP3 '+(p*100|0)+'%'})}$('takeMsg').textContent='Your take, '+mmss(T.len);if(!dl&&!window.claude){/* hosted on its own site: an ordinary download */const l=document.createElement('a');l.href=URL.createObjectURL(T.mp3);l.download='filth-factory-take.mp3';document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(l.href),6e4);$('takeMsg').textContent='Saved. Go annoy someone.';return}if(!dl){$('takeMsg').textContent='Saving isn’t available in this view. Open the app on claude.ai.';return}await dl.save({filename:'filth-factory-take.mp3',data:T.mp3});$('takeMsg').textContent='Saved. Go annoy someone.'}catch(e){$('takeMsg').textContent=e&&e.code==='declined'?'Not saved. Your take is still here.':'Couldn’t save that take. Try again.'}finally{b.disabled=false}};
 
 /* ---- paint ---- */
-function tint(id){const l=DARK?['#22315c','#dc3a22']:LOOK[id]||LOOK.idle;document.documentElement.style.setProperty('--bg',l[0]===PAPER||l[0]===INK?l[1]:l[0]);document.documentElement.style.setProperty('--hot',l[1])}
+function tint(id){const l=DARK?['#22315c','#dc3a22']:Stage.lk(id);document.documentElement.style.setProperty('--bg',l[0]===PAPER||l[0]===INK?l[1]:l[0]);document.documentElement.style.setProperty('--hot',l[1])}
 function paint(){const s=seq||loader,bld=on&&(seq.scene==='build'&&!seq.next||seq.next==='build');document.querySelectorAll('#scenes .pad').forEach(b=>{const id=b.dataset.id,now=on&&shown===id,arm=on&&(seq.next===id||seq.after===id||bld&&song.armed===id);b.classList.toggle('on',now);b.classList.toggle('next',!!arm);b.classList.toggle('cue',on&&id==='build'&&shown==='build'&&!seq.next);
   b.querySelector('.tag').textContent=id==='build'&&shown==='build'?'Tap: longer':bld&&song.armed===id&&seq.scene==='build'&&seq.picked?'Tap: now!':'Next';b.classList.toggle('lock',!!song.get(id).lock);
   if(id!=='intro'&&id!=='build'){const J=s.jobs(id),n=J.filter(j=>Bank.get(j.k)).length;b.classList.toggle('load',n<J.length);b.style.setProperty('--p',J.length?n/J.length*100+'%':'100%')}})}
@@ -1182,17 +1394,26 @@ $('play').onclick=()=>on?stop():start('break');
 /* ---- go ---- */
 const ALL=()=>[ids()[0],'break','build','intro',...ids().slice(1)];
 /* the secret switch: hold the character until the lights go out */
-function setDark(v){if(v===DARK)return;const was=on,keep=auto,clang=Bank.get('pad'+bassJob([0,4,'metal',0,2],song.bpm).k);if(on)stop(true);DARK=v;document.documentElement.classList.toggle('dark',v);document.querySelector('h1').textContent=v?'Bass knight':'Filth Factory';$('cv').setAttribute('aria-label',v?'The oni DJ in a samurai helm, his mask opening with the bass':'A masked oni DJ whose mouth opens with the bass');HITS=v?DARK_HITS:LIGHT_HITS;
+function setDark(v){if(v===DARK)return;const was=on,keep=auto,clang=Bank.get('pad'+bassJob([0,4,'metal',0,2],song.bpm).k);if(on)stop(true);DARK=v;document.documentElement.classList.toggle('dark',v);dress();
   for(const n of['intro','break','build']){song.sc[n]=freshAny(n);song.nxt[n]=null;song.used[n]=0}song.armed=labId=ids()[0];sel=null;hist=[];for(const id of ALL())if(!song.get(id).lock&&!song.nxt[id])song.nxt[id]=freshAny(id);
   [...$('voices').children].forEach((b,i)=>b.textContent=(v?['Wobble','Reese','Siren']:['Growl','Screech','Robot'])[i]);$('f-crush').firstChild.textContent=v?'Dub echo':'Crush';$('xy').querySelector('p').textContent=v?'Drag to play the sub. Up opens it. Add fingers for chords.':'Drag to growl. Up opens the mouth. Add fingers for chords.';Stage.night=v;Stage.words.length=0;Stage.size();Stage.flick=1;labMode();drawPads();loadAll();mount();if(clang&&ctx.state==='running')rig.play(clang,ctx.currentTime+.02,rig.hit,.7);tint('idle');if(cur==='Lab')drawLab();paint();idle();
   if(was){const go=()=>DARK===v&&!on&&(loader.ready('intro')?start('intro'):setTimeout(go,120));setTimeout(go,500)}else if(keep)setAuto(false,true)}
-{const st=$('stage');let h=0,x0=0,y0=0;const off=()=>{clearInterval(h);h=0;Stage.hold=0};st.addEventListener('pointerdown',e=>{if(e.target.closest('#take,#auto,#mc button')||fingers.size>1)return;x0=e.clientX;y0=e.clientY;const t=performance.now();clearInterval(h);h=setInterval(()=>{if(fingers.size>1){off();return}const p=(performance.now()-t)/1300;Stage.hold=Math.min(1,p);if(p>=1){off();try{navigator.vibrate&&navigator.vibrate(70)}catch(_){}setDark(!DARK)}},40)});for(const ev of['pointerup','pointercancel','pointerleave'])st.addEventListener(ev,off);st.addEventListener('pointermove',e=>{if(h&&Math.hypot(e.clientX-x0,e.clientY-y0)>28)off()})}
-function loadAll(){const s=new Seq({},song);for(const h of HITS){if(h[0]!=='fx')Bank.need(hitJob(h));if(!DARK)Bank.need(echoJob(h))}for(const id of ALL())s.load(id);for(const id of ALL())if(song.nxt[id])s.load(id,false,song.nxt[id])}
+{const st=$('stage');let h=0,x0=0,y0=0;const off=()=>{clearInterval(h);h=0;Stage.hold=0};st.addEventListener('pointerdown',e=>{if(e.target.closest('#take,#auto,#xmas,#mc button')||fingers.size>1)return;x0=e.clientX;y0=e.clientY;const t=performance.now();clearInterval(h);h=setInterval(()=>{if(fingers.size>1){off();return}const p=(performance.now()-t)/1300;Stage.hold=Math.min(1,p);if(p>=1){off();try{navigator.vibrate&&navigator.vibrate(70)}catch(_){}setDark(!DARK)}},40)});for(const ev of['pointerup','pointercancel','pointerleave'])st.addEventListener(ev,off);st.addEventListener('pointermove',e=>{if(h&&Math.hypot(e.clientX-x0,e.clientY-y0)>28)off()})}
+/* names, labels and hits for whichever mode and season is on */
+function dress(){const xm=XM();document.documentElement.classList.toggle('xmas',xm);$('xmas').setAttribute('aria-pressed',SEASON==='xmas');document.querySelector('h1').textContent=DARK?'Bass knight':xm?'Filthmas':'Filth Factory';
+  $('cv').setAttribute('aria-label',DARK?'The oni DJ in a samurai helm, his mask opening with the bass':xm?'The oni DJ in a Santa hat with his horns through it, his mouth opening with the bass':'A masked oni DJ whose mouth opens with the bass');HITS=DARK?DARK_HITS:lightHits();Stage.season=SEASON}
+/* the season switch. Like the secret one, it stops the music, swaps the drops, hits, setup sections and look, and starts again from an intro if it was playing */
+function setSeason(v){v=v||null;if(v===SEASON)return;seasonPick=v||'off';const was=on&&!DARK,keep=auto;if(was)stop(true);SEASON=v;dress();store();if(DARK)return;
+  for(const n of['intro','break','build']){song.sc[n]=freshAny(n);song.nxt[n]=null;song.used[n]=0}song.armed=labId=ids()[0];sel=null;hist=[];for(const id of ALL())if(!song.get(id).lock&&!song.nxt[id])song.nxt[id]=freshAny(id);
+  Stage.words.length=0;Stage.flick=.6;labMode();drawPads();loadAll();tint('idle');if(cur==='Lab')drawLab();paint();idle();const b=v&&ctx&&ctx.state==='running'&&Bank.get('fx|sleigh');if(b)rig.play(b,ctx.currentTime+.02,rig.hit,.6);
+  if(was){const go=()=>SEASON===v&&!on&&(loader.ready('intro')?start('intro'):setTimeout(go,120));setTimeout(go,300)}else if(keep)setAuto(false,true)}
+$('xmas').onclick=()=>setSeason(SEASON?null:'xmas');
+function loadAll(){const s=new Seq({},song);if(XM())XCORE.forEach(j=>Bank.need(j));for(const h of HITS){if(h[0]!=='fx')Bank.need(hitJob(h));if(!DARK&&h[0]!=='tone')Bank.need(echoJob(h))}for(const id of ALL())s.load(id);for(const id of ALL())if(song.nxt[id])s.load(id,false,song.nxt[id])}
 openAudio();for(const id of ALL())if(!song.get(id).lock)song.nxt[id]=freshAny(id);
-playIcon();$('bpm').textContent=song.bpm;setSub(song.fat);setBuf(song.audio);labMode();drawPads();tab('Drops');tint('idle');Stage.init($('cv'));Bank.boot(ctx.sampleRate);loader.load('yoi');CORE.forEach(j=>Bank.need(j));loadAll();paint();
+playIcon();$('bpm').textContent=song.bpm;setSub(song.fat);setBuf(song.audio);dress();labMode();drawPads();tab('Drops');tint('idle');Stage.init($('cv'));Bank.boot(ctx.sampleRate);loader.load(ids()[0]);CORE.forEach(j=>Bank.need(j));loadAll();paint();
 if(document.fonts&&document.fonts.load)document.fonts.load('40px "Dela Gothic One"',Object.values(SOUNDS).map(s=>s[1]).join('')+'ゴドいよぉぉ〜ポンプーカキュッ!').catch(()=>{});
 idle();requestAnimationFrame(frame);
-if(location.hash==='#debug')window.FM={Bank,song,setDark,boss,setAuto,get auto(){return auto},get dark(){return DARK},get seq(){return seq},get ctx(){return ctx},get rig(){return rig},start,stop,launch,hit,fxOn,fxOff,mp3,Slip,get take(){return take}};
+if(location.hash==='#debug')window.FM={Bank,song,setDark,setSeason,get season(){return SEASON},boss,setAuto,get auto(){return auto},get dark(){return DARK},get seq(){return seq},get ctx(){return ctx},get rig(){return rig},start,stop,launch,hit,fxOn,fxOff,mp3,Slip,get take(){return take}};
 }
 </script>
 </body></html>
