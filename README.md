@@ -17,7 +17,7 @@ Use headphones, and start with the volume down.
 - **Lab** lets you rewrite any drop step by step, or lock one you like.
 - The red button records a take, which you can save as an MP3.
 
-Intros, breakdowns and drops change every time you tap them.
+Intros, breakdowns and drops change every time you tap them. Tapping Intro or Breakdown brings it in at the end of the current 8-bar phrase; tap again to go sooner.
 
 On a computer: `Q` `W` `E` for intro, breakdown and build-up, `1` to `6` for drops, `A` to `;` for hits, hold `Z` `X` `C` `V` for effects, and space to start or stop.
 
