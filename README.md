@@ -14,7 +14,7 @@ Use headphones, and start with the volume down.
 
 - **Hits** are one-shot growls, lasers and air horns that land on the beat.
 - **Growl** is a live bass pad. Left to right sets the wobble speed, up opens the mouth, and extra fingers add notes.
-- **Lab** lets you rewrite any drop step by step, or lock one you like.
+- **Lab** lets you rewrite any drop step by step, pick its drum kit, or lock one you like.
 - The red button records a take, which you can save as an MP3.
 
 ## Auto DJ
@@ -23,7 +23,7 @@ Tap **Auto DJ** at the top left, or say yes when the Foreman offers, and he play
 
 While he has the controls, play Hits, Growl and the effects over the top. Tap any section or drop and he plays your pick, then carries on from there. Tap Auto DJ again to take the controls back.
 
-Intros, breakdowns and drops change every time you tap them, and each new tune comes in its own key. Tapping Intro or Breakdown brings it in at the end of the current 8-bar phrase; tap again to go sooner.
+Intros, breakdowns and drops change every time you tap them, each new tune comes in its own key, and drops switch between five drum kits. Tapping Intro or Breakdown brings it in at the end of the current 8-bar phrase; tap again to go sooner.
 
 On a computer: `Q` `W` `E` for intro, breakdown and build-up, `1` to `6` for drops, `A` to `;` for hits, hold `Z` `X` `C` `V` for effects, `M` for Auto DJ, and space to start or stop.
 

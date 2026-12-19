@@ -112,10 +112,10 @@ button:disabled{opacity:.4}.lbl{font-size:15px;min-width:48px}
     <div class="row wrap" id="pal"></div>
     <div class="row wrap" id="rates"><span class="lbl">Wobble</span></div>
     <div class="row wrap"><span class="lbl">Note</span><button class="chip" id="down" aria-label="Note down">−</button><b id="note" style="width:44px;text-align:center">F</b><button class="chip" id="up" aria-label="Note up">+</button><button class="chip" id="del">Delete</button><button class="chip" id="clear">Clear bar</button></div>
-    <div class="row"><span class="lbl">Drums</span><select id="drums" aria-label="Drum pattern"></select></div>
+    <div class="row"><span class="lbl">Drums</span><select id="drums" aria-label="Drum pattern"></select><select id="kit" aria-label="Drum kit"></select></div>
     <div class="row"><span class="lbl">Sub</span><button class="chip" id="fat" aria-pressed="true">Fat</button><button class="chip" id="lean" aria-pressed="false">Phone speaker</button></div>
     <div class="row"><span class="lbl">Audio</span><button class="chip" id="smooth" aria-pressed="false">Smooth</button><button class="chip" id="balanced" aria-pressed="true">Balanced</button><button class="chip" id="snappy" aria-pressed="false">Fastest</button></div>
-    <span>Version 1.9</span>
+    <span>Version 1.10</span>
   </div>
 </div>
 <div id="fx" aria-label="Hold effects"></div>
@@ -292,6 +292,37 @@ function wet(b,amt,tail){const n0=b[0].length,n=n0+(tail*SR|0),L=new Float32Arra
   for(let i=0;i<n;i++){hl.run(i<n0?b[0][i]:0);hr.run(i<n0?b[1][i]:0);let sum=0;for(let k=0;k<8;k++){Z[k]+=.86*(B[k][P[k]]-Z[k]);v[k]=Z[k]*G[k];sum+=v[k]}sum*=.25;for(let k=0;k<8;k++){B[k][P[k]]=v[k]-sum+(k&1?hr.hp:hl.hp);if(++P[k]===D[k])P[k]=0}
     const e=i<n0?1:Math.max(0,1-(i-n0)/(n-n0)),w=amt*.5*e;L[i]+=(v[0]-v[2]+v[4]-v[6])*w;R[i]+=(v[1]-v[3]+v[5]-v[7])*w}return [L,R]}
 const WET={clap:[.34,.5],snare:[.1,.2],impact:[.1,.4],taiko:[.24,.5],pon:[.5,.8],iyo:[.42,.8],horn:[.12,.3],koto:[.46,.9],bell:[.46,1],flute:[.5,.9],chord:[.26,.7],riser:[.14,.4],stab:[.12,.2]};
+/* ---- drum kits. The plain names above are Punch. Tank: huge and boomy. Snap: short and bright. Factory: crushed metal. Dusty: round breakbeat ---- */
+const burst=(L,R,n,os,dk,f,q,drive,last=dk)=>{const a=F1(f,q),b=F1(f*1.08,q);for(let i=0;i<n;i++){const t=i/SR;let e=0;for(const o of os)if(t>=o)e=Math.max(e,Math.exp(-(t-o)*(o===os[os.length-1]?last:dk)));a.run(nz());b.run(nz());L[i]=tanh((a.bp+.4*a.hp)*drive*e);R[i]=tanh((b.bp+.4*b.hp)*drive*e)}};
+const metals=(L,R,n,fs,hp,dk,att=0)=>{const a=F1(hp,.8),b=F1(hp*1.03,.8);for(let i=0;i<n;i++){const t=i/SR;let s=0;for(const f of fs)s+=(t*f%1<.5?.22:-.22);a.run(s+nz()*.6);b.run(s+nz()*.6);const e=Math.exp(-t*dk)*(att?Math.min(1,t/att):1);L[i]=a.hp*e;R[i]=b.hp*e}};
+Object.assign(FXS,{
+ kick_tank(){return norm(st(SR*.62|0,(L,R,n)=>{let p=0;const h=F1(3000,.7);for(let i=0;i<n;i++){const t=i/SR;p+=(40+140*Math.exp(-t*28)+900*Math.exp(-t*200))/SR;h.run(nz());const s=tanh(3.6*sn(p)*(t<.12?1:Math.exp(-(t-.12)*7)))+h.hp*.9*Math.exp(-t*120);L[i]=R[i]=clamp(s,-1,1)}}),.9)},
+ snare_tank(){return norm(st(SR*.8|0,(L,R,n)=>{let p=0,q=0;const a=F1(800,.6),b=F1(800,.6),c=F1(1800,1),d=F1(1950,1);for(let i=0;i<n;i++){const t=i/SR;p+=(175+120*Math.exp(-t*45))/SR;q+=(300+200*Math.exp(-t*60))/SR;
+   const body=tanh(2.6*(sn(p)*Math.exp(-t*18)+.6*sn(q)*Math.exp(-t*28))),x=nz(),y=nz();a.run(x);b.run(y);c.run(x);d.run(y);const cr=Math.exp(-t*22),tl=.35*Math.exp(-t*5);
+   L[i]=tanh((body*.7+a.hp*(.9*cr+tl)+c.bp*1.4*Math.exp(-t*60))*2.4);R[i]=tanh((body*.7+b.hp*(.9*cr+tl)+d.bp*1.4*Math.exp(-t*60))*2.4)}}))},
+ clap_tank(){return norm(st(SR*.55|0,(L,R,n)=>burst(L,R,n,[0,.013,.024,.037,.05],150,1200,1,2.4,15)))},
+ hat_tank(){return norm(st(SR*.1|0,(L,R,n)=>metals(L,R,n,[2810,3990,5150,6320],5200,45)),.6)},
+ open_tank(){return norm(st(SR*.45|0,(L,R,n)=>metals(L,R,n,[2810,3990,5150,6320,7400],5000,9)),.55)},
+ kick_snap(){return norm(st(SR*.28|0,(L,R,n)=>{let p=0;const h=F1(4000,.7);for(let i=0;i<n;i++){const t=i/SR;p+=(55+260*Math.exp(-t*50)+2400*Math.exp(-t*400))/SR;h.run(nz());const s=tanh(3.2*sn(p)*(t<.05?1:Math.exp(-(t-.05)*12)))+h.hp*1.2*Math.exp(-t*300);L[i]=R[i]=clamp(s,-1,1)}}))},
+ snare_snap(){return norm(st(SR*.35|0,(L,R,n)=>{let p=0,q=0;const a=F1(2500,.7),b=F1(2500,.7),c=F1(4500,1.2),d=F1(4700,1.2);for(let i=0;i<n;i++){const t=i/SR;p+=(230+180*Math.exp(-t*80))/SR;q+=(410+300*Math.exp(-t*90))/SR;
+   const body=tanh(2*(sn(p)*Math.exp(-t*34)+.5*sn(q)*Math.exp(-t*45))),x=nz(),y=nz();a.run(x);b.run(y);c.run(x);d.run(y);const cr=Math.exp(-t*14);
+   L[i]=tanh((body*.55+a.hp*cr+c.bp*1.6*Math.exp(-t*90))*3.2);R[i]=tanh((body*.55+b.hp*cr+d.bp*1.6*Math.exp(-t*90))*3.2)}}))},
+ clap_snap(){return norm(st(SR*.25|0,(L,R,n)=>burst(L,R,n,[0,.008,.016],220,1900,1.4,3,17)))},
+ hat_snap(){return norm(st(SR*.06|0,(L,R,n)=>metals(L,R,n,[4100,5300,6700,8200],8500,70)),.6)},
+ open_snap(){return norm(st(SR*.26|0,(L,R,n)=>metals(L,R,n,[4100,5300,6700,8200,9100],8000,15)),.55)},
+ kick_factory(){const k=FXS.kick();for(const c of k){let h=0;for(let i=0;i<c.length;i++){if(i%5===0)h=Math.round(c[i]*12)/12;c[i]=h}}const n=k[0].length;let p=0,m=0;for(let i=0;i<n;i++){const t=i/SR;p+=180/SR;m+=254/SR;const ping=sn(p+1.6*sn(m))*.35*Math.exp(-t*30);k[0][i]=tanh(1.8*(k[0][i]+ping));k[1][i]=tanh(1.8*(k[1][i]+ping))}return norm(k)},
+ snare_factory(){return norm(st(SR*.5|0,(L,R,n)=>{const a=F1(3000,.7),b=F1(3100,.7),P=[395,560,811,1180,1590],D=[14,18,22,26,30];for(let i=0;i<n;i++){const t=i/SR;let m=0;P.forEach((f,j)=>m+=sn(t*f)*Math.exp(-t*D[j]));m*=sn(t*1300);
+   const x=nz(),y=nz();a.run(x);b.run(y);const g=t<.17?1:Math.max(0,1-(t-.17)*60),cr=Math.exp(-t*12);L[i]=tanh((m*.8+a.hp*cr)*2.2)*g;R[i]=tanh((m*.8+b.hp*cr)*2.2)*g}}))},
+ clap_factory(){return norm(st(SR*.12|0,(L,R,n)=>{const a=F1(2000,1.2),b=F1(2150,1.2);for(let i=0;i<n;i++){const t=i/SR,g=t<.07?Math.min(1,t*800):Math.max(0,1-(t-.07)*40);a.run(nz());b.run(nz());L[i]=Math.round(tanh(a.bp*3)*g*6)/6;R[i]=Math.round(tanh(b.bp*3)*g*6)/6}}))},
+ hat_factory(){return norm(st(SR*.06|0,(L,R,n)=>{const a=F1(6000,.8);for(let i=0;i<n;i++){const t=i/SR,s=sn(t*6300+2.4*sn(t*8900))+nz()*.3;a.run(s);L[i]=R[i]=a.hp*Math.exp(-t*80)}}),.52)},
+ open_factory(){return norm(st(SR*.3|0,(L,R,n)=>{const a=F1(5500,.8),b=F1(5700,.8);for(let i=0;i<n;i++){const t=i/SR,s=sn(t*6300+2.4*sn(t*8900)),r=sn(t*6410+2.4*sn(t*9050));a.run(s+nz()*.3);b.run(r+nz()*.3);const e=Math.exp(-t*12);L[i]=a.hp*e;R[i]=b.hp*e}}),.55)},
+ kick_dusty(){return norm(st(SR*.35|0,(L,R,n)=>{let p=0;const h=F1(1800,.7);for(let i=0;i<n;i++){const t=i/SR;p+=(52+110*Math.exp(-t*30))/SR;h.run(nz());const s=tanh(2.4*sn(p)*(t<.06?1:Math.exp(-(t-.06)*8)))+h.lp*.25*Math.exp(-t*90);L[i]=R[i]=clamp(s,-1,1)}}),.92)},
+ snare_dusty(){return norm(st(SR*.45|0,(L,R,n)=>{let p=0;const a=F1(900,.6),b=F1(900,.6),c=F1(7000,.6),d=F1(7000,.6);for(let i=0;i<n;i++){const t=i/SR;p+=(205+90*Math.exp(-t*50))/SR;const body=tanh(1.8*sn(p)*Math.exp(-t*28)),x=nz(),y=nz();a.run(x);b.run(y);c.run(a.hp);d.run(b.hp);const e=Math.exp(-t*14)+.4*Math.exp(-t*8);
+   L[i]=tanh((body*.6+c.lp*e)*3);R[i]=tanh((body*.6+d.lp*e)*3)}}))},
+ clap_dusty(){return norm(st(SR*.3|0,(L,R,n)=>burst(L,R,n,[0,.011,.021],160,2400,1.6,3.2,16)))},
+ hat_dusty(){return norm(st(SR*.09|0,(L,R,n)=>{const a=F1(7000,1),b=F1(7300,1);for(let i=0;i<n;i++){const t=i/SR,e=Math.min(1,t/.005)*Math.exp(-t*50);a.run(nz());b.run(nz());L[i]=a.bp*e;R[i]=b.bp*e}}),.6)},
+ open_dusty(){return norm(st(SR*.25|0,(L,R,n)=>{const a=F1(6500,1),b=F1(6800,1);for(let i=0;i<n;i++){const t=i/SR,e=Math.min(1,t/.008)*Math.exp(-t*14);a.run(nz());b.run(nz());L[i]=a.bp*e;R[i]=b.bp*e}}),.55)}});
+Object.assign(WET,{snare_tank:[.22,.5],clap_tank:[.3,.6],snare_snap:[.06,.15],clap_snap:[.2,.3],snare_factory:[.12,.25],clap_factory:[.15,.25],snare_dusty:[.3,.45],clap_dusty:[.3,.4]});
 /* glassy music-box bell, and a breathy bamboo flute */
 function bell(m){const f=440*semi(m-69),n=SR*1.6|0;return norm(st(n,(L,R)=>{let p=0,q=0,u=0;for(let i=0;i<n;i++){const t=i/SR;p+=f/SR;q+=f*3.51/SR;u+=f*1.003/SR;const a=Math.min(1,t*600),x=sn(p+.28*Math.exp(-t*9)*sn(q)),y=sn(u+.28*Math.exp(-t*9)*sn(q+.2)),h=.22*sn(p*4.02)*Math.exp(-t*14);L[i]=(x+h)*Math.exp(-t*3.4)*a;R[i]=(y+h)*Math.exp(-t*3.4)*a}}),.6)}
 function flute(m){const f=440*semi(m-69),n=SR*1.15|0;return norm(st(n,(L,R)=>{const b=F1(f*2,5),c=F1(2600,.7);let p=0;for(let i=0;i<n;i++){const t=i/SR,g=semi(-.9*Math.exp(-t*22)+.22*Math.min(1,Math.max(0,t-.28)*4)*sn(t*5.6));p+=f*g/SR;b.run(nz());c.run(nz());const e=Math.min(1,t*18)*Math.min(1,(1.15-t)*4.5),br=(b.bp*.5+c.bp*.12)*(.35+1.4*Math.exp(-t*20)),s=sn(p)+.32*sn(p*2)+.1*sn(p*3);L[i]=(s*.8+br)*e;R[i]=(s*.8+br*.7)*e}}),.6)}
@@ -388,23 +419,27 @@ const PRESETS={
  gacha:{name:'Gacha',jp:'ガチャ',drums:'halftime',ev:[]}
 };
 const DROP_IDS=Object.keys(PRESETS);
+/* drum kits: each swaps the kick, snare, clap and hats. Every drop has a home kit, and its new versions pick from the kits it likes */
+const KITS={punch:'Punch',tank:'Tank',snap:'Snap',factory:'Factory',dusty:'Dusty'},KIT_PARTS=['kick','snare','clap','hat','open'];
+const HOME_KIT={yoi:'punch',robot:'factory',kaiju:'tank',grind:'tank',banshee:'snap',gacha:'punch'};for(const id in HOME_KIT)PRESETS[id].kit=HOME_KIT[id];
+const kitSound=(kit,s)=>kit&&kit!=='punch'&&KITS[kit]&&KIT_PARTS.includes(s)?s+'_'+kit:s;
 /* ---- dice: everything below writes a new version of a section each time it is used ---- */
 const pick=a=>a[Math.random()*a.length|0],chance=p=>Math.random()<p,deal=(a,n)=>{const b=a.slice(),o=[];while(o.length<n&&b.length)o.push(b.splice(Math.random()*b.length|0,1)[0]);while(o.length<n)o.push(pick(a));return o};
 const rateFor=l=>l===1?4:l===3?1.333:l===2?pick([2,2,4,6]):l===6?pick([.667,1.333,2]):l===8?pick([.5,2,3]):pick([1,2,3,3,4,6]);
 /* half-bar building blocks in each drop's own accent: hooks, answers, finishers */
 const THEME={
- yoi:{drums:['halftime','skippy','halftime','double'],ans:[[[0,4,'yoi',0,1],[4,2,'growl',0,4],[6,2,'yoi',3,2]],[[0,3,'growl',-2,1.333],[3,1,'laser',0,4],[4,4,'yoi',-4,3]],[[0,4,'yoi',0,2],[4,2,'gun',0,6],[6,2,'growl',1,2]],[[0,2,'yoi',0,2],[2,2,'yoi',0,4],[4,4,'growl',0,1]],[[0,4,'yoi',-4,3],[4,2,'metal',0,2],[6,2,'yoi',0,4]],[[0,1,'yoi',0,4],[1,1,'yoi',0,4],[2,2,'screech',0,2],[4,4,'yoi',1,2]],[[0,3,'yoi',0,1.333],[3,3,'yoi',3,1.333],[6,2,'vox',0,2]]],
+ yoi:{kits:['punch','snap','punch','dusty','tank'],drums:['halftime','skippy','halftime','double'],ans:[[[0,4,'yoi',0,1],[4,2,'growl',0,4],[6,2,'yoi',3,2]],[[0,3,'growl',-2,1.333],[3,1,'laser',0,4],[4,4,'yoi',-4,3]],[[0,4,'yoi',0,2],[4,2,'gun',0,6],[6,2,'growl',1,2]],[[0,2,'yoi',0,2],[2,2,'yoi',0,4],[4,4,'growl',0,1]],[[0,4,'yoi',-4,3],[4,2,'metal',0,2],[6,2,'yoi',0,4]],[[0,1,'yoi',0,4],[1,1,'yoi',0,4],[2,2,'screech',0,2],[4,4,'yoi',1,2]],[[0,3,'yoi',0,1.333],[3,3,'yoi',3,1.333],[6,2,'vox',0,2]]],
   end:[[[0,4,'yoi',-4,3],[4,4,'dive',0,3]],[[0,2,'yoi',0,4],[2,2,'yoi',1,4],[4,2,'yoi',3,6],[6,2,'gun',0,6]],[[0,4,'growl',0,4],[4,4,'vox',0,1]]]},
- robot:{drums:['skippy','halftime','double','skippy'],hook:[[[0,4,'chain',0,2],[4,2,'chain',0,4],[6,2,'wob',0,2]],[[0,6,'wob',0,1.333],[6,2,'chain',3,4]],[[0,2,'chain',0,2],[2,2,'chain',0,4],[4,2,'chain',0,6],[6,2,'chain',0,8]],[[0,4,'wob',0,1],[4,4,'chain',0,3]],[[0,3,'chain',0,1.333],[3,3,'chain',0,1.333],[6,2,'metal',0,2]]],
+ robot:{kits:['factory','factory','snap','punch'],drums:['skippy','halftime','double','skippy'],hook:[[[0,4,'chain',0,2],[4,2,'chain',0,4],[6,2,'wob',0,2]],[[0,6,'wob',0,1.333],[6,2,'chain',3,4]],[[0,2,'chain',0,2],[2,2,'chain',0,4],[4,2,'chain',0,6],[6,2,'chain',0,8]],[[0,4,'wob',0,1],[4,4,'chain',0,3]],[[0,3,'chain',0,1.333],[3,3,'chain',0,1.333],[6,2,'metal',0,2]]],
   ans:[[[0,4,'wob',0,3],[4,2,'chain',0,6],[6,2,'metal',0,2]],[[0,4,'chain',0,3],[4,2,'gun',0,4],[6,2,'metal',-2,4]],[[0,3,'growl',0,4],[3,1,'laser',0,4],[4,4,'chain',1,3]],[[0,8,'wob',-2,3]],[[0,2,'gun',0,4],[2,2,'gun',0,6],[4,4,'wob',0,2]],[[0,4,'wob',-4,2],[4,4,'wob',-4,4]]],
   end:[[[0,2,'chain',0,8],[2,2,'chain',-2,8],[4,2,'gun',-4,4],[6,2,'metal',0,4]],[[0,4,'chain',0,6],[4,4,'dive',0,4]],[[0,2,'wob',0,4],[2,2,'wob',3,4],[4,2,'wob',5,6],[6,2,'wob',7,8]]]},
- kaiju:{drums:['heavy','heavy','halftime','grind'],hook:[[[0,8,'tear',0,.5]],[[0,6,'tear',0,1],[6,2,'metal',0,2]],[[0,4,'tear',0,1],[4,4,'tear',0,2]],[[0,8,'growl',0,.5]],[[0,3,'tear',0,1.333],[3,5,'dive',0,2]]],
+ kaiju:{kits:['tank','tank','punch','factory'],drums:['heavy','heavy','halftime','grind'],hook:[[[0,8,'tear',0,.5]],[[0,6,'tear',0,1],[6,2,'metal',0,2]],[[0,4,'tear',0,1],[4,4,'tear',0,2]],[[0,8,'growl',0,.5]],[[0,3,'tear',0,1.333],[3,5,'dive',0,2]]],
   ans:[[[0,4,'growl',0,1],[4,4,'tear',1,1]],[[0,4,'dive',0,2],[4,4,'growl',-2,2]],[[0,4,'vox',0,1],[4,4,'tear',3,3]],[[0,8,'tear',-4,.5]],[[0,4,'tear',-2,3],[4,4,'growl',-4,1]],[[0,2,'vox',0,2],[2,6,'tear',-5,1.333]]],
   end:[[[0,4,'tear',-2,4],[4,4,'dive',-4,3]],[[0,8,'dive',0,3]],[[0,2,'tear',0,2],[2,2,'tear',1,2],[4,2,'tear',3,4],[6,2,'gun',0,6]]]},
- grind:{drums:['grind','heavy','grind','skippy'],hook:[[[0,6,'wob',0,.667],[6,2,'tear',0,2]],[[0,4,'tear',0,3],[4,4,'wob',0,3]],[[0,8,'wob',-2,1.5]],[[0,3,'wob',0,1.333],[3,3,'wob',0,1.333],[6,2,'growl',0,2]],[[0,6,'growl',0,.667],[6,2,'chain',0,4]]],
+ grind:{kits:['tank','factory','tank','dusty'],drums:['grind','heavy','grind','skippy'],hook:[[[0,6,'wob',0,.667],[6,2,'tear',0,2]],[[0,4,'tear',0,3],[4,4,'wob',0,3]],[[0,8,'wob',-2,1.5]],[[0,3,'wob',0,1.333],[3,3,'wob',0,1.333],[6,2,'growl',0,2]],[[0,6,'growl',0,.667],[6,2,'chain',0,4]]],
   ans:[[[0,2,'growl',0,2],[2,6,'wob',-2,2]],[[0,2,'vox',0,2],[2,6,'growl',-4,.667]],[[0,2,'growl',0,2],[2,6,'tear',1,2]],[[0,8,'tear',-5,1]],[[0,4,'wob',-4,3],[4,4,'tear',-4,2]],[[0,2,'tear',0,4],[2,2,'tear',0,2],[4,4,'wob',-5,1]]],
   end:[[[0,4,'growl',-4,3],[4,2,'tear',-5,4],[6,2,'gun',-5,6]],[[0,8,'dive',-4,2]],[[0,4,'wob',-2,4],[4,4,'wob',-5,6]]]},
- banshee:{drums:['stomp','halftime','stomp','double'],hook:[[[0,3,'screech',0,1.333],[3,3,'screech',3,1.333],[6,2,'chain',0,4]],[[0,3,'screech',5,1.333],[3,3,'screech',3,1.333],[6,2,'gun',0,4]],[[0,2,'screech',0,2],[2,2,'screech',0,4],[4,4,'screech',3,1]],[[0,1,'screech',0,4],[1,1,'screech',0,4],[2,2,'chain',0,4],[4,1,'screech',3,4],[5,1,'screech',3,4],[6,2,'chain',0,4]],[[0,4,'screech',7,1],[4,4,'screech',3,2]]],
+ banshee:{kits:['snap','punch','snap','tank'],drums:['stomp','halftime','stomp','double'],hook:[[[0,3,'screech',0,1.333],[3,3,'screech',3,1.333],[6,2,'chain',0,4]],[[0,3,'screech',5,1.333],[3,3,'screech',3,1.333],[6,2,'gun',0,4]],[[0,2,'screech',0,2],[2,2,'screech',0,4],[4,4,'screech',3,1]],[[0,1,'screech',0,4],[1,1,'screech',0,4],[2,2,'chain',0,4],[4,1,'screech',3,4],[5,1,'screech',3,4],[6,2,'chain',0,4]],[[0,4,'screech',7,1],[4,4,'screech',3,2]]],
   ans:[[[0,4,'yoi',0,2],[4,1,'screech',0,4],[5,1,'screech',0,4],[6,2,'chain',0,4]],[[0,4,'growl',0,3],[4,2,'laser',0,2],[6,2,'vox',0,2]],[[0,4,'metal',0,2],[4,1,'screech',7,4],[5,1,'screech',5,4],[6,2,'screech',3,2]],[[0,4,'chain',0,3],[4,4,'growl',-2,2]],[[0,4,'vox',0,1],[4,4,'screech',0,3]]],
   end:[[[0,4,'gun',0,6],[4,4,'dive',0,4]],[[0,4,'screech',8,3],[4,4,'screech',12,4]],[[0,8,'dive',0,4]]]}};
 const RIFF=[[[0,2],[2,1],[3,2],[5,1]],[[0,1],[1,1],[2,1],[3,1],[4,2]],[[0,3],[3,3]],[[0,2],[2,2],[4,1],[5,1]],[[0,1],[1,2],[3,1],[4,2]]],PENT=[3,5,7,10,12,15,17,19];
@@ -414,10 +449,10 @@ function gacha(){
   const H=[[4,2,2],[3,3,2],[6,2],[2,2,4],[2,1,2,1,2],[8],[4,4],[1,1,2,4],[3,1,4]],main=pick(['yoi','growl','chain','wob','tear']),ans=pick(['screech','gun','metal','vox','yoi','growl','chain'].filter(s=>s!==main)),spice=pick(['laser','metal','stab','gun','screech','vox']),notes=[0,0,0,0,1,3,-2,-4];
   const half=(at,snd)=>{let p=at;return pick(H).map((l,i,a)=>{const k=i===a.length-1&&chance(.45)?spice:chance(.78)?snd:ans;const e=[p,l,k,k==='stab'?pick([7,10,12,15]):i?pick(notes):0,k==='stab'?1:rateFor(l)];p+=l;return e})};
   const A=[...half(0,main),...half(8,ans)],B=[...half(16,main),...half(24,main)],C=A.map(e=>[e[0]+32,...e.slice(1)]);
-  return {drums:pick(['halftime','skippy','heavy','stomp','grind','double','halftime']),ev:[...A,...B,...C,...half(48,main),[56,4,pick([main,'gun']),pick([-2,-4,1]),pick([3,4,6])],[60,4,pick(['dive','dive','gun','vox']),0,pick([2,3,4])]]}}
+  return {kit:pick(Object.keys(KITS)),drums:pick(['halftime','skippy','heavy','stomp','grind','double','halftime']),ev:[...A,...B,...C,...half(48,main),[56,4,pick([main,'gun']),pick([-2,-4,1]),pick([3,4,6])],[60,4,pick(['dive','dive','gun','vox']),0,pick([2,3,4])]]}}
 function vary(id){if(id==='gacha')return gacha();const T=THEME[id],at=(c,p,m)=>c.map(([o,l,s,n,r])=>{const x=m&&s!=='stab';return [p+o,l,s,x&&chance(.12)?pick([-5,-4,-2,1,3]):n,x&&s!=='dive'&&chance(.25)?rateFor(l):r]});
   const H=id==='yoi'?[0,1,2].map(()=>[...riff(),[6,2,pick(['yoi','growl','metal','screech','gun']),0,pick([2,4])]]):deal(T.hook,3),A=deal(T.ans,3),f=pick([[0,0,1,1,0,2,1],[0,0,1,1,0,0,2],[0,0,0,1,0,2,1]]);
-  return {drums:pick(T.drums),ev:[...at(H[f[0]],0),...at(A[f[1]],8),...at(H[f[2]],16,1),...at(A[f[3]],24,1),...at(H[f[4]],32),...at(A[f[5]],40),...at(H[f[6]],48,1),...at(pick(T.end),56)]}}
+  return {kit:pick(T.kits),drums:pick(T.drums),ev:[...at(H[f[0]],0),...at(A[f[1]],8),...at(H[f[2]],16,1),...at(A[f[3]],24,1),...at(H[f[4]],32),...at(A[f[5]],40),...at(H[f[6]],48,1),...at(pick(T.end),56)]}}
 
 /* harmony: chords by name, all in F minor. The first progression is the "royal road" of anime openings */
 const CH={Db:[[49,56,60,65,68],-4],Eb:[[51,58,63,67,70],-2],Cm:[[48,55,63,67,70],-5],Fm:[[53,60,63,68,72],0],Ab:[[56,60,63,67,72],3],Bbm:[[58,61,65,68,73],-7],C:[[48,55,64,67,72],-5]};
@@ -448,7 +483,7 @@ const HZ=43.6535,fx=s=>({k:'fx|'+s,t:'fx',s});
 const bassJob=([,len,s,note,rate],bpm,key=TONIC)=>{const d=len*15/bpm,n=note+key;return {k:`b|${s}|${n}|${d.toFixed(3)}|${rate}`,t:'bass',s,f:HZ*Math.pow(2,n/12),d,r:rate*bpm/60}};
 const chordJob=(c,bpm,key=TONIC)=>({k:'c|'+c+'|'+bpm+(key?'|'+key:''),t:'chord',ms:CH[c][0].map(m=>m+key),d:240/bpm,c:2900}),riserJob=(bpm,key=TONIC)=>({k:'r|'+bpm+(key?'|'+key:''),t:'riser',d:720/bpm,p:Math.pow(2,key/12)}),subEv=n=>[0,8,'sub',n,1];
 const KB={koto:[65,72,79,86],bell:[65,72,79,86],flute:[65,72,79]},toneJob=(i,m)=>({k:i+'|'+m,t:i,m});
-const CORE=['kick','snare','hat','open','clap','crash','impact','suck','iyo','pon','taiko','horn','scratch','zap'].map(fx).concat(Object.keys(KB).flatMap(i=>KB[i].map(m=>toneJob(i,m))));
+const CORE=['kick','snare','hat','open','clap','crash','impact','suck','iyo','pon','taiko','horn','scratch','zap',...Object.keys(KITS).slice(1).flatMap(k=>KIT_PARTS.map(s=>s+'_'+k))].map(fx).concat(Object.keys(KB).flatMap(i=>KB[i].map(m=>toneJob(i,m))));
 const DEMON=[[0,6,'vox',-5,.667],[6,4,'vox',0,1],[10,2,'vox',3,2],[12,2,'vox',7,2]];
 
 /* ----- mixer ----- */
@@ -497,7 +532,7 @@ class Rig{
 }
 
 /* ----- the song: what each section is now, and what it turns into next ----- */
-class Song{constructor(o={}){this.bpm=140;this.armed='yoi';this.drops={};this.sc={};this.nxt={};this.used={};Object.assign(this,o);for(const id of ALL_DROPS)if(!this.drops[id])this.drops[id]=PRESETS[id].dark||id==='gacha'?freshAny(id):JSON.parse(JSON.stringify({drums:PRESETS[id].drums,ev:PRESETS[id].ev}));for(const id in roll)if(!this.sc[id])this.sc[id]=roll[id]()}
+class Song{constructor(o={}){this.bpm=140;this.armed='yoi';this.drops={};this.sc={};this.nxt={};this.used={};Object.assign(this,o);for(const id of ALL_DROPS)if(!this.drops[id])this.drops[id]=PRESETS[id].dark||id==='gacha'?freshAny(id):JSON.parse(JSON.stringify({kit:PRESETS[id].kit,drums:PRESETS[id].drums,ev:PRESETS[id].ev}));for(const id in roll)if(!this.sc[id])this.sc[id]=roll[id]()}
   get(id){return this.drops[id]||this.sc[id]}
   put(id,c){if(this.drops[id])this.drops[id]=c;else this.sc[id]=c}}
 
@@ -515,7 +550,8 @@ class Seq{
   ready(id){return id==='lead'||this.has(id,this.song.get(id))||!!this.turn(id)}
   load(id,first,c){const J=this.jobsOf(id,c||this.song.get(id));(first?J.slice().reverse():J).forEach(j=>Bank.need(j,first))}
   swap(id){const S=this.song,n=this.turn(id);if(n){S.put(id,n);S.nxt[id]=null}S.used[id]=1;if(S.onuse)S.onuse(id,!!n)}
-  fx(s,t,g=1,rate=1,bus){return this.r.play(Bank.get('fx|'+s),t,bus||this.r.drum,g*this.lv,rate)}
+  fx(s,t,g=1,rate=1,bus){return this.r.play(Bank.get('fx|'+kitSound(this.kit,s)),t,bus||this.r.drum,g*this.lv,rate)}
+  kitOf(id){const D=this.song.get(PRESETS[id]?id:this.song.armed);return D&&!D.dark&&(D.kit||HOME_KIT[PRESETS[id]?id:this.song.armed])||'punch'}
   tone(i,m,t,g=.6){m+=TONIC;let k=KB[i][0];for(const x of KB[i])if(Math.abs(x-m)<Math.abs(k-m))k=x;this.r.play(Bank.get(i+'|'+k),t,this.r.music,this.lv*g*(i==='flute'?.27:i==='bell'?.5:1),Math.pow(2,(m-k)/12))}
   chord(c,t,g,dur){return this.r.play(Bank.get(chordJob(c,this.bpm).k),t,this.r.music,g*this.lv,1,dur)}
   low(n,t,g){this.r.play(Bank.get(bassJob(subEv(n),this.bpm).k),t,this.r.pat,g*.75*this.lv)}
@@ -525,7 +561,7 @@ class Seq{
   /* a new tune gets a new key: a fresh start, every intro, and a breakdown after two drops in this key. The Foreman asks for one with each new track */
   turns(id,was){return NEXT_TONIC!=null&&id!=='lead'&&(!was||(this.auto?!!this.newKey:id==='intro'||id==='break'&&this.dn>=2))&&tonicReady(this.bpm)}
   go(id){ /* called at a bar line */
-    const was=this.scene,n=this.bar;if(this.pre===id?this.kt:this.turns(id,was)){TONIC=NEXT_TONIC;NEXT_TONIC=null;this.dn=0;this.vis(this.t,'key',TONIC)}this.kt=0;this.newKey=0;if(PRESETS[id]&&!PRESETS[was])this.dn=(this.dn||0)+1;const flow=id==='build'&&(was==='intro'||was==='break');if(id!=='lead'&&this.pre!==id)this.swap(id);this.pre=null;this.rush=0;this.scene=id;this.bar=0;this.gap=false;this.len=4;this.off=0;this.newLen=this.redo=0;this.from=flow?{id:was,bar:n}:soft(id)&&PRESETS[was]?{id:was,bar:n,out:1}:null;
+    const was=this.scene,n=this.bar;if(this.pre===id?this.kt:this.turns(id,was)){TONIC=NEXT_TONIC;NEXT_TONIC=null;this.dn=0;this.vis(this.t,'key',TONIC)}this.kt=0;this.newKey=0;if(PRESETS[id]&&!PRESETS[was])this.dn=(this.dn||0)+1;const flow=id==='build'&&(was==='intro'||was==='break');if(id!=='lead'&&this.pre!==id)this.swap(id);this.pre=null;this.kit=this.kitOf(id);this.rush=0;this.scene=id;this.bar=0;this.gap=false;this.len=4;this.off=0;this.newLen=this.redo=0;this.from=flow?{id:was,bar:n}:soft(id)&&PRESETS[was]?{id:was,bar:n,out:1}:null;
     /* the drop belongs on the first beat of the next 8-bar section, so the build is however long that takes (3 bars at least) */
     if(id==='build'&&was&&was!=='lead'){const rest=8-n%8;this.off=n%8;this.len=rest<3?rest+8:rest}if(id!=='build'&&was!=='build')this.picked=false;const t=this.t,drop=!!PRESETS[id];if(drop)this.picked=false;
     const tl=this.r.tilt.frequency;tl.cancelScheduledValues(t);tl.setTargetAtTime(20,t,.004);this.quiet(t);
@@ -541,7 +577,7 @@ class Seq{
     const C=this.song.get(id);if(this.pre===id&&s===0&&C.prog&&!this.kt)this.chord(C.prog[4-left],t,left===2?.15:.3);if(left===1&&s===12)C.dark?this.d('rimx',0,t,.4):this.fx('suck',t,.4,.85/(this.s16*4))}
   /* the first two bars after: the drop's hats and percussion walk out of the room */
   trail(s,t){const F=this.from;if(!F||!F.out||this.bar>1)return;const D=this.song.get(F.id),k=.85-.28*(this.bar+s/16);if(D.dark){const b=this.bar;this.bar=F.bar+b;this.beat(D,s,t,0,k);this.bar=b;if(s===0||s===8)this.bassEv([0,8,'deep',0,1],t,null,[.31,.2,.12,.06][b*2+s/8]);if(b===0&&s===8)this.d('dsnare',0,t,.5)}
-    else{const c=DRUMS[D.drums][2][(F.bar+this.bar)%2*16+s];if(c==='h')this.fx('hat',t,(s%4?.26:.38)*k);if(c==='o')this.fx('open',t,.34*k);if(this.bar===0&&(s===0||s===10))this.fx('kick',t,.5*k)}}
+    else{const kit=this.kit;this.kit=this.kitOf(F.id);const c=DRUMS[D.drums][2][(F.bar+this.bar)%2*16+s];if(c==='h')this.fx('hat',t,(s%4?.26:.38)*k);if(c==='o')this.fx('open',t,.34*k);if(this.bar===0&&(s===0||s===10))this.fx('kick',t,.5*k);this.kit=kit}}
   quiet(t,f=.03){for(const k of['rz','sw'])if(this[k]){this.r.cut(this[k],t,f);this[k]=null}}
   /* build-up timing. Early: drop on the next 4-bar line instead. Extend: climb through one more whole section. Both take hold at the next bar */
   early(){const now=this.off+this.bar,end=this.off+(this.newLen||this.len),at=Math.ceil((now+2)/4)*4;if(this.scene!=='build'||at>=end)return false;this.newLen=at-this.off;return true}
@@ -553,7 +589,7 @@ class Seq{
       if(this.scene==='lead'&&this.after&&this.bar>0&&this.ready(this.after)){this.next=this.after;this.after=null}
       if(this.next&&this.due()&&(this.ready(this.next)||!this.scene)){const n=this.next;this.next=null;this.go(n)}
       else if(this.scene==='build'&&this.bar>=this.len){const d=this.song.armed;if(this.ready(d))this.go(d);else this.len=this.bar+4}
-      else if(this.bar&&this.bar%8===0&&!isDice(this.scene)&&this.song.get(this.scene)&&this.scene!=='build')this.swap(this.scene);
+      else if(this.bar&&this.bar%8===0&&!isDice(this.scene)&&this.song.get(this.scene)&&this.scene!=='build'){this.swap(this.scene);this.kit=this.kitOf(this.scene)}
       this.vis(t,'bar',this.scene==='build'?Math.min(3,3*this.bar/Math.max(1,this.len-1)|0):this.bar)}
     this.vis(t,'step',s);if(this.scene==='build')this.vis(t,'lift',(this.bar+s/16)/Math.max(1,this.len-1));
     /* a breath in on the last beat, so the build rolls in instead of starting */
@@ -862,8 +898,8 @@ function hero(c,o){
 /* ---------- BASS KNIGHT: the same DJ after dark, in a samurai helm ---------- */
 const NITE={ink:'#0b1020',lac:'#1d2a4f',lac2:'#31467e',edge:'#7f93c4',red:'#dc3a22',deep:'#9c2415',gold:'#e3b650',moon:'#ece8d8'};
 const armour={
-  /* behind the head: katana at the shoulder, then the flared neck guard */
-  back(c,P,both,o){const N=NITE;c.save();c.translate(104,116);c.rotate(.78);P([[-9,-64],[-10,-206],[10,-206],[9,-64]],N.moon,5);c.save();c.beginPath();c.rect(-10,-204,20,140);c.clip();c.strokeStyle=N.lac;c.lineWidth=6;c.beginPath();for(let y=-214;y<-60;y+=20){c.moveTo(-12,y);c.lineTo(12,y+20);c.moveTo(12,y);c.lineTo(-12,y+20)}c.stroke();c.restore();P([[-12,-212],[12,-212],[12,-200],[-12,-200]],N.gold,4);c.fillStyle=N.gold;c.strokeStyle=INK;c.lineWidth=5;c.beginPath();c.ellipse(0,-60,27,9,0,0,7);c.fill();c.stroke();c.restore();
+  /* behind the head: katana at the shoulder, its scabbard running down behind the back, then the flared neck guard */
+  back(c,P,both,o){const N=NITE;c.save();c.translate(104,116);c.rotate(.78);P([[-11,-58],[-10,84],[10,84],[11,-58]],N.deep,5);c.strokeStyle=N.red;c.lineWidth=4;c.beginPath();c.moveTo(-6,-30);c.lineTo(-6,60);c.stroke();P([[-13,-60],[13,-60],[13,-46],[-13,-46]],N.gold,4);c.fillStyle=N.gold;c.beginPath();c.arc(12,-24,6,0,7);c.fill();c.strokeStyle=INK;c.lineWidth=3.5;c.stroke();P([[-9,-64],[-10,-206],[10,-206],[9,-64]],N.moon,5);c.save();c.beginPath();c.rect(-10,-204,20,140);c.clip();c.strokeStyle=N.lac;c.lineWidth=6;c.beginPath();for(let y=-214;y<-60;y+=20){c.moveTo(-12,y);c.lineTo(12,y+20);c.moveTo(12,y);c.lineTo(-12,y+20)}c.stroke();c.restore();P([[-12,-212],[12,-212],[12,-200],[-12,-200]],N.gold,4);c.fillStyle=N.gold;c.strokeStyle=INK;c.lineWidth=5;c.beginPath();c.ellipse(0,-60,27,9,0,0,7);c.fill();c.stroke();c.restore();
     both(()=>{for(let i=3;i>=0;i--){const x=116+i*13,y=-36+i*25;P([[58,y-6],[90,y-4,x,y-12],[x+16,y+18],[96,y+28,58,y+26]],i&1?N.lac:N.lac2,5);c.strokeStyle=N.red;c.lineWidth=4;c.beginPath();for(let k=0;k<3;k++){const u=88+k*((x-84)/2.6);c.moveTo(u,y+2);c.lineTo(u+3,y+15)}c.stroke()}})},
   /* shoulder plates: laced strips */
   sode(c,P,both){const N=NITE;both(()=>{for(let i=4;i>=0;i--){const y=124+i*25,x=92+i*3;P([[x,y],[150,y-10,200+i*7,y+10],[206+i*7,y+38],[150,y+20,x,y+28]],i&1?N.lac:N.lac2,5);c.strokeStyle=N.red;c.lineWidth=4.5;c.beginPath();for(let k=0;k<5;k++){const u=x+14+k*21;c.moveTo(u,y+5-3+k*1.5);c.lineTo(u+2,y+17+k*1.5)}c.stroke()}})},
@@ -892,8 +928,8 @@ Object.assign(Stage,{
 const $=i=>document.getElementById(i),el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.textContent=h;return e},clone=x=>JSON.parse(JSON.stringify(x));
 const COL={yoi:'#ff3d8b',growl:'#ff2d46',chain:'#ff7a00',screech:'#12cbe8',wob:'#7338ff',tear:'#e3122f',gun:'#ffb300',metal:'#b9c3cc',laser:'#ffe100',vox:'#ff8fb3',dive:'#2f6bff',stab:'#c8ff00',sub:'#8d8596',deep:'#2b3d72',slide:'#46599a',lfo:'#a82c1a',reese:'#6c80b4',hollow:'#a07c2c'};
 const KEY='filth.v1';let save={};try{save=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
-const own=(id,d)=>d&&Array.isArray(d.ev)&&(d.lock||d.lock===undefined&&id!=='gacha'&&!PRESETS[id].dark&&JSON.stringify([d.drums,d.ev])!==JSON.stringify([PRESETS[id].drums,PRESETS[id].ev]));
-const kept={};for(const id of ALL_DROPS){const d=save.drops&&save.drops[id];if(own(id,d)||id==='gacha'&&d&&Array.isArray(d.ev)&&d.ev.length)kept[id]={...d,drums:DRUMS[d.drums]?d.drums:PRESETS[id].drums,lock:id!=='gacha'||!!d.lock}}
+const own=(id,d)=>d&&Array.isArray(d.ev)&&(d.lock||d.lock===undefined&&id!=='gacha'&&!PRESETS[id].dark&&JSON.stringify([d.drums,d.ev,d.kit||PRESETS[id].kit])!==JSON.stringify([PRESETS[id].drums,PRESETS[id].ev,PRESETS[id].kit]));
+const kept={};for(const id of ALL_DROPS){const d=save.drops&&save.drops[id];if(own(id,d)||id==='gacha'&&d&&Array.isArray(d.ev)&&d.ev.length)kept[id]={...d,drums:DRUMS[d.drums]?d.drums:PRESETS[id].drums,kit:KITS[d.kit]?d.kit:PRESETS[id].kit,lock:id!=='gacha'||!!d.lock}}
 const song=new Song({bpm:save.bpm>=110&&save.bpm<=175?save.bpm:140,drops:kept,fat:save.fat!==false,audio:['playback','balanced','interactive'].includes(save.audio)?save.audio:save.snappy?'interactive':'balanced'});
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify({bpm:song.bpm,drops:Object.fromEntries(ALL_DROPS.map(id=>[id,{...song.drops[id],lock:!!song.drops[id].lock}])),fat:song.fat,audio:song.audio}))}catch(e){}};
 
@@ -1066,7 +1102,7 @@ const tabs=[...document.querySelectorAll('nav button')];function tab(n){tabs.for
 
 /* ---- drop lab ---- */
 let labBar=0,brush={s:'growl',r:2,n:0},hist=[];const NOTE=['F','F♯','G','A♭','A','B♭','B','C','D♭','D','E♭','E'];
-function labMode(){$('labDrop').textContent=$('drums').textContent='';for(const id of ids())$('labDrop').append(new Option(PRESETS[id].name,id));for(const d in DRUMS)if(!!DRUMS[d][5]===DARK)$('drums').append(new Option(DRUMS[d][0],d));[...$('pal').children].forEach(b=>b.hidden=DEEP.includes(b.dataset.s)!==DARK);brush.s=DARK?'deep':'growl'}
+function labMode(){$('labDrop').textContent=$('drums').textContent=$('kit').textContent='';for(const k in KITS)$('kit').append(new Option(KITS[k]+' kit',k));$('kit').hidden=DARK;for(const id of ids())$('labDrop').append(new Option(PRESETS[id].name,id));for(const d in DRUMS)if(!!DRUMS[d][5]===DARK)$('drums').append(new Option(DRUMS[d][0],d));[...$('pal').children].forEach(b=>b.hidden=DEEP.includes(b.dataset.s)!==DARK);brush.s=DARK?'deep':'growl'}
 for(let i=0;i<4;i++){const b=el('button','chip','Bar '+(i+1));b.onclick=()=>{labBar=i;sel=null;drawLab()};$('bars').append(b)}
 for(const s in SOUNDS){const b=el('button','chip',SOUNDS[s][0]);b.dataset.s=s;b.style.setProperty('--c',COL[s]);b.onclick=()=>{brush.s=s;if(sel)edit(()=>{sel[2]=s});else audition([0,4,s,brush.n,brush.r]);drawLab()};$('pal').append(b)}
 for(const[r,n]of RATES){const b=el('button','chip',n);b.dataset.r=r;b.onclick=()=>{brush.r=r;if(sel)edit(()=>{sel[4]=r});drawLab()};$('rates').append(b)}
@@ -1075,7 +1111,7 @@ function snap(){hist.push([labId,JSON.stringify(D())]);if(hist.length>60)hist.sh
 function hold(){D().lock=true;song.nxt[labId]=null;paint()}
 function edit(f,quiet){if(!quiet)snap();f();hold();D().ev.sort((a,b)=>a[0]-b[0]);if(sel)audition(sel);(seq||loader).load(labId,true);store()}
 function audition(e){if(!ctx||ctx.state!=='running')return;const j=bassJob(e,song.bpm),go=()=>{if(!on||seq.scene!==labId)fire(Bank.get(j.k),grid(),e[2],e[1])};if(Bank.need(j,true))go();else setTimeout(()=>{if(Bank.get(j.k))go()},260)}
-function drawLab(){if(cur!=='Lab')return;$('labDrop').value=labId;$('drums').value=D().drums;[...$('bars').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===labBar));
+function drawLab(){if(cur!=='Lab')return;$('labDrop').value=labId;$('drums').value=D().drums;$('kit').value=D().kit||HOME_KIT[labId]||'punch';[...$('bars').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===labBar));
   const g=$('grid');g.textContent='';for(let i=0;i<16;i++){const c=el('div','c'+(i%4<1?' b':''));c.style.gridArea=`${(i>>3)+1}/${i%8+1}`;c.dataset.i=i;g.append(c)}
   for(const e of D().ev){const p=e[0]-labBar*16;if(p<0||p>15)continue;const span=Math.min(e[1],8-p%8),b=el('div','e'+(e===sel?' sel':''),SOUNDS[e[2]][span>2?0:1].replace('!','').slice(0,span>2?10:span>1?3:1));b.style.gridArea=`${(p>>3)+1}/${p%8+1}/auto/span ${span}`;b.style.setProperty('--c',COL[e[2]]);b.dataset.at=p;b.dataset.len=e[1];g.append(b)}
   const s=sel?sel[2]:brush.s,r=sel?sel[4]:brush.r,n=sel?sel[3]:brush.n;[...$('pal').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===s));$('rates').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',Math.abs(b.dataset.r-r)<.34));$('note').textContent=NOTE[(((n+TONIC)%12)+12)%12]+(n>=12?'↑':n<0?'↓':'');$('del').disabled=!sel;$('undo').disabled=!hist.length;$('lock').setAttribute('aria-pressed',!!D().lock)}
@@ -1083,10 +1119,10 @@ function drawLab(){if(cur!=='Lab')return;$('labDrop').value=labId;$('drums').val
  g.addEventListener('pointerdown',e=>{if(drag)return;try{g.setPointerCapture(e.pointerId)}catch(_){}wake();const p=cell(e)+labBar*16,hitE=D().ev.find(v=>p>=v[0]&&p<v[0]+v[1]);snap();if(hitE){sel=hitE;brush.s=sel[2]}else{sel=[p,1,brush.s,brush.n,brush.r];D().ev.push(sel)}drag={id:e.pointerId,row:p>>3,moved:!hitE};drawLab()});
  g.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;let p=cell(e)+labBar*16;if(p>>3!==drag.row)return;const len=Math.max(1,p-sel[0]+1);if(p<sel[0]||len===sel[1]||!drag.moved&&p===drag.p)return;sel[1]=len;drag.moved=true;D().ev=D().ev.filter(v=>v===sel||v[0]>=sel[0]+len||v[0]+v[1]<=sel[0]);drawLab()});
  const up=e=>{if(!drag||e.pointerId!==drag.id)return;if(!drag.moved)hist.pop();if(drag.moved)hold();drag=null;D().ev.sort((a,b)=>a[0]-b[0]);audition(sel);(seq||loader).load(labId,true);store();drawLab()};g.addEventListener('pointerup',up);g.addEventListener('pointercancel',up)}
-$('labDrop').onchange=e=>{labId=e.target.value;sel=null;drawLab()};$('drums').onchange=e=>{snap();D().drums=e.target.value;hold();store();drawLab()};
+$('labDrop').onchange=e=>{labId=e.target.value;sel=null;drawLab()};$('drums').onchange=e=>{snap();D().drums=e.target.value;hold();store();drawLab()};$('kit').onchange=e=>{snap();D().kit=e.target.value;hold();store();if(seq&&seq.scene&&seq.scene!=='lead')seq.kit=seq.kitOf(seq.scene);drawLab()};
 $('mutate').onclick=()=>{snap();sel=null;song.drops[labId]=freshAny(labId);hold();(seq||loader).load(labId,true);store();drawLab();paint()};
 $('undo').onclick=()=>{const h=hist.pop();if(!h)return;labId=h[0];song.drops[labId]=JSON.parse(h[1]);sel=null;if(!D().lock&&!song.nxt[labId])song.onuse(labId);(seq||loader).load(labId,true);store();drawLab();paint()};
-$('reset').onclick=()=>{snap();sel=null;song.drops[labId]=labId==='gacha'||DARK?freshAny(labId):clone({drums:PRESETS[labId].drums,ev:PRESETS[labId].ev});song.used[labId]=0;song.onuse(labId);(seq||loader).load(labId,true);store();drawLab();paint()};
+$('reset').onclick=()=>{snap();sel=null;song.drops[labId]=labId==='gacha'||DARK?freshAny(labId):clone({kit:PRESETS[labId].kit,drums:PRESETS[labId].drums,ev:PRESETS[labId].ev});song.used[labId]=0;song.onuse(labId);(seq||loader).load(labId,true);store();drawLab();paint()};
 $('clear').onclick=()=>{snap();sel=null;D().ev=D().ev.filter(v=>v[0]>>4!==labBar);hold();store();drawLab()};$('del').onclick=()=>{if(sel){snap();D().ev=D().ev.filter(v=>v!==sel);sel=null;hold();store();drawLab()}};
 const nudge=d=>{const v=Math.max(-12,Math.min(24,(sel?sel[3]:brush.n)+d));brush.n=v;if(sel)edit(()=>{sel[3]=v});drawLab()};$('up').onclick=()=>nudge(1);$('down').onclick=()=>nudge(-1);
 $('lock').onclick=()=>{if(D().lock){D().lock=false;song.onuse(labId)}else hold();store();drawLab();paint()};
@@ -1121,7 +1157,7 @@ function frame(ms){requestAnimationFrame(frame);const now=ms/1000,dt=Math.min(.1
   if(ctx&&rig){const t=heard();Q.sort((a,b)=>a[0]-b[0]);while(Q.length&&Q[0][0]<=t){const[,a]=Q.shift();event(...a)}rig.ears.getFloatTimeDomainData(buf);let s=0,p=0,y=0;if(DARK){/* sub barely moves from sample to sample, so at night weigh the body of the note too */for(let i=0;i<1024;i++){y+=.012*(buf[i]-y);const d=buf[i]-y;s+=.11*buf[i]*buf[i]+.5*d*d}}else for(let i=1;i<1024;i++){const d=buf[i]-buf[i-1]*.96;s+=d*d}Stage.hand=growler.voices.size>0||shots.some(x=>ctx.currentTime<x.end&&ctx.currentTime>=x.t);if(Number.isFinite(s))env=Math.min(1,Math.sqrt(s/1024)*3.1);else revive()}
   slow=slow*.97+dt*.03;if(slow>.026&&now-lastQ>2&&Stage.cap>1){Stage.cap=Math.max(1,Stage.cap-.35);Stage.size();lastQ=now}
   Stage.draw(now,dt,env)}
-function event(type,a,b){if(type==='left'){count(a,b);return}if(type==='key'){const n=NOTE[(a%12+12)%12]+' minor';setTimeout(()=>on&&shout(DARK?n+'.':'Key change! '+n+'.',2400),2700);return}if(type==='auto'){const s=boss_(a);if(s)shout(s,2600);return}if(type==='plan'){paint();return}if(type==='autofx'){$('f-'+a).classList.toggle('on',!!b||!!held[a]);return}
+function event(type,a,b){if(type==='left'){count(a,b);return}if(type==='key')return;if(type==='auto'){const s=boss_(a);if(s)shout(s,2600);return}if(type==='plan'){paint();return}if(type==='autofx'){$('f-'+a).classList.toggle('on',!!b||!!held[a]);return}
   if(type==='bar')stuck(a);if(type==='scene'){if(a==='build'&&!auto&&tips++<2)setTimeout(()=>shown==='build'&&shout('Tap a drop to pick it. Tap it again to drop early!',4200),60);shown=a;tint(a);paint();if(a!=='lead')mc(PRESETS[a]?'drop':a,PRESETS[a]?1500:2800);if(cur==='Lab'&&PRESETS[a]&&labId!==a){labId=a;sel=null;drawLab()}}
   if(type==='step'){clock.forEach((c,i)=>c.classList.toggle('on',i===a));if(cur==='Lab'&&shown===labId){const st=(Stage.bar%4)===labBar?a:-1;$('grid').querySelectorAll('.c').forEach(c=>c.classList.toggle('now',+c.dataset.i===st));$('grid').querySelectorAll('.e').forEach(c=>c.classList.toggle('now',st>=+c.dataset.at&&st<+c.dataset.at+ +c.dataset.len))}}
   if(type==='iyo')$('mc').classList.add('off');
