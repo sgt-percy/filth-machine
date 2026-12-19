@@ -9,7 +9,7 @@ Use headphones, and start with the volume down.
 ## How to play
 
 1. Tap **Breakdown**, then **Build-up**.
-2. While it's building, tap a drop to pick it. Tap it again to drop early, or tap Build-up again to keep climbing.
+2. While it's building, tap a drop to pick it. Tap it again to drop early, or tap Build-up again to keep climbing. The build sizes itself so the drop lands on the start of an 8-bar section.
 3. Hold **Stutter**, **Tape stop**, **Crush** or **Drown** to wreck it. They work together.
 
 - **Hits** are one-shot growls, lasers and air horns that land on the beat.
