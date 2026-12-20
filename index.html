@@ -119,7 +119,7 @@ button:disabled{opacity:.4}.lbl{font-size:15px;min-width:48px}
     <div class="row"><span class="lbl">Sub</span><button class="chip" id="fat" aria-pressed="true">Fat</button><button class="chip" id="lean" aria-pressed="false">Phone speaker</button></div>
     <div class="row"><span class="lbl">Audio</span><button class="chip" id="smooth" aria-pressed="false">Smooth</button><button class="chip" id="balanced" aria-pressed="true">Balanced</button><button class="chip" id="snappy" aria-pressed="false">Fastest</button></div>
     <div class="row" id="cleanRow"><span class="lbl">Bass</span><button class="chip" id="clean" aria-pressed="true">Clean</button><button class="chip" id="gritty" aria-pressed="false">Original</button></div>
-    <span>Version 1.16</span>
+    <span>Version 1.17</span>
   </div>
 </div>
 <div id="fx" aria-label="Hold effects"></div>
@@ -407,7 +407,7 @@ function toll(m){const f=440*semi(m-69),n=SR*4.2|0,P=[[.5,.5,.55],[1,.8,.9],[1.1
 /* glockenspiel: a struck bar, so its overtones sit off the harmonic series */
 function glock(m){const f=440*semi(m-69),n=SR*1.5|0;return norm(st(n,(L,R)=>{const h=F1(6000,.8);for(let i=0;i<n;i++){const t=i/SR,a=Math.min(1,t*2000),e1=Math.exp(-t*2.4),e2=.3*Math.exp(-t*7),e3=.1*Math.exp(-t*14);h.run(nz());const k=h.hp*Math.exp(-t*300)*.25;
   L[i]=(sn(f*t)*e1+sn(f*2.756*t)*e2+sn(f*5.404*t)*e3)*a+k;R[i]=(sn(f*1.0015*t)*e1+sn(f*2.756*t+.2)*e2+sn(f*5.404*t+.3)*e3)*a+k}}),.6)}
-Object.assign(OPEN,{krampus:.12,jingle:.1});
+Object.assign(OPEN,{krampus:.12,jingle:.1,xjoy:.14});
 Object.assign(BASS,{
  /* krampus: the growl's dirtier brother. Folded over, crushed between samples, and screaming at the top of each wobble */
  krampus(f,dur,r){const n=dur*FS|0,x=new Float32Array(n),M=new Mouth(6),M2=new Mouth(9),N=new SVF(1200,1.3);let p=0,m=0,k=0,q=0,I=0,a=0,fb=0,hold=0,hc=0,fold=1,hn=6;const dt=f/FS;
@@ -416,6 +416,13 @@ Object.assign(BASS,{
    let s=Math.sin(fold*(c+.35*saw(q,dt)));if(++hc>=hn){hc=0;hold=s}s=tanh((s*.6+hold*.55)*2.4);
    const v1=M.run(s),v2=M2.run(s);N.run(s);s=v1*1.5+v2*.5+N.bp*.7+s*.18;x[i]=tanh(s*3)*(.34+.66*a)}
   return finish(x,{comp:1.1,drive:1.8,width:.42,sub:subLayer(n,f,1)})},
+ /* Christmas Joy: a choir singing "JOY" on every wobble over the growl, a bell struck on each "J", and a shimmer of sleigh bells with it */
+ xjoy(f,dur,r){const n=dur*FS|0,x=new Float32Array(n),M=new Mouth(6),M2=new Mouth(8),C=new Mouth(7),J=new SVF(3400,1.6),S=new SVF(7400,1.5),P=[0,.33,.67,.21],D=[4,4.012,3.988,2],dt=f/FS;let p=0,m=0,fb=0,I=0,op=0,ja=0,vb=1,q=0;
+  for(let i=0;i<n;i++){if(i%CT===0){const l=(i/FS*r+P0)%1;q=l/r;op=Math.sin(PI*Math.pow(l,.7));const v=vowel(['e','o','o','o','e','i'],l);M.set(v,1.04);M2.set(v,1.45);C.set(v,1);I=.3+1.1*op;ja=q<.004?q/.004:Math.exp(-(q-.004)/.03);vb=1+.006*sn(i/FS*5.4)}
+   p+=dt;m+=dt*2;const c=sn(p+I*sn(m+fb*.12)*.9);fb=c;let s=tanh(2.4*c),ch=0;for(let k=0;k<4;k++){const d=dt*D[k]*vb;P[k]+=d;P[k]-=P[k]|0;ch+=saw(P[k],d)*(k===3?.6:1)}
+   const z=nz();J.run(z);S.run(z);const bell=(sn(p*12.6)*.5+sn(p*25.2*1.003)*.35+sn(p*41.4)*.2)*Math.exp(-q*14)*Math.min(1,q*800);
+   s=(M.run(s)*1.2+M2.run(s)*.35+C.run(ch*.5)*1.3)*(1-.5*ja)+J.bp*1.6*ja+S.bp*.5*ja+bell*.35;x[i]=tanh(s*(2+1.4*op+ja))*(.4+.6*Math.max(op,ja))}
+  return finish(x,{comp:1,drive:1.55,width:.55,sub:subLayer(n,f,.95)})},
  /* jingle: a growl with a bell inside it. The FM ratio is off the harmonic series, so it rings like metal, with a ting at the start of every wobble */
  jingle(f,dur,r){const n=dur*FS|0,x=new Float32Array(n),M=new Mouth(5),H=new SVF(2000,2);let p=0,m=0,u=0,I=0,a=0,fb=0,rg=0,lt=0;const dt=f/FS;
   for(let i=0;i<n;i++){if(i%CT===0){const l=(i/FS*r+P0)%1;a=.5-.5*Math.cos(TAU*Math.pow(l,.7));M.set(vowel(['o','a','i','a','o'],l),1.1);H.set(1600+4400*a,2.6);I=.3+2.3*a;rg=.25+.65*a;lt=l/r}
@@ -851,8 +858,9 @@ Object.assign(Seq.prototype,{
    The look is in xmas_look.js, the switch in ui.js. Every carol here is centuries old and free to use. */
 const XMAS_IDS=['sleigh','krampus','naughty','carol','coal','gift'];SEASONS.xmas={ids:XMAS_IDS};ALL_DROPS.push(...XMAS_IDS);
 const XM=()=>SEASON==='xmas'&&!DARK;
-Object.assign(SOUNDS,{krampus:['Krampus','ガルルァ'],jingle:['Jingle','リンリン']});
-const XSOUNDS=['krampus','jingle'];
+/* Joy is its own sound at Christmas (xjoy): a choir singing JOY over the growl, with a bell on the J. It keeps the name */
+Object.assign(SOUNDS,{krampus:['Krampus','ガルルァ'],jingle:['Jingle','リンリン'],xjoy:['Joy','ジョイ!']});
+const XSOUNDS=['krampus','jingle','xjoy'];CLEAN_SET.add('xjoy');
 /* the glockenspiel plays the carols, the church bell rings in breakdowns and drops. Both are rendered once and pitched to the key as they play */
 Object.assign(KB,{glock:[65,72,79,86],toll:[53,65],timp:[38,44],choir:[55,62,69]});Object.assign(TONE_G,{glock:.55,toll:.6,timp:.8,choir:.5});
 const XCORE=['jingle','shake','sleigh','ho','whip','hoof','tree'].map(fx).concat(['glock','toll','timp','choir'].flatMap(i=>KB[i].map(m=>toneJob(i,m))));
@@ -860,8 +868,8 @@ const XCORE=['jingle','shake','sleigh','ho','whip','hoof','tree'].map(fx).concat
 Object.assign(PRESETS,{
  sleigh:{name:'Sleighed',jp:'シャン',drums:'double',ev:[
   [0,1,'stab',15,1],[1,1,'stab',15,1],[2,2,'stab',15,1],[4,2,'jingle',0,2],[6,2,'growl',0,4],[8,1,'stab',15,1],[9,1,'stab',15,1],[10,2,'stab',15,1],[12,4,'jingle',0,1],
-  [16,1,'stab',15,1],[17,1,'stab',19,1],[18,2,'stab',12,1],[20,1,'stab',14,1],[21,3,'stab',15,1],[24,4,'yoi',0,2],[28,4,'jingle',-4,3],
-  [32,1,'stab',15,1],[33,1,'stab',15,1],[34,2,'stab',15,1],[36,2,'jingle',0,4],[38,2,'metal',0,2],[40,1,'stab',15,1],[41,1,'stab',15,1],[42,2,'stab',15,1],[44,4,'yoi',3,2],
+  [16,1,'stab',15,1],[17,1,'stab',19,1],[18,2,'stab',12,1],[20,1,'stab',14,1],[21,3,'stab',15,1],[24,4,'xjoy',0,2],[28,4,'jingle',-4,3],
+  [32,1,'stab',15,1],[33,1,'stab',15,1],[34,2,'stab',15,1],[36,2,'jingle',0,4],[38,2,'metal',0,2],[40,1,'stab',15,1],[41,1,'stab',15,1],[42,2,'stab',15,1],[44,4,'xjoy',3,2],
   [48,1,'stab',17,1],[49,1,'stab',17,1],[50,1,'stab',17,1],[51,1,'stab',17,1],[52,1,'stab',15,1],[53,1,'stab',15,1],[54,1,'stab',14,1],[55,1,'stab',19,1],[56,4,'jingle',0,3],[60,4,'dive',0,3]]},
  krampus:{name:'Krampus',jp:'悪魔',drums:'heavy',ev:[
   [0,8,'krampus',0,.5],[8,4,'tear',0,1],[12,4,'krampus',1,2],
@@ -889,12 +897,12 @@ Object.assign(PRESETS,{
 Object.assign(HOME_KIT,{sleigh:'snap',krampus:'tank',naughty:'snap',carol:'punch',coal:'tank',gift:'punch'});for(const id of XMAS_IDS)PRESETS[id].kit=HOME_KIT[id];
 /* the gift box: a dice drop with the season's monsters in it, and half the time a "jingle bells" on the hype lead to open */
 const CHOP=[[0,1,'stab',15,1],[1,1,'stab',15,1],[2,2,'stab',15,1]];
-function giftBox(){const d=gacha({main:['krampus','jingle','krampus','yoi','tear'],ans:['screech','gun','metal','vox','jingle','growl','chain']});if(chance(.65)){const m=d.ev.find(e=>e[0]>=8)||[0,4,'krampus',0,2],O=pick([CHOP,CHOP,WISH,JOY,JBELL]),z=O[O.length-1],at=z[0]+z[1];d.ev=[...O,...(at<8?[[at,8-at,m[2]==='stab'?'krampus':m[2],0,2]]:[]),...d.ev.filter(e=>e[0]>=8)]}d.kit=pick(['punch','tank','snap','factory']);return d}
+function giftBox(){const d=gacha({main:['krampus','jingle','krampus','xjoy','tear'],ans:['screech','gun','metal','vox','jingle','growl','chain']});if(chance(.65)){const m=d.ev.find(e=>e[0]>=8)||[0,4,'krampus',0,2],O=pick([CHOP,CHOP,WISH,JOY,JBELL]),z=O[O.length-1],at=z[0]+z[1];d.ev=[...O,...(at<8?[[at,8-at,m[2]==='stab'?'krampus':m[2],0,2]]:[]),...d.ev.filter(e=>e[0]>=8)]}d.kit=pick(['punch','tank','snap','factory']);return d}
 /* half-bar cells for new versions, as THEME in engine.js. Carol hooks stop short of the last note, and every answer starts on it */
 Object.assign(THEME,{
  sleigh:{kits:['snap','punch','punch','tank'],drums:['double','skippy','halftime','double'],
-  hook:[[[0,1,'stab',15,1],[1,1,'stab',15,1],[2,2,'stab',15,1],[4,2,'jingle',0,2],[6,2,'growl',0,4]],[[0,1,'stab',15,1],[1,1,'stab',19,1],[2,1,'stab',12,1],[3,1,'stab',14,1],[4,4,'jingle',0,1]],[[0,1,'stab',17,1],[1,1,'stab',17,1],[2,1,'stab',17,1],[3,1,'stab',15,1],[4,4,'yoi',0,2]],[[0,2,'stab',15,1],[2,2,'stab',15,1],[4,4,'jingle',0,2]],[[0,1,'stab',15,1],[1,1,'stab',15,1],[2,2,'stab',15,1],[4,1,'jingle',0,4],[5,1,'jingle',0,4],[6,2,'metal',0,2]]],
-  ans:[[[0,4,'jingle',0,1],[4,2,'growl',0,4],[6,2,'yoi',3,2]],[[0,4,'yoi',0,2],[4,4,'jingle',-4,3]],[[0,2,'jingle',0,2],[2,2,'jingle',0,4],[4,4,'growl',0,1]],[[0,3,'jingle',0,1.333],[3,1,'laser',0,4],[4,4,'yoi',-4,3]],[[0,4,'jingle',3,2],[4,2,'gun',0,6],[6,2,'jingle',1,2]]],
+  hook:[[[0,1,'stab',15,1],[1,1,'stab',15,1],[2,2,'stab',15,1],[4,2,'jingle',0,2],[6,2,'growl',0,4]],[[0,1,'stab',15,1],[1,1,'stab',19,1],[2,1,'stab',12,1],[3,1,'stab',14,1],[4,4,'jingle',0,1]],[[0,1,'stab',17,1],[1,1,'stab',17,1],[2,1,'stab',17,1],[3,1,'stab',15,1],[4,4,'xjoy',0,2]],[[0,2,'stab',15,1],[2,2,'stab',15,1],[4,4,'jingle',0,2]],[[0,1,'stab',15,1],[1,1,'stab',15,1],[2,2,'stab',15,1],[4,1,'jingle',0,4],[5,1,'jingle',0,4],[6,2,'metal',0,2]]],
+  ans:[[[0,4,'jingle',0,1],[4,2,'growl',0,4],[6,2,'xjoy',3,2]],[[0,4,'xjoy',0,2],[4,4,'jingle',-4,3]],[[0,2,'jingle',0,2],[2,2,'jingle',0,4],[4,4,'growl',0,1]],[[0,3,'jingle',0,1.333],[3,1,'laser',0,4],[4,4,'xjoy',-4,3]],[[0,4,'jingle',3,2],[4,2,'gun',0,6],[6,2,'jingle',1,2]]],
   end:[[[0,4,'jingle',-4,3],[4,4,'dive',0,3]],[[0,2,'jingle',0,4],[2,2,'jingle',3,4],[4,2,'jingle',5,6],[6,2,'stab',19,1]],[[0,4,'growl',0,4],[4,4,'vox',0,1]]]},
  krampus:{kits:['tank','tank','factory','punch'],drums:['heavy','heavy','halftime','grind'],
   hook:[[[0,8,'krampus',0,.5]],[[0,6,'krampus',0,1],[6,2,'metal',0,2]],[[0,4,'krampus',0,1],[4,4,'krampus',0,2]],[[0,3,'krampus',0,1.333],[3,5,'dive',0,2]],[...CHOP,[4,4,'krampus',0,1]]],
@@ -906,7 +914,7 @@ Object.assign(THEME,{
   end:[[[0,4,'screech',5,3],[4,4,'gun',7,6]],[[0,4,'gun',0,6],[4,4,'dive',0,4]],[[0,2,'chain',3,4],[2,2,'chain',2,4],[4,2,'chain',0,6],[6,2,'chain',-2,8]]]},
  carol:{kits:['punch','tank','snap','punch'],drums:['halftime','halftime','skippy','heavy'],
   hook:[[[0,4,'jingle',3,1],[4,2,'jingle',2,2],[6,2,'jingle',3,2]],[[0,4,'jingle',3,2],[4,2,'jingle',2,4],[6,2,'jingle',3,4]],[[0,4,'jingle',5,1],[4,2,'jingle',3,2],[6,2,'jingle',5,2]],[[0,4,'jingle',7,2],[4,2,'jingle',5,4],[6,2,'jingle',7,4]],[[0,2,'stab',15,1],[2,1,'stab',14,1],[3,1,'stab',15,1],[4,2,'stab',12,1],[6,2,'jingle',3,4]]],
-  ans:[[[0,4,'jingle',0,1],[4,2,'growl',0,4],[6,2,'jingle',0,4]],[[0,4,'jingle',0,1],[4,4,'krampus',0,2]],[[0,4,'jingle',0,1],[4,2,'gun',0,6],[6,2,'metal',0,2]],[[0,4,'jingle',0,2],[4,4,'yoi',-4,3]],[[0,2,'jingle',0,2],[2,2,'jingle',0,4],[4,4,'growl',-2,1]]],
+  ans:[[[0,4,'jingle',0,1],[4,2,'growl',0,4],[6,2,'jingle',0,4]],[[0,4,'jingle',0,1],[4,4,'krampus',0,2]],[[0,4,'jingle',0,1],[4,2,'gun',0,6],[6,2,'metal',0,2]],[[0,4,'jingle',0,2],[4,4,'xjoy',-4,3]],[[0,2,'jingle',0,2],[2,2,'jingle',0,4],[4,4,'growl',-2,1]]],
   end:[[[0,4,'jingle',3,3],[4,4,'dive',0,3]],[[0,2,'jingle',7,4],[2,2,'jingle',5,4],[4,2,'jingle',3,6],[6,2,'jingle',2,8]],[[0,4,'krampus',0,4],[4,4,'vox',0,1]]]},
  coal:{kits:['tank','factory','tank','dusty'],drums:['grind','heavy','grind','skippy'],
   hook:[[[0,6,'wob',0,.667],[6,2,'krampus',0,2]],[[0,4,'tear',0,3],[4,4,'krampus',0,3]],[[0,8,'krampus',-2,1.5]],[[0,3,'krampus',0,1.333],[3,3,'krampus',0,1.333],[6,2,'tear',0,2]],[[0,6,'krampus',0,.667],[6,2,'chain',0,4]]],
@@ -1259,13 +1267,15 @@ Object.assign(Stage,{
 /* ---------- THE BUTTONS ---------- */
 {
 const $=i=>document.getElementById(i),el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.textContent=h;return e},clone=x=>JSON.parse(JSON.stringify(x));
-const COL={yoi:'#ff3d8b',growl:'#ff2d46',chain:'#ff7a00',screech:'#12cbe8',wob:'#7338ff',tear:'#e3122f',gun:'#ffb300',metal:'#b9c3cc',laser:'#ffe100',vox:'#ff8fb3',dive:'#2f6bff',stab:'#c8ff00',sub:'#88888a',krampus:'#24d36b',jingle:'#ffd23f',deep:'#404042',slide:'#5c5c5e',lfo:'#a82c1a',reese:'#818183',hollow:'#a07c2c'};
+const COL={yoi:'#ff3d8b',growl:'#ff2d46',chain:'#ff7a00',screech:'#12cbe8',wob:'#7338ff',tear:'#e3122f',gun:'#ffb300',metal:'#b9c3cc',laser:'#ffe100',vox:'#ff8fb3',dive:'#2f6bff',stab:'#c8ff00',sub:'#88888a',krampus:'#24d36b',jingle:'#ffd23f',xjoy:'#ff4d7d',deep:'#404042',slide:'#5c5c5e',lfo:'#a82c1a',reese:'#818183',hollow:'#a07c2c'};
 const KEY='filth.v1';let save={};try{save=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
 CLEAN=save.clean!==false;
 const own=(id,d)=>d&&Array.isArray(d.ev)&&(d.lock||d.lock===undefined&&!isDice(id)&&!PRESETS[id].dark&&JSON.stringify([d.drums,d.ev,d.kit||PRESETS[id].kit])!==JSON.stringify([PRESETS[id].drums,PRESETS[id].ev,PRESETS[id].kit]));
 const kept={};for(const id of ALL_DROPS){const d=save.drops&&save.drops[id];if(own(id,d)||isDice(id)&&!PRESETS[id].dark&&d&&Array.isArray(d.ev)&&d.ev.length)kept[id]={...d,drums:DRUMS[d.drums]?d.drums:PRESETS[id].drums,kit:KITS[d.kit]?d.kit:PRESETS[id].kit,lock:!isDice(id)||!!d.lock}}
 /* Filthmas comes on by itself from December 1 to January 6, unless the player has switched it on or off themselves */
 const inSeason=(d=>d.getMonth()===11||d.getMonth()===0&&d.getDate()<=6)(new Date());let seasonPick=save.season==='xmas'||save.season==='off'?save.season:null;SEASON=(seasonPick?seasonPick==='xmas':inSeason)?'xmas':null;
+/* Christmas drops edited in the Lab before 1.17 used the usual Joy: they get the Christmas one */
+for(const id of XMAS_IDS)if(kept[id])kept[id].ev=kept[id].ev.map(e=>e[2]==='yoi'?[e[0],e[1],'xjoy',e[3],e[4]]:e);
 const song=new Song({armed:lightIds()[0],bpm:save.bpm>=110&&save.bpm<=175?save.bpm:140,drops:kept,fat:save.fat!==false,audio:['playback','balanced','interactive'].includes(save.audio)?save.audio:save.snappy?'interactive':'balanced'});
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify({bpm:song.bpm,drops:Object.fromEntries(ALL_DROPS.map(id=>[id,{...song.drops[id],lock:!!song.drops[id].lock}])),fat:song.fat,audio:song.audio,clean:CLEAN,season:seasonPick||undefined}))}catch(e){}};
 
@@ -1353,7 +1363,7 @@ onPress($('scenes'),'.pad',b=>{launch(b.dataset.id);b.classList.add('hit');setTi
 let HITS,LIGHT_HITS=[['yoi',4,0,2],['growl',4,0,1],['screech',4,0,1],['chain',4,0,3],['gun',4,0,4],['metal',4,0,2],['laser',4,0,2],['dive',4,0,2],['fx','horn','Air horn','プァーン'],['fx','scratch','Scratch','キュッ'],['fx','iyo','Iyooo','いよぉ'],['fx','impact','Boom','ドカン']];
 const DARK_HITS=[['lfo',4,0,2],['reese',4,0,1],['hollow',4,0,1],['slide',8,-2,1],['dub','siren',0,'Siren','ウゥゥ'],['dub','melo',67,'Melodica','ピィ'],['dub','skank','Fm','Skank','チャッ'],['dub','pluck',72,'Pluck','ポロン'],['dub','rimx',0,'Rimshot','カッ'],['dub','conga',1,'Conga','ポコ'],['dub','drip',0,'Drip','ポチャ'],['dub','spin',0,'Rewind','巻戻']];HITS=LIGHT_HITS;
 /* Filthmas hits: the two new monsters, sleigh bells, HO HO HO and a church bell in the key of the tune */
-const XMAS_HITS=[['krampus',4,0,2],['jingle',4,0,1],['yoi',4,0,2],['growl',4,0,1],['screech',4,0,1],['chain',4,0,3],['gun',4,0,4],['dive',4,0,2],['fx','sleigh','Sleigh','シャン'],['fx','ho','Ho ho ho','ホー'],['tone','toll',53,'Bell','ゴーン'],['fx','impact','Boom','ドカン']],lightHits=()=>XM()?XMAS_HITS:LIGHT_HITS;HITS=lightHits();
+const XMAS_HITS=[['krampus',4,0,2],['jingle',4,0,1],['xjoy',4,0,2],['growl',4,0,1],['screech',4,0,1],['chain',4,0,3],['gun',4,0,4],['dive',4,0,2],['fx','sleigh','Sleigh','シャン'],['fx','ho','Ho ho ho','ホー'],['tone','toll',53,'Bell','ゴーン'],['fx','impact','Boom','ドカン']],lightHits=()=>XM()?XMAS_HITS:LIGHT_HITS;HITS=lightHits();
 /* a pitched one-shot plays the rendered note nearest the key, sped up or slowed to fit */
 const nearest=(i,m)=>KB[i].reduce((k,x)=>Math.abs(x-m)<Math.abs(k-m)?x:k);
 const hitJob=(h,key=TONIC)=>{if(h[0]==='fx')return fx(h[1]);if(h[0]==='tone')return toneJob(h[1],nearest(h[1],h[2]+key));if(h[0]==='dub')return dj(h[1],h[2],['conga','spin'].includes(h[1])?0:song.bpm,key);if(DARK)return bassJob([0,h[1],h[0],h[2],h[3]],song.bpm,key);const j=bassJob([0,h[1],h[0],h[2],h[3]],song.bpm,key);return {...j,k:'pad'+j.k,pad:1}};
@@ -1385,8 +1395,26 @@ class Growler{constructor(r,v,up){this.r=r;this.v=v;this.up=up;this.k=Math.pow(2
   move(x,y){if(!this.on)return;const t=ctx.currentTime,z=Math.max(0,Math.min(5,x*6|0)),o=1-Math.max(0,Math.min(1,y));this.y=o;
     if(z!==this.zone){this.zone=z;const hz=RATES[z][0]*song.bpm/60,s=ctx.createBufferSource();if(!Growler.lfo){const n=2048,b=ctx.createBuffer(1,n,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=.5-.5*Math.cos(2*Math.PI*Math.pow(i/n,.8));Growler.lfo=b}
       s.buffer=Growler.lfo;s.loop=true;s.playbackRate.value=hz*2048/ctx.sampleRate;const beat=60/song.bpm,ph=on?(((t-(seq.t-seq.step*seq.s16))/beat*RATES[z][0])%1+1)%1:0;s.connect(this.wob);s.start(t,ph*2048/ctx.sampleRate);if(this.lfo)try{this.lfo.stop(t)}catch(e){}this.lfo=s}
-    this.lfoLp.gain.setTargetAtTime(1800+3600*o,t,.02);this.lp.frequency.setTargetAtTime(110+260*o,t,.02);this.idx.gain.setTargetAtTime(HZ*this.k*(2+16*o),t,.02);this.F.forEach((f,i)=>{f.b.frequency.setTargetAtTime(f.ff*(.75+.6*o),t,.02);f.m.gain.setTargetAtTime([900,1500,700][i]*(.4+o),t,.02)})}
+    this.lfoLp.gain.setTargetAtTime(1800+3600*o,t,.02);this.lp.frequency.setTargetAtTime((this.lpA||110)+(this.lpB||260)*o,t,.02);this.idx.gain.setTargetAtTime(HZ*this.k*(2+16*o)*(this.ix||1),t,.02);this.F.forEach((f,i)=>{f.b.frequency.setTargetAtTime(f.ff*(.75+.6*o),t,.02);f.m.gain.setTargetAtTime([900,1500,700][i]*(.4+o),t,.02)})}
   stop(){if(!this.on)return;this.on=false;const t=ctx.currentTime;this.env.gain.setTargetAtTime(0,t,.012);const N=[...this.N,this.lfo];this.lfo=null;const e=this.env;setTimeout(()=>{N.forEach(n=>{try{n.stop()}catch(e){}});e.disconnect()},140)}}
+/* Christmas voices for the live pad: Krampus (folded over and crushed), Jingle (a bell inside the growl, with bells and a sleigh rattle on every wobble) and Choir (voices going from "ooh" to "aah" as the mouth opens). move() is the Growler's */
+class XGrowler extends Growler{
+  start(x,y){const c=ctx,r=this.r,t=c.currentTime,V=this.v,N=this.N=[],g=(v=0)=>{const n=c.createGain();n.gain.value=v;return n},osc=(type,f,d=0)=>{const o=c.createOscillator();o.type=type;o.frequency.value=f;o.detune.value=d;o.start();N.push(o);return o},bq=(type,f,q)=>{const b=c.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;return b},ws=fn=>{const w=c.createWaveShaper();w.curve=curve(fn);return w};
+    const f=HZ*this.k,inp=g(V===2?.32:.55),wob=this.wob=bq('lowpass',75,.5),env=this.env=g(0);this.ix=[1.7,1.3,.2][V];if(V===2){this.lpA=420;this.lpB=1500}
+    if(V===2){const vib=osc('sine',5.3),vd=g(13);vib.connect(vd);for(const d of[-17,-6,5,16]){const o=osc('sawtooth',f*4,d);vd.connect(o.detune);o.connect(inp)}osc('sawtooth',f).connect(inp)}
+    else{osc('sawtooth',f).connect(inp);osc('sawtooth',f,V?9:13).connect(inp);osc('square',f*2,-7).connect(inp)}
+    const car=osc('sine',f*2),mod=osc('sine',f*[.5,3.5,1][V]),idx=g(f*5);this.idx=idx;mod.connect(idx);idx.connect(car.frequency);car.connect(inp);if(V===1){const m2=osc('sine',f*7.07),i2=g(f*3);m2.connect(i2);i2.connect(car.frequency)}
+    let d1=ws(x=>Math.tanh(x*[7,5,2][V]));inp.connect(d1);
+    if(V===0){const fold=ws(x=>Math.sin(Math.PI*1.7*x)),crush=ws(x=>Math.round(x*5)/5),mx=g(1),cg=g(.6);d1.connect(fold);fold.connect(mx);fold.connect(crush);crush.connect(cg);cg.connect(mx);d1=mx}
+    const lp=this.lp=bq('lowpass',300,V===2?3:9),lp2=bq('lowpass',600,2),sum=g(1);d1.connect(lp);lp.connect(lp2);lp2.connect(sum);this.lfoLp=g(0);this.lfoLp.connect(lp.detune);this.lfoLp.connect(lp2.detune);
+    this.F=(V===2?[[560,8,1.9],[850,9,1.5],[2000,10,.8]]:V===0?[[380,9,1.8],[820,10,2],[2100,10,1.4]]:[[420,7,1.6],[900,8,1.8],[2300,9,1.3]]).map(([ff,q,a0])=>{const b=bq('bandpass',ff,q),a=g(a0);d1.connect(b);b.connect(a);a.connect(sum);const m=g(0);m.connect(b.detune);return {b,m,ff}});
+    const vca=g(.35);this.vca=vca;this.lfoA=g(V===2?.4:.65);this.lfoA.connect(vca.gain);this.lfoD=null;for(const n of[this.lfoLp,this.lfoA,...this.F.map(f=>f.m)])wob.connect(n);sum.connect(vca);
+    const d2=ws(V===2?x=>Math.tanh(x*1.6):x=>Math.sin(1.5*Math.tanh(x*4)));d2.oversample=this.up?'none':'2x';vca.connect(d2);const hp=bq('highpass',100,.7);d2.connect(hp);hp.connect(env);
+    /* Jingle: bells and the rattle of a sleigh strap, opening on the peak of every wobble */
+    if(V===1){const pk=ws(x=>Math.pow(Math.max(0,x),4)),bg=g(0),bell=g(.3);wob.connect(pk);pk.connect(bg.gain);for(const[m,a]of[[12.6,.4],[25.2,.5],[41.4,.3],[69.6,.18]]){const o=osc('sine',f*m),og=g(a);o.connect(og);og.connect(bell)}bell.connect(bg);
+      if(!Growler.nb){const n=c.sampleRate,b=c.createBuffer(1,n,n),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;Growler.nb=b}const ns=c.createBufferSource();ns.buffer=Growler.nb;ns.loop=true;ns.start();N.push(ns);const nh=bq('bandpass',7500,1.5),ng=g(.22);ns.connect(nh);nh.connect(ng);ng.connect(bg);const bh=bq('highpass',400,.7);bg.connect(bh);bh.connect(env)}
+    if(!this.up){const sb=osc('sine',f),sg=g(.5);sb.connect(sg);sg.connect(env)}env.connect(r.live);env.gain.setTargetAtTime(this.full,t,.002);vca.gain.setValueAtTime(.95,t);vca.gain.setTargetAtTime(.35,t+.05,.05);const bite=c.createConstantSource(),ba=g(0);bite.connect(ba);ba.connect(lp.detune);ba.connect(lp2.detune);ba.gain.setValueAtTime(3200,t);ba.gain.setTargetAtTime(0,t+.04,.06);bite.start(t);N.push(bite);
+    this.on=true;this.zone=-1;this.move(x,y)}}
 /* dark pad: a soft wobble, a reese, or a dub siren on the tape echo */
 class DubPad{constructor(r,v,up){this.r=r;this.v=v;this.up=up;this.k=Math.pow(2,(up+TONIC)/12);this.full=v===2?.3:.85}
   start(x,y){const c=ctx,r=this.r,t=c.currentTime,V=this.v,N=this.N=[],g=(v=0)=>{const n=c.createGain();n.gain.value=v;return n},osc=(ty,f,d=0)=>{const o=c.createOscillator();o.type=ty;o.frequency.value=f;o.detune.value=d;o.start();N.push(o);return o},lp=this.lp=c.createBiquadFilter();lp.type='lowpass';lp.Q.value=V===2?1:2.2;lp.frequency.value=V===2?2300:110;
@@ -1399,7 +1427,7 @@ class DubPad{constructor(r,v,up){this.r=r;this.v=v;this.up=up;this.k=Math.pow(2,
   stop(){if(!this.on)return;this.on=false;const t=ctx.currentTime;this.env.gain.setTargetAtTime(0,t,.02);const en=this.env,N=[...this.N,this.lfo],s=this.snd;this.lfo=this.snd=null;setTimeout(()=>{N.forEach(n=>{try{n.stop()}catch(e){}});if(s)s.disconnect();en.disconnect()},200)}}
 /* up to three fingers: the first is the bass, the second a fifth above, the third an octave. Each keeps its own wobble speed */
 class Hand{constructor(r){this.r=r;this.voices=new Map}
-  start(id,x,y){const used=[...this.voices.values()].map(v=>v.slot),slot=[0,1,2].find(s=>!used.includes(s));if(slot===undefined)return false;const v=new(DARK?DubPad:Growler)(this.r,voice,[0,7,12][slot]);v.slot=slot;this.voices.set(id,v);v.start(x,y);this.level();if(!(DARK&&voice===2)){this.gated=true;const p=this.r.pat.gain,t=ctx.currentTime;p.cancelScheduledValues(t);p.setTargetAtTime(0,t,.004)}return slot}
+  start(id,x,y){const used=[...this.voices.values()].map(v=>v.slot),slot=[0,1,2].find(s=>!used.includes(s));if(slot===undefined)return false;const v=new(DARK?DubPad:XM()?XGrowler:Growler)(this.r,voice,[0,7,12][slot]);v.slot=slot;this.voices.set(id,v);v.start(x,y);this.level();if(!(DARK&&voice===2)){this.gated=true;const p=this.r.pat.gain,t=ctx.currentTime;p.cancelScheduledValues(t);p.setTargetAtTime(0,t,.004)}return slot}
   level(){const g=[1,1,.74,.62][this.voices.size]||1,t=ctx.currentTime+.012;for(const v of this.voices.values())v.env.gain.setTargetAtTime(v.full*g,t,.015)}
   move(id,x,y){const v=this.voices.get(id);if(v)v.move(x,y)}
   stop(id){const v=this.voices.get(id);if(!v)return;this.voices.delete(id);v.env.gain.cancelScheduledValues(ctx.currentTime);v.stop();this.level();if(!this.voices.size&&this.gated){this.gated=false;const p=this.r.pat.gain,t=ctx.currentTime;p.cancelScheduledValues(t);p.setTargetAtTime(1,t,.01)}}
@@ -1411,7 +1439,7 @@ RATES.forEach(r=>$('xy').append(el('i','',r[1])));
  const show=(id,x,y)=>{const d=dots.get(id);d.x=x;d.style.left=x*100+'%';d.style.top=y*100+'%';lit()},lit=()=>{const z=new Set([...dots.values()].map(d=>d.x*6|0));cells.forEach((c,i)=>c.classList.toggle('on',z.has(i)))};
  xy.addEventListener('pointerdown',e=>{if(dots.size>2||dots.has(e.pointerId))return;try{xy.setPointerCapture(e.pointerId)}catch(_){}const[x,y]=pos(e);if(!ctx||ctx.state!=='running'){wake();shout('Again! Now I’m awake.');return}
    const slot=growler.start(e.pointerId,x,y);if(slot===false)return;const d=el('div','dot s'+slot);xy.append(d);dots.set(e.pointerId,d);show(e.pointerId,x,y);
-   if(!tick)tick=setInterval(()=>{Stage.word((DARK?['ブゥゥン','ゴォォ','ウゥゥ']:['グルル','キィィ','ギュイン'])[voice]+(!DARK&&Math.random()<.5?'!':''),.85+.2*dots.size,null,.34,'live');Stage.flare=1},300)});
+   if(!tick)tick=setInterval(()=>{Stage.word((DARK?['ブゥゥン','ゴォォ','ウゥゥ']:XM()?['ガルルァ','リンリン','アァァ']:['グルル','キィィ','ギュイン'])[voice]+(!DARK&&Math.random()<.5?'!':''),.85+.2*dots.size,null,.34,'live');Stage.flare=1},300)});
  xy.addEventListener('pointermove',e=>{if(!dots.has(e.pointerId))return;const[x,y]=pos(e);show(e.pointerId,x,y);growler&&growler.move(e.pointerId,x,y)});
  const end=e=>{const d=dots.get(e.pointerId);if(!d)return;d.remove();dots.delete(e.pointerId);lit();growler&&growler.stop(e.pointerId);if(!dots.size){clearInterval(tick);tick=0}};for(const ev of['pointerup','pointercancel','lostpointercapture'])xy.addEventListener(ev,end)}
 
@@ -1447,7 +1475,7 @@ const tabs=[...document.querySelectorAll('nav button')];function tab(n){tabs.for
 
 /* ---- drop lab ---- */
 let labBar=0,brush={s:'growl',r:2,n:0},hist=[];const NOTE=['F','F♯','G','A♭','A','B♭','B','C','D♭','D','E♭','E'];
-function labMode(){$('labDrop').textContent=$('drums').textContent=$('kit').textContent='';for(const k in KITS)$('kit').append(new Option(KITS[k]+' kit',k));$('kit').hidden=DARK;$('cleanRow').hidden=DARK;for(const id of ids())$('labDrop').append(new Option(PRESETS[id].name,id));for(const d in DRUMS)if(!!DRUMS[d][5]===DARK)$('drums').append(new Option(DRUMS[d][0],d));[...$('pal').children].forEach(b=>b.hidden=DEEP.includes(b.dataset.s)!==DARK||XSOUNDS.includes(b.dataset.s)&&!XM());brush.s=DARK?'deep':XM()?'krampus':'growl'}
+function labMode(){$('labDrop').textContent=$('drums').textContent=$('kit').textContent='';for(const k in KITS)$('kit').append(new Option(KITS[k]+' kit',k));$('kit').hidden=DARK;$('cleanRow').hidden=DARK;for(const id of ids())$('labDrop').append(new Option(PRESETS[id].name,id));for(const d in DRUMS)if(!!DRUMS[d][5]===DARK)$('drums').append(new Option(DRUMS[d][0],d));[...$('pal').children].forEach(b=>b.hidden=DEEP.includes(b.dataset.s)!==DARK||XSOUNDS.includes(b.dataset.s)&&!XM()||b.dataset.s==='yoi'&&XM());brush.s=DARK?'deep':XM()?'krampus':'growl'}
 for(let i=0;i<4;i++){const b=el('button','chip','Bar '+(i+1));b.onclick=()=>{labBar=i;sel=null;drawLab()};$('bars').append(b)}
 for(const s in SOUNDS){const b=el('button','chip',SOUNDS[s][0]);b.dataset.s=s;b.style.setProperty('--c',COL[s]);b.onclick=()=>{brush.s=s;if(sel)edit(()=>{sel[2]=s});else audition([0,4,s,brush.n,brush.r]);drawLab()};$('pal').append(b)}
 for(const[r,n]of RATES){const b=el('button','chip',n);b.dataset.r=r;b.onclick=()=>{brush.r=r;if(sel)edit(()=>{sel[4]=r});drawLab()};$('rates').append(b)}
@@ -1540,11 +1568,13 @@ function windDown(){const r=rig,q=seq,c=ctx,t=c.currentTime+.03,T=Math.min(1.3,M
   seq=null;Q=[];shown='idle';count(0);document.querySelectorAll('#clock i.on').forEach(i=>i.classList.remove('on'));playIcon();return t+T}
 function setDark(v){if(v===DARK)return;const was=on,keep=auto,clang=Bank.get('pad'+bassJob([0,4,'metal',0,2],song.bpm).k);const at=on?windDown():0;DARK=v;document.documentElement.classList.toggle('dark',v);dress();
   for(const n of['intro','break','build']){song.sc[n]=n==='intro'&&spare&&!!spare.dark===v?spare:freshAny(n);song.nxt[n]=null;song.used[n]=0}spare=null;song.armed=labId=ids()[0];sel=null;hist=[];for(const id of ALL())if(!song.get(id).lock&&!song.nxt[id])song.nxt[id]=freshAny(id);
-  [...$('voices').children].forEach((b,i)=>b.textContent=(v?['Wobble','Reese','Siren']:['Growl','Screech','Robot'])[i]);$('f-crush').firstChild.textContent=v?'Dub echo':'Crush';$('xy').querySelector('p').textContent=v?'Drag to play the sub. Up opens it. Add fingers for chords.':'Drag to growl. Up opens the mouth. Add fingers for chords.';Stage.night=v;Stage.words.length=0;Stage.size();Stage.flick=1;labMode();drawPads();loadAll();mount();const ring=()=>{if(clang&&ctx.state==='running')rig.play(clang,ctx.currentTime+.02,rig.hit,.7)};tint('idle');if(cur==='Lab')drawLab();paint();
+  voiceNames();$('f-crush').firstChild.textContent=v?'Dub echo':'Crush';$('xy').querySelector('p').textContent=v?'Drag to play the sub. Up opens it. Add fingers for chords.':'Drag to growl. Up opens the mouth. Add fingers for chords.';Stage.night=v;Stage.words.length=0;Stage.size();Stage.flick=1;labMode();drawPads();loadAll();mount();const ring=()=>{if(clang&&ctx.state==='running')rig.play(clang,ctx.currentTime+.02,rig.hit,.7)};tint('idle');if(cur==='Lab')drawLab();paint();
   if(was){const go=()=>{if(DARK!==v||on)return;if(!loader.ready('intro')){setTimeout(go,120);return}start('intro');ring();if(at>ctx.currentTime+.08)seq.t=at};go()}else{ring();idle();if(keep)setAuto(false,true)}}
 {const st=$('stage');let h=0,x0=0,y0=0;const off=()=>{clearInterval(h);h=0;Stage.hold=0};st.addEventListener('pointerdown',e=>{if(e.target.closest('#take,#auto,#xmas,#mc button')||fingers.size>1)return;x0=e.clientX;y0=e.clientY;const t=performance.now();clearInterval(h);h=setInterval(()=>{if(fingers.size>1){off();return}const p=(performance.now()-t)/1300;Stage.hold=Math.min(1,p);if(p>=1){off();try{navigator.vibrate&&navigator.vibrate(70)}catch(_){}setDark(!DARK)}},40)});for(const ev of['pointerup','pointercancel','pointerleave'])st.addEventListener(ev,off);st.addEventListener('pointermove',e=>{if(h&&Math.hypot(e.clientX-x0,e.clientY-y0)>28)off()})}
 /* names, labels and hits for whichever mode and season is on */
-function dress(){const xm=XM();document.documentElement.classList.toggle('xmas',xm);$('xmas').setAttribute('aria-pressed',SEASON==='xmas');document.querySelector('h1').textContent=DARK?'Bass knight':xm?'Filthmas':'Filth Factory';
+/* the Growl pad's three voices: their own in the second mode and at Christmas */
+function voiceNames(){[...$('voices').children].forEach((b,i)=>b.textContent=(DARK?['Wobble','Reese','Siren']:XM()?['Krampus','Jingle','Choir']:['Growl','Screech','Robot'])[i])}
+function dress(){const xm=XM();voiceNames();document.documentElement.classList.toggle('xmas',xm);$('xmas').setAttribute('aria-pressed',SEASON==='xmas');document.querySelector('h1').textContent=DARK?'Bass knight':xm?'Filthmas':'Filth Factory';
   $('cv').setAttribute('aria-label',DARK?'The oni DJ in a samurai helm, his mask opening with the bass':xm?'The oni DJ in a Santa hat with his horns through it, his mouth opening with the bass':'A masked oni DJ whose mouth opens with the bass');HITS=DARK?DARK_HITS:lightHits();Stage.season=SEASON}
 /* the season switch. Like the secret one, it stops the music, swaps the drops, hits, setup sections and look, and starts again from an intro if it was playing */
 function setSeason(v){v=v||null;if(v===SEASON)return;seasonPick=v||'off';const was=on&&!DARK,keep=auto;if(was)stop(true);SEASON=v;dress();store();if(DARK)return;
