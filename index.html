@@ -121,7 +121,7 @@ button:disabled{opacity:.4}.lbl{font-size:15px;min-width:48px}
     <div class="row" id="cleanRow"><span class="lbl">Bass</span><button class="chip" id="clean" aria-pressed="true">Clean</button><button class="chip" id="gritty" aria-pressed="false">Original</button></div>
     <div class="row"><span class="lbl">Hush</span><button class="chip" id="hushN" aria-pressed="true">Normal</button><button class="chip" id="hushD" aria-pressed="false">Deep</button></div>
     <div class="row" id="snarlRow"><span class="lbl">Snarl</span><button class="chip" id="snarlOff" aria-pressed="true">Off</button><button class="chip" id="snarlOn" aria-pressed="false">On</button></div>
-    <span>Version 1.26</span>
+    <span>Version 1.27</span>
   </div>
 </div>
 <div id="fx" aria-label="Hold effects"></div>
@@ -611,7 +611,7 @@ const curve=(f,n=2049)=>{const c=new Float32Array(n);for(let i=0;i<n;i++)c[i]=f(
 const CRUSH=[[7400,22],[4000,12],[2500,7]],BITS=lv=>curve(x=>Math.round(Math.tanh(x*1.8)/Math.tanh(1.8)*lv)/lv,8193);
 const CLIP=curve(x=>{const a=Math.abs(x*2);return Math.sign(x)*(a<.7?a:.7+.28*Math.tanh((a-.7)/.28))});
 /* the clipper's oversampling filter rings past its own ceiling, up to 1 dB over full scale on bright drops, and the phone clips that hard. This catches those peaks softly and changes nothing below 0.9 */
-const SNARL_G=.7;
+const SNARL_G=.7,SEMI_HZ=130,SEMI_LV=.72;
 const SAFE=curve(x=>{const a=Math.abs(x);return Math.sign(x)*(a<.9?a:.9+.08*Math.tanh((a-.9)/.08))});
 class Rig{
   constructor(ctx,dark){this.ctx=ctx;this.dark=dark;const G=(v=1)=>{const g=ctx.createGain();g.gain.value=v;return g},B=(t,f,q=.7,g=0)=>{const b=ctx.createBiquadFilter();b.type=t;b.frequency.value=f;b.Q.value=q;b.gain.value=g;return b};
@@ -639,8 +639,8 @@ class Rig{
     this.pre=G(dark?.54:.6);this.clip=ctx.createWaveShaper();this.clip.curve=CLIP;this.clip.oversample='2x';this.safe=ctx.createWaveShaper();this.safe.curve=SAFE;this.vol=G(.95);
     this.out.connect(c).connect(this.pre).connect(this.clip).connect(this.safe).connect(this.vol).connect(ctx.destination)}
   snarl(on,t){if(this.snOut)this.snOut.gain.setTargetAtTime(on?SNARL_G:0,t,.05)}
-  /* Hush > Deep lifts the low cut and lowers the level over the held breath; this opens both again just before the next bar */
-  open(t){this.cutUp=0;const a=Math.max(this.ctx.currentTime,t-.012);for(const[p,v]of[[this.hpass.frequency,10],[this.hgain.gain,1]]){p.cancelScheduledValues(a);p.setTargetAtTime(v,a,.003)}}
+  /* Hush > Deep lifts the low cut and lowers the level over the held breath, and a psych-out lifts the cut until the real drop; this opens both again just before the next bar (or sets the cut to hz) */
+  open(t,hz=10){this.cutUp=hz>10;const a=Math.max(this.ctx.currentTime,t-.012);for(const[p,v]of[[this.hpass.frequency,hz],[this.hgain.gain,1]]){p.cancelScheduledValues(a);p.setTargetAtTime(v,a,.003)}}
   play(b,t,bus,g=1,rate=1,dur,off=0){if(!b)return null;const s=this.ctx.createBufferSource(),v=this.ctx.createGain();s.buffer=b;s.playbackRate.value=rate;v.gain.value=g;if(off>0){v.gain.setValueAtTime(0,t);v.gain.setTargetAtTime(g,t,.004)}s.connect(v);v.connect(bus);s.start(t,Math.min(off,b.duration-.01));if(dur){v.gain.setValueAtTime(g,t+dur-.02);v.gain.linearRampToValueAtTime(0,t+dur);s.stop(t+dur+.01)}s.v=v;return s}
   /* wind that rises for as long as it is given */
   swell(t,dur,g){const c=this.ctx,n=c.sampleRate*2|0;if(!this.air){this.air=c.createBuffer(2,n,c.sampleRate);for(let k=0;k<2;k++){const d=this.air.getChannelData(k);for(let i=0;i<n;i++)d[i]=Math.random()*2-1}}
@@ -708,16 +708,16 @@ class Seq{
   quiet(t,f=.03){for(const k of['rz','sw'])if(this[k]){this.r.cut(this[k],t,f);this[k]=null}}
   /* build-up timing. Early: drop on the next 4-bar line instead (takes hold at the next bar), or call off a psych-out that is still to come */
   early(){if(this.scene!=='build')return false;if(this.psy!=null&&this.bar<this.psy){this.len=this.psy;this.psy=null;return true}const now=this.off+this.bar,end=this.off+(this.newLen||this.len),at=Math.ceil((now+2)/4)*4;if(at>=end)return false;this.newLen=at-this.off;return true}
-  /* Extend, the psych-out: this climb plays out to the line where the drop was due, fakes the drop there for one beat (fake()), then climbs again for 8 more bars, so the real drop lands on the next 8-bar line. Tapping again adds 8 more */
+  /* Extend, the psych-out: this climb plays out to the line where the drop was due, fakes the drop there (fake(): the drop without its sub, rolling into a short climb), for 8 more bars, so the real drop lands on the next 8-bar line. Tapping again adds 8 more */
   extend(){if(this.scene!=='build'||this.bar>=this.end())return false;this.newLen=0;if(this.psy==null)this.psy=this.len;this.len+=8;return true}
   /* where the current climb ends (the fake drop, or the real one), and how far up it is: 0 on its first bar, 1 on its held breath */
   end(){return this.psy!=null?this.psy:this.len}
   first(){return this.bar===(this.b0?this.b0+1:0)}
   climb(s){const a=this.b0?this.b0+1:0;return Math.max(0,(this.bar-a+s/16)/Math.max(1,this.end()-a-1))}
-  /* the drop that wasn't: on the line where it was due, the full landing and one beat of the drop, then nothing but a breath in before the climb starts again */
-  fake(s,t){if(s===12)DARK?this.d('rimx',0,t,.4):this.fx('suck',t,.35,.85/(this.s16*4));if(s)return;this.quiet(t);if(DARK)this.land(t);else{this.fx('impact',t,.85);this.fx('crash',t,.8);this.kick(t)}
-    const D=this.song.get(this.song.armed);if(D&&D.ev)for(const e of D.ev)if(e[0]<4){const g=(DARK?.48:1)*(e[2]==='stab'?.7:e[2]==='sub'?.8:1);this.r.play(Bank.get(bassJob(e,this.bpm).k),t+e[0]*this.s16,this.r.pat,g,1,Math.min(e[1],4-e[0])*this.s16);if(!e[0])this.vis(t,'bass',e[2],Math.min(e[1],4)*this.s16)}
-    this.vis(t,'psych')}
+  /* the drop that wasn't: on the line where it was due, the landing, then the drop itself but without its sub (semi()), which the climb rolls over into the real drop 8 bars later */
+  fake(s,t){if(s===0){this.quiet(t);if(DARK)this.land(t);else{this.fx('impact',t,.7);this.fx('crash',t,.8)}this.r.open(t,SEMI_HZ);this.vis(t,'psych')}this.lv=SEMI_LV;this.semi(s,t);this.lv=1}
+  /* after a psych-out the drop that was due plays on under the climb, with its sub held back by the low cut fake() set (tick() opens it at the real drop), so the energy keeps rising and the real drop brings the weight */
+  semi(s,t){const sc=this.scene,b=this.bar;this.scene=this.song.armed;this.bar=b-this.b0;try{this.drop(s,t)}finally{this.scene=sc;this.bar=b}}
   tick(){ /* schedule one 16th at this.t */
     const s=this.step,t=this.t,r=this.r;
     if(s===0){
@@ -726,7 +726,7 @@ class Seq{
       if(this.next&&this.due()&&(this.ready(this.next)||!this.scene)){const n=this.next;this.next=null;this.go(n)}
       else if(this.scene==='build'&&this.bar>=this.len){const d=this.song.armed;if(this.ready(d))this.go(d);else this.len=this.bar+4}
       else if(this.bar&&this.bar%8===0&&!isDice(this.scene)&&this.song.get(this.scene)&&this.scene!=='build'){this.swap(this.scene);this.kit=this.kitOf(this.scene)}
-      if(r.cutUp&&!(this.scene==='build'&&this.end()-this.bar<=1))r.open(t);
+      if(r.cutUp&&!(this.scene==='build'&&(this.b0||this.end()-this.bar<=1)))r.open(t);
       this.vis(t,'bar',this.scene==='build'?Math.min(3,3*this.climb(0)|0):this.bar)}
     if(DEEP_HUSH&&this.scene==='build'&&this.end()-this.bar<=1)this.deep(s,t);
     this.vis(t,'step',s);if(this.scene==='build')this.vis(t,'lift',this.climb(s));
@@ -770,12 +770,12 @@ class Seq{
     const P=F?this.song.sc[F.id]:C,c=P.prog[((F?F.bar:this.off)+this.bar)%4];
     if(s===0){if(!this.sw)this.sw=this.r.swell(t,this.s16*16*(left-1),.3);
       if(left<=4&&!this.rz){this.rz=this.r.play(Bank.get(riserJob(this.bpm,TONIC,C.rise).k),t,this.r.music,C.rise==='siren'?.6:.95,1,0,this.s16*16*b);this.sweep(t,left-1,420)}}
-    /* 1: what was already playing, stepping back only once the roll takes over, and gliding there across the bar instead of stepping. After a psych-out it comes back within half a bar, a little lower */
-    const L=l=>l>4?(1-.12*u)*(re?.75:1):[0,0,.26,.5,.8][l],was=f1?re?.35*L(left):1:L(left+1),x=re&&f1?Math.min(1,s/8):s/16;this.lv=was+(L(left)-was)*x;this.under(s,t,C);this.lv=1;
+    /* 1: what was already playing, stepping back only once the roll takes over, and gliding there across the bar instead of stepping. After a psych-out the drop that was due plays there instead, without its sub (semi()) */
+    const L=l=>l>4?re?SEMI_LV:1-.12*u:[0,0,.26,.5,.8][l],was=f1&&!re?1:L(left+1);this.lv=was+(L(left)-was)*s/16;if(re)this.semi(s,t);else this.under(s,t,C);this.lv=1;
     /* every new layer fades in over its first bar: the climb's first bar, and the bar the roll takes over */
     const e=f1||left===4?.4+.6*Math.min(1,s/12):1;
     /* 2: a slow lift while there is time for one */
-    if(left>4){if(s%2===0)this.fx('hat',t,(.05+.2*u)*e);const sn=!f1||s>=8;if(left<7&&s%8===4&&sn)this.snare(t,(.12+.14*u)*e,1);if(left===5&&!f1&&s>7&&s%2===0)this.snare(t,(.1+.012*s)*e,1);if(left<7&&s%4===0)this.fx('taiko',t,(.08+.16*u)*e);return}
+    if(left>4){if(re)return;if(s%2===0)this.fx('hat',t,(.05+.2*u)*e);const sn=!f1||s>=8;if(left<7&&s%8===4&&sn)this.snare(t,(.12+.14*u)*e,1);if(left===5&&!f1&&s>7&&s%2===0)this.snare(t,(.1+.012*s)*e,1);if(left<7&&s%4===0)this.fx('taiko',t,(.08+.16*u)*e);return}
     /* 3: the last three bars: roll, arpeggio, pulsing chords, all on the same harmony */
     const hi=b===2&&s>7,beat=s%4===0;if(b&&s%(b===1?4:2)===0)this.chord(c,t,(b===1?.3:.36)+.008*s,this.s16*(b===1?3:1.7));
     const n=CH[c][0],i=s+b*16,m=n[[(i*2)%5,i%5,4-i%5,(i*3)%5][C.up]]+(b?12:0)+(hi?12:0);if(b>0||s%2===0)this.tone(C.arp,m,t,[.17,.27,.36][b]*e);
@@ -861,10 +861,10 @@ Object.assign(Seq.prototype,{
   dBreak(C,s,t){const pos=this.bar%4*16+s;if(this.bar>1)this.beat(C,s,t,0,.55);this.over(C,s,t);for(const e of C.ev||[])if(e[0]===pos)this.bassEv(e,t,null,this.bar>3?.27:.21);if(s===8&&this.bar%2)this.d('dsnare',0,t,.4),this.vis(t,'koto')},
   dBuild(C,s,t){const F=this.from,left=this.end()-this.bar,b=Math.max(0,4-left),u=this.climb(s),f1=this.first(),re=this.b0>0;if(left<=1)return this.dHush(s,t);
     if(s===0){if(!this.sw)this.sw=this.r.swell(t,this.s16*16*(left-1),.1);if(left<=4&&!this.tl){this.tl=1;this.sweep(t,left-1,260)}}
-    /* after a psych-out, what was playing comes back within half a bar, a little lower */
-    this.lv=left>4?re?.75*(f1?Math.min(1,.35+.65*s/8):1):1:[0,0,.62,.84,.96][left];if(re&&f1&&s===0&&C.pad)this.d('pad',C.pad,t,.45,this.r.music);
-    if(F){const k=this.bar;this.bar=F.bar+k;this[F.id](s,t);this.bar=k}else{this.beat(C,s,t,0,.6);if(s===0){if(this.bar%2===0)this.d('pad',C.pad,t,.6,this.r.music);this.d('vinyl',0,t,.22,this.r.music)}}
-    this.lv=1;if(left>4){if(s%4===2)this.d('shk',0,t,.1+.25*u);if(left<7&&s===12)this.d('rimx',0,t,.2+.2*u);return}
+    /* after a psych-out, the drop that was due plays on without its sub (semi()) */
+    this.lv=left>4?re?SEMI_LV:1:[0,0,.62,.84,.96][left];
+    if(re)this.semi(s,t);else if(F){const k=this.bar;this.bar=F.bar+k;this[F.id](s,t);this.bar=k}else{this.beat(C,s,t,0,.6);if(s===0){if(this.bar%2===0)this.d('pad',C.pad,t,.6,this.r.music);this.d('vinyl',0,t,.22,this.r.music)}}
+    this.lv=1;if(left>4){if(re)return;if(s%4===2)this.d('shk',0,t,.1+.25*u);if(left<7&&s===12)this.d('rimx',0,t,.2+.2*u);return}
     if(s%(b===2?1:2)===0)this.d('shk',0,t,.22+.12*b+.012*s);if(s%[8,4,2][b]===0)this.d('rim',0,t,.2+.11*b);if(s%4===0&&b)this.d('dkick',0,t,.26+.14*b),this.vis(t,'kick');
     if(s===8&&b&&C.lead==='siren')this.d('siren',0,t,.36+.1*b,this.r.music);if(C.lead==='arp'&&b&&s%2===0)this.d('pluck',DNOTE[(s/2+b*3)%8],t,.24+.08*b,this.r.music);if(b===2&&s>11)this.d('conga',s&1,t,.5+.05*s)},
   /* a bar of almost nothing: crackle, one bowl, then the weight */
@@ -1011,10 +1011,10 @@ const KRAMPUS_END=[[0,6,'krampus',-5,.667],[6,4,'krampus',0,1],[10,2,'krampus',3
   const Pr=F?this.song.sc[F.id]:C,c=Pr.prog[((F?F.bar:this.off)+this.bar)%4];
   if(s===0){if(!this.sw)this.sw=this.r.swell(t,q*16*(left-1),.22);
    if(left<=4&&!this.rz){this.rz=this.r.play(Bank.get(riserJob(this.bpm,TONIC,C.rise).k),t,this.r.music,.9,1,0,q*16*b);this.sweep(t,left-1,420)}}
-  /* what was already playing glides back, and every new layer fades in over its first bar, as in the usual build */
-  const L=l=>l>4?(1-.12*u)*(re?.75:1):[0,0,.26,.5,.8][l],was=f1?re?.35*L(left):1:L(left+1);this.lv=was+(L(left)-was)*(re&&f1?Math.min(1,s/8):s/16);this.under(s,t,C);this.lv=1;const e=f1||left===4?.4+.6*Math.min(1,s/12):1;
+  /* what was already playing glides back (after a psych-out, the drop without its sub), and every new layer fades in over its first bar, as in the usual build */
+  const L=l=>l>4?re?SEMI_LV:1-.12*u:[0,0,.26,.5,.8][l],was=f1&&!re?1:L(left+1);this.lv=was+(L(left)-was)*s/16;if(re)this.semi(s,t);else this.under(s,t,C);this.lv=1;const e=f1||left===4?.4+.6*Math.min(1,s/12):1;
   /* far off: hooves on the snow and a sleigh coming over the hill */
-  if(left>4){if(s%2===0)this.fx('jingle',t,(.05+.2*u)*e);if(left<7&&s%4===0)this.fx('hoof',t,(.12+.3*u)*e);if(left<7&&s===0&&!f1)this.tone('timp',41,t,.25+.2*u);if(left===5&&!f1&&s>7&&s%2===0)this.fx('shake',t,(.12+.015*s)*e);return}
+  if(left>4){if(re)return;if(s%2===0)this.fx('jingle',t,(.05+.2*u)*e);if(left<7&&s%4===0)this.fx('hoof',t,(.12+.3*u)*e);if(left<7&&s===0&&!f1)this.tone('timp',41,t,.25+.2*u);if(left===5&&!f1&&s>7&&s%2===0)this.fx('shake',t,(.12+.015*s)*e);return}
   /* the last three bars */
   const beat=s%4===0,hi=b===2&&s>7,g=(.2+.14*b+.009*s)*e,n=CH[c][0],R=C.roll,T=C.top||'arp',B=f1&&b>0&&s<8?b-1:b;
   if(beat){this.tone('timp',41,t,[.35,.45,.55][b]*e);this.fx('kick',t,[.3,.4,.5][b]*e);this.vis(t,'kick')}
@@ -1059,7 +1059,8 @@ class Foreman{
     const fit=(len,lead)=>{while(len-lead<from)len+=8;return len};
     let T=this.T;if(id==='lead')return;
     if(id==='build'||soft(id))this.block=null;
-    if(id==='build'){if(!join&&q.len>=4&&q.len<=8&&chance(.16))P.psych=q.len-2;return}
+    /* a psych-out is decided as the build starts, and only for a build of 8 bars or more (14 s at 140), never at the last moment (Ed) */
+    if(id==='build'){if(!join&&q.len>=8&&chance(.16))P.psych=0;return}
     if(soft(id)){
       if(!T||T.phase>1||id==='intro'&&T.phase>0){T=this.track(q);if(T.n&&!join)this.tell(q,'track')}
       q.song.armed=T.drop;q.load(T.drop,true);
