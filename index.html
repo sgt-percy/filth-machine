@@ -121,7 +121,7 @@ button:disabled{opacity:.4}.lbl{font-size:15px;min-width:48px}
     <div class="row" id="cleanRow"><span class="lbl">Bass</span><button class="chip" id="clean" aria-pressed="true">Clean</button><button class="chip" id="gritty" aria-pressed="false">Original</button></div>
     <div class="row"><span class="lbl">Hush</span><button class="chip" id="hushN" aria-pressed="true">Normal</button><button class="chip" id="hushD" aria-pressed="false">Deep</button></div>
     <div class="row" id="snarlRow"><span class="lbl">Snarl</span><button class="chip" id="snarlOff" aria-pressed="true">Off</button><button class="chip" id="snarlOn" aria-pressed="false">On</button></div>
-    <span>Version 1.24</span>
+    <span>Version 1.25</span>
   </div>
 </div>
 <div id="fx" aria-label="Hold effects"></div>
@@ -995,15 +995,15 @@ const KRAMPUS_END=[[0,6,'krampus',-5,.667],[6,4,'krampus',0,1],[10,2,'krampus',3
   if(X==='hoho'&&s===0&&p%4===3)this.r.play(Bank.get('fx|ho'),t,this.r.hit,.5);
   /* and half the time a bell tree climbs into the next eight */
   if(p===7&&s===8&&chance(.5))fx.call(this,'tree',t,.45)};
- /* the beat of nothing before a drop: a whip, one HO, a shake, a bell tree or the timpani */
- P.gapFill=function(t){if(!XM())return gapFill.call(this,t);const f=Math.random()*5|0,q=this.s16;if(f===0)this.fx('whip',t,.9);if(f===1)this.r.play(Bank.get('fx|ho'),t,this.r.hit,.9,1,q*4);if(f===2)[0,1,2,3].forEach(i=>this.fx('shake',t+i*q,.4+.15*i));if(f===3)this.fx('tree',t,.7);if(f===4)[0,1,2,3].forEach(i=>this.tone('timp',41,t+i*q,.3+.12*i))};
- /* the held breath before the drop. HO HO HO stays as it was; the new ones end on the crack of the whip */
- P.hush=function(k,s,t){if(!XM()||!XENDS.includes(k))return hush.call(this,k,s,t);const q=this.s16,ho=g=>this.r.play(Bank.get('fx|ho'),t,this.r.hit,g,1,q*4);
+ /* the beat of nothing before a drop: a whip, two whips, a shake, a bell tree or the timpani. Never a HO: one beat only has room for part of HO HO HO, which sounds cut off */
+ P.gapFill=function(t){if(!XM())return gapFill.call(this,t);const f=Math.random()*5|0,q=this.s16;if(f===0)this.fx('whip',t,.9);if(f===1)[0,2].forEach(i=>this.fx('whip',t+i*q,.6+.2*i));if(f===2)[0,1,2,3].forEach(i=>this.fx('shake',t+i*q,.4+.15*i));if(f===3)this.fx('tree',t,.7);if(f===4)[0,1,2,3].forEach(i=>this.tone('timp',41,t+i*q,.3+.12*i))};
+ /* the held breath before the drop. HO HO HO stays as it was; the new ones end on the crack of the whip. Any HO is always all three, never cut short */
+ P.hush=function(k,s,t){if(!XM()||!XENDS.includes(k))return hush.call(this,k,s,t);const q=this.s16;
   if(s===0){this.quiet(t);this.vis(t,'iyo',k);this.tone('timp',41,t,.6)}
   if(k==='krampus'){for(const e of KRAMPUS_END)if(e[0]===s)this.bassEv(e,t,this.r.hit,.8)}
-  else if(k==='whip'){if(s===0)this.fx('sleigh',t,.5);if(s===4||s===8)this.fx('whip',t,.7);if(s===10)ho(.9)}
+  else if(k==='whip'){if(s===0){this.fx('sleigh',t,.5);this.fx('whip',t,.7)}if(s===2)this.r.play(Bank.get('fx|ho'),t,this.r.hit,.9)}
   else if(k==='peal'){if(s%2===0&&s<14)this.tone('toll',PEAL[s>>1],t,.42)}
-  else if(k==='tree'){if(s===0)this.fx('shake',t,.6);if(s===2)this.fx('tree',t,.8);if(s===10)ho(.8)}
+  else if(k==='tree'){if(s===0)this.fx('shake',t,.6);if(s===2)this.fx('tree',t,.8);if(s===8)this.fx('whip',t,.6)}
   if(s===14){this.fx('whip',t,.95);this.vis(t,'pon','whip')}};
  /* the build-up itself: nothing like the usual. Timpani instead of taiko, sleigh bells, hooves, timpani or church bells instead of a snare roll, a choir or the carol speeding up on top, and a riser of sleigh bells and voices */
  P.build=function(s,t){const C=this.song.sc.build;if(!XM()||!C.xmas)return build.call(this,s,t);
