@@ -119,7 +119,7 @@ button:disabled{opacity:.4}.lbl{font-size:15px;min-width:48px}
     <div class="row"><span class="lbl">Sub</span><button class="chip" id="fat" aria-pressed="true">Fat</button><button class="chip" id="lean" aria-pressed="false">Phone speaker</button></div>
     <div class="row"><span class="lbl">Audio</span><button class="chip" id="smooth" aria-pressed="false">Smooth</button><button class="chip" id="balanced" aria-pressed="true">Balanced</button><button class="chip" id="snappy" aria-pressed="false">Fastest</button></div>
     <div class="row" id="cleanRow"><span class="lbl">Bass</span><button class="chip" id="clean" aria-pressed="true">Clean</button><button class="chip" id="gritty" aria-pressed="false">Original</button></div>
-    <span>Version 1.20</span>
+    <span>Version 1.21</span>
   </div>
 </div>
 <div id="fx" aria-label="Hold effects"></div>
@@ -1464,7 +1464,7 @@ const FX={stutter:['Stutter',(r,when)=>{const t=when||ctx.currentTime+.005,s=60/
  /* winds down over a second. Let go while it still turns and it snaps back. Let go once it has stopped and it spins back up, landing on the next beat with a slam. The Foreman passes start times and lets go on his own beat, so his always snap back */
  tape:['Tape stop',(r,at,T=TAPE)=>{const t=at||ctx.currentTime+.005,d=r.tpD.delayTime;spinOff(r,t);r.tpAt=t;r.tpT=T;ease(r.tDry.gain,0,t);ease(r.tpOut.gain,1,t);r.tpOut.gain.setTargetAtTime(0,t+T*.82,.05);d.cancelScheduledValues(t);d.setValueAtTime(0,t);for(let i=1;i<=48;i++){const x=i/48*T;d.linearRampToValueAtTime(x*x/(2*T),t+x)}},
   (r,at)=>{const t=at||ctx.currentTime+.005;if(!at&&on&&seq&&r===rig&&t-r.tpAt>r.tpT*.82)spinUp(r,t);else{ease(r.tpOut.gain,0,t,.004);ease(r.tDry.gain,1,t,.004)}}],
- crush:['Crush',(r,at)=>{if(r.dark){const t=at||ctx.currentTime+.003;r.ecD.delayTime.value=45/song.bpm;ease(r.ecFb.gain,.8,t,.02);ease(r.ecIn.gain,.85,t,.003);ease(r.back.gain,.35,t,.05)}else{const t=at||ctx.currentTime+.003,s=on?seq.s16:.107,a=on?onLine(t+s*2,4):t+s*4;r.crushOn(t,[t,a])}},(r,at)=>{if(r.dark){const t=at||ctx.currentTime+.003;ease(r.ecIn.gain,0,t,.003);ease(r.ecFb.gain,.62,t,.1);ease(r.back.gain,1,t,.01)}else r.crushOff(at||ctx.currentTime+.003)}],
+ crush:['Crush',(r,at)=>{if(r.dark){const t=at||ctx.currentTime+.003;r.ecD.delayTime.value=45/song.bpm;ease(r.ecFb.gain,.8,t,.02);ease(r.ecIn.gain,1,t,.003);ease(r.back.gain,.94,t,.05)}else{const t=at||ctx.currentTime+.003,s=on?seq.s16:.107,a=on?onLine(t+s*2,4):t+s*4;r.crushOn(t,[t,a])}},(r,at)=>{if(r.dark){const t=at||ctx.currentTime+.003;ease(r.ecIn.gain,0,t,.003);ease(r.ecFb.gain,.62,t,.1);ease(r.back.gain,1,t,.01)}else r.crushOff(at||ctx.currentTime+.003)}],
  drown:['Drown',r=>{const f=r.lp.frequency,t=ctx.currentTime;r.lp.Q.setTargetAtTime(5,t,.05);ease(f,240,t,.07)},r=>{const f=r.lp.frequency,t=ctx.currentTime;r.lp.Q.setTargetAtTime(.8,t,.03);ease(f,20000,t,.06)}]};
 const held={};function fxOn(k){if(held[k]||!ctx||!rig)return;held[k]=rig;FX[k][1](rig);$('f-'+k).classList.add('on')}function fxOff(k){const r=held[k];if(!r)return;held[k]=null;FX[k][2](r);$('f-'+k).classList.remove('on')}
 for(const k in FX){const b=el('button','',FX[k][0]),on=new Set,up=e=>{on.delete(e.pointerId);if(!on.size)fxOff(k)};b.id='f-'+k;b.append(el('small','','hold'));b.addEventListener('pointerdown',e=>{on.add(e.pointerId);try{b.setPointerCapture(e.pointerId)}catch(_){}fxOn(k)});for(const ev of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,up);
