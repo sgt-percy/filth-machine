@@ -119,7 +119,7 @@ button:disabled{opacity:.4}.lbl{font-size:15px;min-width:48px}
     <div class="row"><span class="lbl">Sub</span><button class="chip" id="fat" aria-pressed="true">Fat</button><button class="chip" id="lean" aria-pressed="false">Phone speaker</button></div>
     <div class="row"><span class="lbl">Audio</span><button class="chip" id="smooth" aria-pressed="false">Smooth</button><button class="chip" id="balanced" aria-pressed="true">Balanced</button><button class="chip" id="snappy" aria-pressed="false">Fastest</button></div>
     <div class="row" id="cleanRow"><span class="lbl">Bass</span><button class="chip" id="clean" aria-pressed="true">Clean</button><button class="chip" id="gritty" aria-pressed="false">Original</button></div>
-    <span>Version 1.17</span>
+    <span>Version 1.18</span>
   </div>
 </div>
 <div id="fx" aria-label="Hold effects"></div>
@@ -314,9 +314,10 @@ Object.assign(FXS,{
  clap_snap(){return norm(st(SR*.25|0,(L,R,n)=>burst(L,R,n,[0,.008,.016],220,1900,1.4,3,17)))},
  hat_snap(){return norm(st(SR*.06|0,(L,R,n)=>metals(L,R,n,[4100,5300,6700,8200],8500,70)),.6)},
  open_snap(){return norm(st(SR*.26|0,(L,R,n)=>metals(L,R,n,[4100,5300,6700,8200,9100],8000,15)),.55)},
- kick_factory(){const k=FXS.kick();for(const c of k){let h=0;for(let i=0;i<c.length;i++){if(i%5===0)h=Math.round(c[i]*12)/12;c[i]=h}}const n=k[0].length;let p=0,m=0;for(let i=0;i<n;i++){const t=i/SR;p+=180/SR;m+=254/SR;const ping=sn(p+1.6*sn(m))*.35*Math.exp(-t*30);k[0][i]=tanh(1.8*(k[0][i]+ping));k[1][i]=tanh(1.8*(k[1][i]+ping))}return norm(k)},
- snare_factory(){return norm(st(SR*.5|0,(L,R,n)=>{const a=F1(3000,.7),b=F1(3100,.7),P=[395,560,811,1180,1590],D=[14,18,22,26,30];for(let i=0;i<n;i++){const t=i/SR;let m=0;P.forEach((f,j)=>m+=sn(t*f)*Math.exp(-t*D[j]));m*=sn(t*1300);
-   const x=nz(),y=nz();a.run(x);b.run(y);const g=t<.17?1:Math.max(0,1-(t-.17)*60),cr=Math.exp(-t*12);L[i]=tanh((m*.8+a.hp*cr)*2.2)*g;R[i]=tanh((m*.8+b.hp*cr)*2.2)*g}}))},
+ kick_factory(){const k=FXS.kick();for(const c of k){let h=0;for(let i=0;i<c.length;i++){if(i%5===0)h=Math.round(c[i]*12)/12;c[i]=h}}const n=k[0].length;let p=0,m=0;for(let i=0;i<n;i++){const t=i/SR;p+=180/SR;m+=254/SR;const ping=sn(p+1.1*sn(m))*.16*Math.exp(-t*48);k[0][i]=tanh(1.8*(k[0][i]+ping));k[1][i]=tanh(1.8*(k[1][i]+ping))}return norm(k)},
+ snare_factory(){return norm(st(SR*.5|0,(L,R,n)=>{const a=F1(2600,.7),b=F1(2700,.7),c=F1(2400,.6),d=F1(2400,.6),P=[395,560,811,1180],D=[22,28,34,40];let q=0;for(let i=0;i<n;i++){const t=i/SR;let m=0;P.forEach((f,j)=>m+=sn(t*f)*Math.exp(-t*D[j]));m*=.55+.45*sn(t*700);q+=(190+80*Math.exp(-t*50))/SR;
+   /* the metal ring is softer and shorter now, under a plain snare body, and it fades out instead of being chopped */
+   const x=nz(),y=nz();a.run(x);b.run(y);const g=t<.16?1:Math.max(0,1-(t-.16)*14),cr=Math.exp(-t*14),bd=sn(q*6.283)*Math.exp(-t*20);c.run(m*.35+a.hp*cr+bd*.7);d.run(m*.35+b.hp*cr+bd*.7);L[i]=tanh(c.lp*4.2)*g;R[i]=tanh(d.lp*4.2)*g}}))},
  clap_factory(){return norm(st(SR*.12|0,(L,R,n)=>{const a=F1(2000,1.2),b=F1(2150,1.2);for(let i=0;i<n;i++){const t=i/SR,g=t<.07?Math.min(1,t*800):Math.max(0,1-(t-.07)*40);a.run(nz());b.run(nz());L[i]=Math.round(tanh(a.bp*3)*g*6)/6;R[i]=Math.round(tanh(b.bp*3)*g*6)/6}}))},
  hat_factory(){return norm(st(SR*.06|0,(L,R,n)=>{const a=F1(6000,.8);for(let i=0;i<n;i++){const t=i/SR,s=sn(t*6300+2.4*sn(t*8900))+nz()*.3;a.run(s);L[i]=R[i]=a.hp*Math.exp(-t*80)}}),.52)},
  open_factory(){return norm(st(SR*.3|0,(L,R,n)=>{const a=F1(5500,.8),b=F1(5700,.8);for(let i=0;i<n;i++){const t=i/SR,s=sn(t*6300+2.4*sn(t*8900)),r=sn(t*6410+2.4*sn(t*9050));a.run(s+nz()*.3);b.run(r+nz()*.3);const e=Math.exp(-t*12);L[i]=a.hp*e;R[i]=b.hp*e}}),.55)},
@@ -638,7 +639,7 @@ class Rig{
   /* crush in at t, then a step deeper at each time in at */
   crushOn(t,at){const c=this.ctx,sl=(p,v)=>{p.cancelScheduledValues(t);p.setTargetAtTime(v,t,.003)};this.cStop(t);
     this.cSrc=this.cSt.map(s=>{const p=c.createBufferSource();p.buffer=s.pl;p.loop=true;p.connect(s.pick.gain);p.start(t);return p});
-    this.cSt.forEach((s,i)=>{const g=s.g.gain,a=i?at[i-1]:t,b=at[i];g.cancelScheduledValues(t);g.setTargetAtTime(a===t?1:0,t,.002);if(a!=null&&a>t)g.setTargetAtTime(1,a,.003);if(b!=null)g.setTargetAtTime(0,b,.003)});
+    /* a stage whose window is empty (it ends where it starts) is skipped */this.cSt.forEach((s,i)=>{const g=s.g.gain,a=i?at[i-1]:t,b=at[i];g.cancelScheduledValues(t);if(b!=null&&b<=a){g.setTargetAtTime(0,t,.002);return}g.setTargetAtTime(a<=t?1:0,t,.002);if(a>t)g.setTargetAtTime(1,a,.003);if(b!=null)g.setTargetAtTime(0,b,.003)});
     sl(this.cDry.gain,0);sl(this.cWet.gain,1.4)}
   crushOff(t){for(const[p,v]of[[this.cDry,1],[this.cWet,0]]){p.gain.cancelScheduledValues(t);p.gain.setTargetAtTime(v,t,.004)}this.cSt.forEach(s=>s.g.gain.cancelScheduledValues(t+.05));this.cStop(t+.05)}
   cStop(t){if(this.cSrc)for(const p of this.cSrc)try{p.stop(t)}catch(e){}this.cSrc=null}
@@ -1447,8 +1448,8 @@ RATES.forEach(r=>$('xy').append(el('i','',r[1])));
 const ease=(p,v,t,k=.0015)=>{p.cancelScheduledValues(t);p.setTargetAtTime(v,t,k)};
 /* the first moment from n on that falls on a line every k sixteenths of the music */
 const onLine=(n,k)=>{const s=seq.s16,T0=seq.t-seq.step*s,g=s*k;return T0+Math.ceil((n-T0)/g-1e-6)*g},TAPE=1.05;
-/* the tape spins back up from a standstill, speeding up evenly, while a reversed cymbal rushes in. It lands on the next half-bar line (at least three sixteenths away) with a boom */
-function spinUp(r,t){const s=seq.s16,L=onLine(t+s*3,8),U=L-t,d=r.tuD.delayTime,o=r.tuOut.gain,g=r.tDry.gain;ease(r.tpOut.gain,0,t,.01);
+/* the tape spins back up from a standstill, speeding up evenly, while a reversed cymbal rushes in. It lands on the next beat (at least two sixteenths away) with a boom */
+function spinUp(r,t){const s=seq.s16,L=onLine(t+s*2,4),U=L-t,d=r.tuD.delayTime,o=r.tuOut.gain,g=r.tDry.gain;ease(r.tpOut.gain,0,t,.01);
   d.cancelScheduledValues(t);d.setValueAtTime(0,t);for(let i=1;i<=32;i++){const u=i/32;d.linearRampToValueAtTime(U*(u-u*u/2),t+u*U)}
   o.cancelScheduledValues(t);o.setValueAtTime(0,t);o.linearRampToValueAtTime(.85,L-.002);o.setTargetAtTime(0,L-.002,.003);g.cancelScheduledValues(t);g.setTargetAtTime(1,L-.002,.002);
   const at=(x,w)=>(x&&(x.at=w),x),src=[at(r.play(Bank.get('fx|suck'),t,r.out,.45,1,0,Math.max(0,.85-U)),t)];
@@ -1459,10 +1460,10 @@ function spinOff(r,t){const S=r.spin;r.spin=null;if(!S||t>=S.L)return;for(const 
 const FX={stutter:['Stutter',(r,when)=>{const t=when||ctx.currentTime+.005,s=60/song.bpm,d=r.stD.delayTime,o=r.stOut.gain;ease(r.stIn.gain,0,t);ease(r.stFb.gain,1,t);ease(r.dry.gain,0,t);o.cancelScheduledValues(t);o.setTargetAtTime(1,t,.0015);d.cancelScheduledValues(t);d.setValueAtTime(s/2,t);
    /* repeats get shorter, with a tiny dip where each loop joins */
    let at=t;for(const[len,n]of[[s/2,2],[s/4,4],[s/8,8],[s/16,64]])for(let i=0;i<n;i++){if(at>t){o.setTargetAtTime(0,at-.004,.001);if(i===0)d.setValueAtTime(len,at);o.setTargetAtTime(1,at+.001,.001)}at+=len}},(r,at)=>{const t=at||ctx.currentTime+.005;ease(r.stIn.gain,1,t);ease(r.stFb.gain,0,t);ease(r.stOut.gain,0,t);ease(r.dry.gain,1,t);r.stD.delayTime.cancelScheduledValues(t);r.stD.delayTime.setValueAtTime(30/song.bpm,t+.015)}],
- /* winds down over a second. Let go while it still turns and it snaps back. Let go once it has stopped and it spins back up, landing on the next half-bar with a slam. The Foreman passes start times and lets go on his own beat, so his always snap back */
+ /* winds down over a second. Let go while it still turns and it snaps back. Let go once it has stopped and it spins back up, landing on the next beat with a slam. The Foreman passes start times and lets go on his own beat, so his always snap back */
  tape:['Tape stop',(r,at,T=TAPE)=>{const t=at||ctx.currentTime+.005,d=r.tpD.delayTime;spinOff(r,t);r.tpAt=t;r.tpT=T;ease(r.tDry.gain,0,t);ease(r.tpOut.gain,1,t);r.tpOut.gain.setTargetAtTime(0,t+T*.82,.05);d.cancelScheduledValues(t);d.setValueAtTime(0,t);for(let i=1;i<=48;i++){const x=i/48*T;d.linearRampToValueAtTime(x*x/(2*T),t+x)}},
   (r,at)=>{const t=at||ctx.currentTime+.005;if(!at&&on&&seq&&r===rig&&t-r.tpAt>r.tpT*.82)spinUp(r,t);else{ease(r.tpOut.gain,0,t,.004);ease(r.tDry.gain,1,t,.004)}}],
- crush:['Crush',(r,at)=>{if(r.dark){const t=at||ctx.currentTime+.003;r.ecD.delayTime.value=45/song.bpm;ease(r.ecFb.gain,.8,t,.02);ease(r.ecIn.gain,.85,t,.003);ease(r.back.gain,.35,t,.05)}else{const t=at||ctx.currentTime+.003,s=on?seq.s16:.107,a=on?onLine(t+s*2,4):t+s*4;r.crushOn(t,[a,a+s*4])}},(r,at)=>{if(r.dark){const t=at||ctx.currentTime+.003;ease(r.ecIn.gain,0,t,.003);ease(r.ecFb.gain,.62,t,.1);ease(r.back.gain,1,t,.01)}else r.crushOff(at||ctx.currentTime+.003)}],
+ crush:['Crush',(r,at)=>{if(r.dark){const t=at||ctx.currentTime+.003;r.ecD.delayTime.value=45/song.bpm;ease(r.ecFb.gain,.8,t,.02);ease(r.ecIn.gain,.85,t,.003);ease(r.back.gain,.35,t,.05)}else{const t=at||ctx.currentTime+.003,s=on?seq.s16:.107,a=on?onLine(t+s*2,4):t+s*4;r.crushOn(t,[t,a])}},(r,at)=>{if(r.dark){const t=at||ctx.currentTime+.003;ease(r.ecIn.gain,0,t,.003);ease(r.ecFb.gain,.62,t,.1);ease(r.back.gain,1,t,.01)}else r.crushOff(at||ctx.currentTime+.003)}],
  drown:['Drown',r=>{const f=r.lp.frequency,t=ctx.currentTime;r.lp.Q.setTargetAtTime(5,t,.05);ease(f,240,t,.07)},r=>{const f=r.lp.frequency,t=ctx.currentTime;r.lp.Q.setTargetAtTime(.8,t,.03);ease(f,20000,t,.06)}]};
 const held={};function fxOn(k){if(held[k]||!ctx||!rig)return;held[k]=rig;FX[k][1](rig);$('f-'+k).classList.add('on')}function fxOff(k){const r=held[k];if(!r)return;held[k]=null;FX[k][2](r);$('f-'+k).classList.remove('on')}
 for(const k in FX){const b=el('button','',FX[k][0]),on=new Set,up=e=>{on.delete(e.pointerId);if(!on.size)fxOff(k)};b.id='f-'+k;b.append(el('small','','hold'));b.addEventListener('pointerdown',e=>{on.add(e.pointerId);try{b.setPointerCapture(e.pointerId)}catch(_){}fxOn(k)});for(const ev of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,up);
