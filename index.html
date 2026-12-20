@@ -121,7 +121,7 @@ button:disabled{opacity:.4}.lbl{font-size:15px;min-width:48px}
     <div class="row" id="cleanRow"><span class="lbl">Bass</span><button class="chip" id="clean" aria-pressed="false">Clean</button><button class="chip" id="gritty" aria-pressed="true">Original</button></div>
     <div class="row"><span class="lbl">Hush</span><button class="chip" id="hushN" aria-pressed="false">Normal</button><button class="chip" id="hushD" aria-pressed="true">Deep</button></div>
     <div class="row" id="snarlRow"><span class="lbl">Snarl</span><button class="chip" id="snarlOff" aria-pressed="false">Off</button><button class="chip" id="snarlOn" aria-pressed="true">On</button></div>
-    <span>Version 1.28</span>
+    <span>Version 1.29</span>
   </div>
 </div>
 <div id="fx" aria-label="Hold effects"></div>
@@ -1060,8 +1060,8 @@ class Foreman{
     const fit=(len,lead)=>{while(len-lead<from)len+=8;return len};
     let T=this.T;if(id==='lead')return;
     if(id==='build'||soft(id))this.block=null;
-    /* a psych-out is decided as the build starts, and only for a build of 8 bars or more (14 s at 140), never at the last moment (Ed) */
-    if(id==='build'){if(!join&&q.len>=8&&chance(.16))P.psych=0;return}
+    /* builds run their course: psych-outs are only for the player (Ed, 1.29: the Foreman's still didn't work) */
+    if(id==='build')return;
     if(soft(id)){
       if(!T||T.phase>1||id==='intro'&&T.phase>0){T=this.track(q);if(T.n&&!join)this.tell(q,'track')}
       q.song.armed=T.drop;q.load(T.drop,true);
@@ -1089,7 +1089,6 @@ class Foreman{
     if(q.wh||!q.scene||q.scene==='lead')return;
     if(!this.plan||this.plan.id!==q.scene)this.enter(q,q.scene,null,true);
     const P=this.plan,s=q.step,b=q.bar;
-    if(P.psych===b&&s===1){P.psych=null;if(q.extend()&&q.psy!=null)this.tell(q,'psych',q.t+((q.psy-b)*16-s)*q.s16)}
     for(const m of P.moves)if(!m.done&&m[0]===b&&m[1]===s){m.done=1;if(m[2]==='rewind'&&!q.next&&q.wheel(q.t))this.tell(q,'rewind')}
     if(P.out&&b===P.len-1&&s===P.out[0]&&P.sent&&q.next===P.sent){const k=P.out[1];this.fx(k,q.t,(k==='echo'?4:8)*q.s16)}
     if(s!==1||!P.to)return;
@@ -1425,11 +1424,11 @@ let mcT=0,lastSay='';function mc(kind,ms=2400){const a=(DARK?HUSH:XM()?XSAY:SAY)
 /* the Foreman's own lines: offering to take the controls, and calling his moves once he has them */
 const BOSS={idle:['Smash a drop. Or want me to take the controls?'],stuck:['You’ve been on this one a while. Want me to take the controls?','Stuck on a loop? I can take over.','Long shift. Want me to drive for a bit?'],
   on:['I’ve got the controls. Sit back.','Shift’s started. Hands off the decks.','The Foreman’s driving now.'],off:['All yours.','Back to you, boss.'],track:['Next track. Keep up.','New track, same filth.','Next one off the line.'],
-  switch:['SWITCH UP!','Plot twist!','Same pit, new monster.'],surprise:['No build. No mercy.','Who needs a build-up?','Surprise inspection!'],psych:['Psych! One more section.','Not yet. Overtime!']};
+  switch:['SWITCH UP!','Plot twist!','Same pit, new monster.'],surprise:['No build. No mercy.','Who needs a build-up?','Surprise inspection!']};
 const BOSS_HUSH={idle:['Lights out. Pick a tune, or let me select.'],stuck:['Long time on one riddim. Want me to select?','Let me take the decks for a bit?'],on:['I’ll select. You listen.','Leave it with me.'],off:['Your selection.','Over to you.'],
-  track:['Next dubplate.','Another one from the box.'],switch:['Switch the riddim.','Same session, new plate.'],surprise:['Straight in.','No warning.'],psych:['Hold it… hold it.','Not yet.'],rewind:['Pull up! Come again, selecta!','Wheel it!']};
+  track:['Next dubplate.','Another one from the box.'],switch:['Switch the riddim.','Same session, new plate.'],surprise:['Straight in.','No warning.'],rewind:['Pull up! Come again, selecta!','Wheel it!']};
 const XBOSS={idle:['Merry Filthmas. Smash a drop, or want me to take the controls?'],stuck:['You’ve been on this one a while. Want me to take the sleigh?','Stuck on a loop? I can take over, elf.'],on:['Workshop’s open. Hands off the decks.','I’ve got the sleigh. Sit back.','The Foreman’s driving now. Ho ho ho.'],off:['All yours, elf.','Back to you. Merry Christmas.'],
-  track:['Next present.','Another one off the line.','Unwrap the next one.'],switch:['SWITCH UP!','Regift!','Same sleigh, new monster.'],surprise:['No build. No mercy. Merry Christmas.','Surprise present!'],psych:['Psych! Not unwrapped yet.','Overtime in the workshop!']};
+  track:['Next present.','Another one off the line.','Unwrap the next one.'],switch:['SWITCH UP!','Regift!','Same sleigh, new monster.'],surprise:['No build. No mercy. Merry Christmas.','Surprise present!']};
 const boss_=k=>{const L=(DARK?BOSS_HUSH:XM()?XBOSS:BOSS)[k];return L&&pick(L)};
 function ask(s,ms){shout(s,ms);$('mc').classList.add('ask');$('askYes').hidden=false}
 const idle=()=>ask(boss_('idle'),0);
