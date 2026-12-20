@@ -119,7 +119,7 @@ button:disabled{opacity:.4}.lbl{font-size:15px;min-width:48px}
     <div class="row"><span class="lbl">Sub</span><button class="chip" id="fat" aria-pressed="true">Fat</button><button class="chip" id="lean" aria-pressed="false">Phone speaker</button></div>
     <div class="row"><span class="lbl">Audio</span><button class="chip" id="smooth" aria-pressed="false">Smooth</button><button class="chip" id="balanced" aria-pressed="true">Balanced</button><button class="chip" id="snappy" aria-pressed="false">Fastest</button></div>
     <div class="row" id="cleanRow"><span class="lbl">Bass</span><button class="chip" id="clean" aria-pressed="true">Clean</button><button class="chip" id="gritty" aria-pressed="false">Original</button></div>
-    <span>Version 1.19</span>
+    <span>Version 1.20</span>
   </div>
 </div>
 <div id="fx" aria-label="Hold effects"></div>
@@ -607,9 +607,9 @@ const CRUSH=[[7400,22],[4000,12],[2500,7]],BITS=lv=>curve(x=>Math.round(Math.tan
 const CLIP=curve(x=>{const a=Math.abs(x*2);return Math.sign(x)*(a<.7?a:.7+.28*Math.tanh((a-.7)/.28))});
 class Rig{
   constructor(ctx,dark){this.ctx=ctx;this.dark=dark;const G=(v=1)=>{const g=ctx.createGain();g.gain.value=v;return g},B=(t,f,q=.7,g=0)=>{const b=ctx.createBiquadFilter();b.type=t;b.frequency.value=f;b.Q.value=q;b.gain.value=g;return b};
-    this.bass=G(.74);this.pat=G();this.duck=G();this.drum=G(.9);this.music=G(.75);this.mduck=G();this.hit=G(.8);this.mix=G();this.live=G(.8);this.tease=G(.5);
-    this.shelf=B('lowshelf',85,.7,2);this.bite=B('peaking',2300,.6,4.5);this.tilt=B('highpass',20);this.mute=B('lowpass',380,1.2);
-    this.pat.connect(this.bass);this.live.connect(this.bass);this.bass.connect(this.shelf).connect(this.bite).connect(this.duck).connect(this.mix);this.drum.connect(this.mix);this.hit.connect(this.mix);this.tease.connect(this.mute).connect(this.mix);
+    this.bass=G(.74);this.pat=G();this.duck=G();this.drum=G(.9);this.music=G(.75);this.mduck=G();this.hit=G(.8);this.mix=G();this.live=G(.8);this.tease=G(.6);
+    this.shelf=B('lowshelf',85,.7,2);this.bite=B('peaking',2300,.6,4.5);this.tilt=B('highpass',20);this.thin=B('highpass',90,.7);
+    this.pat.connect(this.bass);this.live.connect(this.bass);this.bass.connect(this.shelf).connect(this.bite).connect(this.duck).connect(this.mix);this.drum.connect(this.mix);this.hit.connect(this.mix);this.tease.connect(this.thin).connect(this.mix);
     this.music.connect(this.tilt).connect(this.mduck).connect(this.mix);
     this.ears=ctx.createAnalyser();this.ears.fftSize=1024;this.ears.smoothingTimeConstant=0;this.duck.connect(this.ears);this.hit.connect(this.ears);
     /* hold effects */
@@ -729,8 +729,9 @@ class Seq{
     if(y==='war'){if(C.tk.includes(s)||b===3&&s>11)this.fx('taiko',t,s%4?.27:.4,s===C.tk[C.tk.length-1]?1.2:1),this.vis(t,'kick');if(s===8)this.fx('clap',t,.5);if(s%2===0)this.fx('hat',t,.2);if(s===0&&b%2===0)this.low(0,t,.3);if(s===0&&b===0)this.chord(c,t,.24)}
     else if(y==='solo'){if(s===0){this.chord(c,t,.3);this.low(CH[c][1],t,.22)}if(this.bar>1&&s%4===2)this.fx('hat',t,.16);if(this.bar>3&&s===8)this.fx('clap',t,.3)}
     else if(y==='march'){if(s%4===0){this.fx('kick',t,.45);this.r.pump(t,.5,.07);this.vis(t,'kick')}if(s%4===2)this.fx('open',t,.22);if(s===4||s===12)this.fx('clap',t,.32);if(s===0)this.chord(c,t,.26),this.low(CH[c][1],t,.24);if(this.bar>1)this.arp(C,c,s,t,.16)}
-    else{const D=this.song.get(this.song.armed),p=b*16+s;for(const e of D.ev)if(e[0]===p)this.bassEv(e,t,this.r.tease);if(s===0||s===10)this.fx('kick',t,.5),this.vis(t,'kick');if(s===8)this.fx('clap',t,.4);if(s%2===0)this.fx('hat',t,.2)}
-    if(y!=='tease')this.line(C,s,t,.5)}
+    /* tease: a taste of the coming drop, clear and short (never filtered), in the second half of every other bar, over the kit and the tune */
+    else{const D=this.song.get(this.song.armed),p=b*16+s;if(b%2&&s>=8)for(const e of D.ev)if(e[0]===p){const x=Bank.get(bassJob(e,this.bpm).k);this.r.play(x,t,this.r.tease,this.lv*(e[2]==='stab'?.6:.85),1,Math.min(e[1],3)*this.s16)}if(s===0||s===10)this.fx('kick',t,.5),this.vis(t,'kick');if(s===8)this.fx('clap',t,.4);if(s%2===0)this.fx('hat',t,.2)}
+    this.line(C,s,t,.5)}
   break(s,t){const C=this.song.sc.break,b=this.bar%8,c=C.prog[b%4],y=C.feel,big=b>3;
     if(y==='pump'){if(s%2===0)this.chord(c,t,(s%4===2?.52:.3)+(big?.1:0),this.s16*1.8);if(s%4===0){this.fx('kick',t,big?.42:.28);this.vis(t,'kick')}}else if(s===0)this.chord(c,t,big?.7:.52);
     if(s===0)this.low(CH[c][1],t,.26);this.line(C,s,t,.66);
