@@ -119,7 +119,7 @@ button:disabled{opacity:.4}.lbl{font-size:15px;min-width:48px}
     <div class="row"><span class="lbl">Sub</span><button class="chip" id="fat" aria-pressed="true">Fat</button><button class="chip" id="lean" aria-pressed="false">Phone speaker</button></div>
     <div class="row"><span class="lbl">Audio</span><button class="chip" id="smooth" aria-pressed="false">Smooth</button><button class="chip" id="balanced" aria-pressed="true">Balanced</button><button class="chip" id="snappy" aria-pressed="false">Fastest</button></div>
     <div class="row" id="cleanRow"><span class="lbl">Bass</span><button class="chip" id="clean" aria-pressed="true">Clean</button><button class="chip" id="gritty" aria-pressed="false">Original</button></div>
-    <span>Version 1.22</span>
+    <span>Version 1.23</span>
   </div>
 </div>
 <div id="fx" aria-label="Hold effects"></div>
@@ -606,6 +606,8 @@ const curve=(f,n=2049)=>{const c=new Float32Array(n);for(let i=0;i<n;i++)c[i]=f(
 /* crush: sample rate in Hz and levels each side of zero, one step deeper for every beat it is held */
 const CRUSH=[[7400,22],[4000,12],[2500,7]],BITS=lv=>curve(x=>Math.round(Math.tanh(x*1.8)/Math.tanh(1.8)*lv)/lv,8193);
 const CLIP=curve(x=>{const a=Math.abs(x*2);return Math.sign(x)*(a<.7?a:.7+.28*Math.tanh((a-.7)/.28))});
+/* the clipper's oversampling filter rings past its own ceiling, up to 1 dB over full scale on bright drops, and the phone clips that hard. This catches those peaks softly and changes nothing below 0.9 */
+const SAFE=curve(x=>{const a=Math.abs(x);return Math.sign(x)*(a<.9?a:.9+.08*Math.tanh((a-.9)/.08))});
 class Rig{
   constructor(ctx,dark){this.ctx=ctx;this.dark=dark;const G=(v=1)=>{const g=ctx.createGain();g.gain.value=v;return g},B=(t,f,q=.7,g=0)=>{const b=ctx.createBiquadFilter();b.type=t;b.frequency.value=f;b.Q.value=q;b.gain.value=g;return b};
     this.bass=G(.74);this.pat=G();this.duck=G();this.drum=G(.9);this.music=G(.75);this.mduck=G();this.hit=G(.8);this.mix=G();this.live=G(.8);this.tease=G(.6);
@@ -627,15 +629,15 @@ class Rig{
     const c=this.comp=ctx.createDynamicsCompressor();c.threshold.value=-9;c.ratio.value=3.5;c.attack.value=.004;c.release.value=.09;c.knee.value=8;
     if(dark){/* quieter, rounder, with a tape echo to throw things into */this.bite.gain.value=-1;c.threshold.value=-11;c.ratio.value=2.4;c.attack.value=.012;c.release.value=.2;
       this.ecIn=G(0);this.ecD=ctx.createDelay(1);this.ecH=B('highpass',240);this.ecL=B('lowpass',1900);this.ecFb=G(.62);this.mid.connect(this.ecIn).connect(this.ecD).connect(this.ecH).connect(this.ecL).connect(this.out);this.ecL.connect(this.ecFb).connect(this.ecD)}
-    this.pre=G(dark?.54:.6);this.clip=ctx.createWaveShaper();this.clip.curve=CLIP;this.clip.oversample='2x';this.vol=G(.95);
-    this.out.connect(c).connect(this.pre).connect(this.clip).connect(this.vol).connect(ctx.destination)}
-  play(b,t,bus,g=1,rate=1,dur,off=0){if(!b)return null;const s=this.ctx.createBufferSource(),v=this.ctx.createGain();s.buffer=b;s.playbackRate.value=rate;v.gain.value=g;s.connect(v);v.connect(bus);s.start(t,Math.min(off,b.duration-.01));if(dur){v.gain.setValueAtTime(g,t+dur-.02);v.gain.linearRampToValueAtTime(0,t+dur);s.stop(t+dur+.01)}s.v=v;return s}
+    this.pre=G(dark?.54:.6);this.clip=ctx.createWaveShaper();this.clip.curve=CLIP;this.clip.oversample='2x';this.safe=ctx.createWaveShaper();this.safe.curve=SAFE;this.vol=G(.95);
+    this.out.connect(c).connect(this.pre).connect(this.clip).connect(this.safe).connect(this.vol).connect(ctx.destination)}
+  play(b,t,bus,g=1,rate=1,dur,off=0){if(!b)return null;const s=this.ctx.createBufferSource(),v=this.ctx.createGain();s.buffer=b;s.playbackRate.value=rate;v.gain.value=g;if(off>0){v.gain.setValueAtTime(0,t);v.gain.setTargetAtTime(g,t,.004)}s.connect(v);v.connect(bus);s.start(t,Math.min(off,b.duration-.01));if(dur){v.gain.setValueAtTime(g,t+dur-.02);v.gain.linearRampToValueAtTime(0,t+dur);s.stop(t+dur+.01)}s.v=v;return s}
   /* wind that rises for as long as it is given */
   swell(t,dur,g){const c=this.ctx,n=c.sampleRate*2|0;if(!this.air){this.air=c.createBuffer(2,n,c.sampleRate);for(let k=0;k<2;k++){const d=this.air.getChannelData(k);for(let i=0;i<n;i++)d[i]=Math.random()*2-1}}
     const s=c.createBufferSource(),f=c.createBiquadFilter(),v=c.createGain();s.buffer=this.air;s.loop=true;f.type='bandpass';f.Q.value=.9;f.frequency.setValueAtTime(260,t);f.frequency.exponentialRampToValueAtTime(5200,t+dur);v.gain.value=0;v.gain.setTargetAtTime(g*.25,t,dur*.25);v.gain.setTargetAtTime(g,t+dur*.5,dur*.28);s.connect(f);f.connect(v);v.connect(this.music);s.start(t);s.v=v;return s}
   /* every level change is a short slide, never a jump: a jump is a click */
   pump(t,depth,rel){for(const p of[this.duck.gain,this.mduck.gain]){p.cancelScheduledValues(t);p.setTargetAtTime(depth,t,.0015);p.setTargetAtTime(1,t+.034,rel)}}
-  gate(t,dur){const p=this.pat.gain;p.cancelScheduledValues(t);p.setTargetAtTime(0,t,.002);p.setTargetAtTime(1,t+dur,.002)}
+  gate(t,dur){const p=this.pat.gain;p.cancelScheduledValues(t);p.setTargetAtTime(0,t,.005);p.setTargetAtTime(1,t+dur,.002)}
   cut(s,t,fade=.004){if(s)try{s.v.gain.cancelScheduledValues(t);s.v.gain.setTargetAtTime(0,t,fade);s.stop(t+fade*8)}catch(e){}}
   /* crush in at t, then a step deeper at each time in at */
   crushOn(t,at){const c=this.ctx,sl=(p,v)=>{p.cancelScheduledValues(t);p.setTargetAtTime(v,t,.003)};this.cStop(t);
@@ -654,7 +656,7 @@ class Song{constructor(o={}){this.bpm=140;this.armed='yoi';this.drops={};this.sc
 /* ----- sequencer: works on a live context or an offline one ----- */
 const soft=n=>n==='intro'||n==='break';
 class Seq{
-  constructor(rig,song){this.r=rig;this.song=song;this.bpm=song.bpm;this.step=0;this.bar=0;this.scene=null;this.next=null;this.after=null;this.t=0;this.vis=()=>{};this.gap=false;this.len=4;this.picked=false;this.rz=null;this.sw=null;this.lv=1;this.from=null;this.off=0;this.newLen=0;this.redo=0;this.rush=0;this.pre=null}
+  constructor(rig,song){this.r=rig;this.song=song;this.bpm=song.bpm;this.step=0;this.bar=0;this.scene=null;this.next=null;this.after=null;this.t=0;this.vis=()=>{};this.gap=false;this.len=4;this.picked=false;this.rz=null;this.sw=null;this.lv=1;this.from=null;this.off=0;this.newLen=0;this.psy=null;this.b0=0;this.rush=0;this.pre=null}
   get s16(){return 15/this.bpm}
   jobsOf(id,c,k=TONIC){const b=this.bpm;if(!c)return [];if(c.ev)return c.ev.map(e=>bassJob(e,b,k));const more=id==='build'?[riserJob(b,k,c.rise),...(ENDS[c.end]||[]).map(e=>bassJob(e,b,k)),...(c.lift?liftEv(c.lift).flat().map(e=>bassJob(e,b,k)):[])]:[];
     return [...new Set(c.prog)].flatMap(n=>[chordJob(n,b,k),bassJob(subEv(CH[n][1]),b,k)]).concat(bassJob(subEv(0),b,k),more)}
@@ -676,7 +678,7 @@ class Seq{
   /* a new tune gets a new key: a fresh start, every intro, and a breakdown after two drops in this key. The Foreman asks for one with each new track */
   turns(id,was){return NEXT_TONIC!=null&&id!=='lead'&&(!was||(this.auto?!!this.newKey:id==='intro'||id==='break'&&this.dn>=2))&&tonicReady(this.bpm)}
   go(id){ /* called at a bar line */
-    const was=this.scene,n=this.bar;if(this.pre===id?this.kt:this.turns(id,was)){TONIC=NEXT_TONIC;NEXT_TONIC=null;this.dn=0;this.vis(this.t,'key',TONIC)}this.kt=0;this.newKey=0;if(PRESETS[id]&&!PRESETS[was])this.dn=(this.dn||0)+1;const flow=id==='build'&&(was==='intro'||was==='break');if(id!=='lead'&&this.pre!==id)this.swap(id);this.pre=null;this.kit=this.kitOf(id);this.rush=0;this.scene=id;this.bar=0;this.gap=false;this.len=4;this.off=0;this.newLen=this.redo=0;this.from=flow?{id:was,bar:n}:soft(id)&&PRESETS[was]?{id:was,bar:n,out:1}:null;
+    const was=this.scene,n=this.bar;if(this.pre===id?this.kt:this.turns(id,was)){TONIC=NEXT_TONIC;NEXT_TONIC=null;this.dn=0;this.vis(this.t,'key',TONIC)}this.kt=0;this.newKey=0;if(PRESETS[id]&&!PRESETS[was])this.dn=(this.dn||0)+1;const flow=id==='build'&&(was==='intro'||was==='break');if(id!=='lead'&&this.pre!==id)this.swap(id);this.pre=null;this.kit=this.kitOf(id);this.rush=0;this.scene=id;this.bar=0;this.gap=false;this.len=4;this.off=0;this.newLen=0;this.psy=null;this.b0=0;this.from=flow?{id:was,bar:n}:soft(id)&&PRESETS[was]?{id:was,bar:n,out:1}:null;
     /* the drop belongs on the first beat of the next 8-bar section, so the build is however long that takes (3 bars at least) */
     if(id==='build'&&was&&was!=='lead'){const rest=8-n%8;this.off=n%8;this.len=rest<3?rest+8:rest}if(id!=='build'&&was!=='build')this.picked=false;const t=this.t,drop=!!PRESETS[id];if(drop)this.picked=false;
     const tl=this.r.tilt.frequency;tl.cancelScheduledValues(t);tl.setTargetAtTime(20,t,.004);this.quiet(t);
@@ -694,26 +696,35 @@ class Seq{
   trail(s,t){const F=this.from;if(!F||!F.out||this.bar>1)return;const D=this.song.get(F.id),k=.85-.28*(this.bar+s/16);if(D.dark){const b=this.bar;this.bar=F.bar+b;this.beat(D,s,t,0,k);this.bar=b;if(s===0||s===8)this.bassEv([0,8,'deep',0,1],t,null,[.31,.2,.12,.06][b*2+s/8]);if(b===0&&s===8)this.d('dsnare',0,t,.5)}
     else{const kit=this.kit;this.kit=this.kitOf(F.id);const c=DRUMS[D.drums][2][(F.bar+this.bar)%2*16+s];if(c==='h')this.fx('hat',t,(s%4?.26:.38)*k);if(c==='o')this.fx('open',t,.34*k);if(this.bar===0&&(s===0||s===10))this.fx('kick',t,.5*k);this.kit=kit}}
   quiet(t,f=.03){for(const k of['rz','sw'])if(this[k]){this.r.cut(this[k],t,f);this[k]=null}}
-  /* build-up timing. Early: drop on the next 4-bar line instead. Extend: climb through one more whole section. Both take hold at the next bar */
-  early(){const now=this.off+this.bar,end=this.off+(this.newLen||this.len),at=Math.ceil((now+2)/4)*4;if(this.scene!=='build'||at>=end)return false;this.newLen=at-this.off;return true}
-  extend(){if(this.scene!=='build'||this.len-this.bar<=1)return false;this.newLen=(this.newLen||this.len)+8;return true}
+  /* build-up timing. Early: drop on the next 4-bar line instead (takes hold at the next bar), or call off a psych-out that is still to come */
+  early(){if(this.scene!=='build')return false;if(this.psy!=null&&this.bar<this.psy){this.len=this.psy;this.psy=null;return true}const now=this.off+this.bar,end=this.off+(this.newLen||this.len),at=Math.ceil((now+2)/4)*4;if(at>=end)return false;this.newLen=at-this.off;return true}
+  /* Extend, the psych-out: this climb plays out to the line where the drop was due, fakes the drop there for one beat (fake()), then climbs again for 8 more bars, so the real drop lands on the next 8-bar line. Tapping again adds 8 more */
+  extend(){if(this.scene!=='build'||this.bar>=this.end())return false;this.newLen=0;if(this.psy==null)this.psy=this.len;this.len+=8;return true}
+  /* where the current climb ends (the fake drop, or the real one), and how far up it is: 0 on its first bar, 1 on its held breath */
+  end(){return this.psy!=null?this.psy:this.len}
+  first(){return this.bar===(this.b0?this.b0+1:0)}
+  climb(s){const a=this.b0?this.b0+1:0;return Math.max(0,(this.bar-a+s/16)/Math.max(1,this.end()-a-1))}
+  /* the drop that wasn't: on the line where it was due, the full landing and one beat of the drop, then nothing but a breath in before the climb starts again */
+  fake(s,t){if(s===12)DARK?this.d('rimx',0,t,.4):this.fx('suck',t,.35,.85/(this.s16*4));if(s)return;this.quiet(t);if(DARK)this.land(t);else{this.fx('impact',t,.85);this.fx('crash',t,.8);this.kick(t)}
+    const D=this.song.get(this.song.armed);if(D&&D.ev)for(const e of D.ev)if(e[0]<4){const g=(DARK?.48:1)*(e[2]==='stab'?.7:e[2]==='sub'?.8:1);this.r.play(Bank.get(bassJob(e,this.bpm).k),t+e[0]*this.s16,this.r.pat,g,1,Math.min(e[1],4-e[0])*this.s16);if(!e[0])this.vis(t,'bass',e[2],Math.min(e[1],4)*this.s16)}
+    this.vis(t,'psych')}
   tick(){ /* schedule one 16th at this.t */
     const s=this.step,t=this.t,r=this.r;
     if(s===0){
-      if(this.scene==='build'&&this.newLen){if(this.newLen>this.len)this.redo=1;this.len=this.newLen;this.newLen=0}
+      if(this.scene==='build'&&this.newLen){this.len=this.newLen;this.newLen=0}if(this.scene==='build'&&this.psy!=null&&this.bar>=this.psy){this.b0=this.psy;this.psy=null}
       if(this.scene==='lead'&&this.after&&this.bar>0&&this.ready(this.after)){this.next=this.after;this.after=null}
       if(this.next&&this.due()&&(this.ready(this.next)||!this.scene)){const n=this.next;this.next=null;this.go(n)}
       else if(this.scene==='build'&&this.bar>=this.len){const d=this.song.armed;if(this.ready(d))this.go(d);else this.len=this.bar+4}
       else if(this.bar&&this.bar%8===0&&!isDice(this.scene)&&this.song.get(this.scene)&&this.scene!=='build'){this.swap(this.scene);this.kit=this.kitOf(this.scene)}
-      this.vis(t,'bar',this.scene==='build'?Math.min(3,3*this.bar/Math.max(1,this.len-1)|0):this.bar)}
-    this.vis(t,'step',s);if(this.scene==='build')this.vis(t,'lift',(this.bar+s/16)/Math.max(1,this.len-1));
+      this.vis(t,'bar',this.scene==='build'?Math.min(3,3*this.climb(0)|0):this.bar)}
+    this.vis(t,'step',s);if(this.scene==='build')this.vis(t,'lift',this.climb(s));
     /* a breath in on the last beat, so the build rolls in instead of starting */
     if(s===12&&this.next==='build'&&(this.scene==='intro'||this.scene==='break')&&!DARK)this.fx('suck',t,.3,.85/(this.s16*4));
-    if(s%4===0){const b=4-(s>>2);if(soft(this.next)&&this.scene&&this.scene!=='lead')this.vis(t,'left',(this.togo()-1)*4+b,this.next);else this.vis(t,'left',this.scene==='build'?(this.len-this.bar-1)*4+b:this.scene==='lead'||this.next&&PRESETS[this.next]&&this.ready(this.next)?b:0)}
+    if(s%4===0){const b=4-(s>>2);if(soft(this.next)&&this.scene&&this.scene!=='lead')this.vis(t,'left',(this.togo()-1)*4+b,this.next);else this.vis(t,'left',this.scene==='build'?(this.end()-this.bar-1)*4+b:this.scene==='lead'||this.next&&PRESETS[this.next]&&this.ready(this.next)?b:0)}
     /* one beat of nothing before any drop, so it lands */
     if(s===12&&this.next&&PRESETS[this.next]&&this.scene!=='build'&&this.scene!=='lead'&&this.ready(this.next)){this.gap=true;r.gate(t,this.s16*4);this.vis(t,'gap');this.gapFill(t)}
     const out=PRESETS[this.scene]&&soft(this.next)&&this.ready(this.next)?this.togo():9;if(out<3)this.fadeIn(s,t,out);
-    this.lv=out===1?1-.5*s/16:1;if(!this.gap)(PRESETS[this.scene]?this.drop:this[this.scene]).call(this,s,t);this.lv=1;if(soft(this.scene))this.trail(s,t);
+    this.lv=out===1?1-.5*s/16:1;if(!this.gap)(PRESETS[this.scene]?this.drop:this.scene==='build'&&this.b0&&this.bar===this.b0?this.fake:this[this.scene]).call(this,s,t);this.lv=1;if(soft(this.scene))this.trail(s,t);
     this.t+=this.s16;if(++this.step===16){this.step=0;this.bar++;if(this.pendBpm){this.bpm=this.pendBpm;this.pendBpm=0}}}
   /* the beat of nothing before a drop that didn't come from a build, with something in it most of the time */
   gapFill(t){const f=DARK?9:Math.random()*8|0,q=this.s16;if(DARK){if(chance(.5))[0,2,3].forEach(i=>this.d('rim',0,t+i*q,.6));else this.d('drip',0,t,.6)}
@@ -733,32 +744,31 @@ class Seq{
     /* tease: a taste of the coming drop, clear and short (never filtered), in the second half of every other bar, over the kit and the tune */
     else{const D=this.song.get(this.song.armed),p=b*16+s;if(b%2&&s>=8)for(const e of D.ev)if(e[0]===p){const x=Bank.get(bassJob(e,this.bpm).k);this.r.play(x,t,this.r.tease,this.lv*(e[2]==='stab'?.6:.85),1,Math.min(e[1],3)*this.s16)}if(s===0||s===10)this.fx('kick',t,.5),this.vis(t,'kick');if(s===8)this.fx('clap',t,.4);if(s%2===0)this.fx('hat',t,.2)}
     this.line(C,s,t,.5)}
-  break(s,t){const C=this.song.sc.break,b=this.bar%8,c=C.prog[b%4],y=C.feel,big=b>3;
+  break(s,t){const C=this.song.sc.break,b=this.bar%8,c=C.prog[b%4],y=C.feel,big=b>3||this.held;
     if(y==='pump'){if(s%2===0)this.chord(c,t,(s%4===2?.52:.3)+(big?.1:0),this.s16*1.8);if(s%4===0){this.fx('kick',t,big?.42:.28);this.vis(t,'kick')}}else if(s===0)this.chord(c,t,big?.7:.52);
     if(s===0)this.low(CH[c][1],t,.26);this.line(C,s,t,.66);
     if(y==='arp')this.arp(C,c,s,t,big?.2:.13);if(y==='taiko'&&[0,6,10].includes(s))this.fx('taiko',t,big?.42:.28);
     if(s===8)this.fx('clap',t,.4);if((y==='half'||big)&&y!=='pump'){if(s%2===0)this.fx('hat',t,.14+.05*(s%4===0));if((s===0||s===10)&&y!=='taiko')this.fx('kick',t,.4),this.r.pump(t,.45,.08)}if(b===7&&s===12)this.fx('suck',t,.5)}
   /* keep the section we came from going, bar for bar, as if nothing had changed */
-  under(s,t,C){const F=this.from,b=this.bar;if(F){this.bar=F.bar+b;this[F.id](s,t);this.bar=b}else{const c=C.prog[(this.off+b)%4];if(s===0){this.chord(c,t,.5);this.low(CH[c][1],t,.22)}this.bar=this.off+b;this.line(C,s,t,.5);this.bar=b}}
+  under(s,t,C){const F=this.from,b=this.bar;if(F){this.bar=F.bar+b;this.held=1;this[F.id](s,t);this.held=0;this.bar=b}else{const c=C.prog[(this.off+b)%4];if(s===0){this.chord(c,t,.5);this.low(CH[c][1],t,.22)}this.bar=this.off+b;this.line(C,s,t,.5);this.bar=b}}
   sweep(t,bars,to){const f=this.r.tilt.frequency;f.cancelScheduledValues(t);f.setTargetAtTime(20,t,.004);f.setValueAtTime(20,t+.03);f.exponentialRampToValueAtTime(to,t+this.s16*16*bars)}
-  build(s,t){const C=this.song.sc.build,F=this.from,left=this.len-this.bar,b=Math.max(0,4-left),u=(this.bar+s/16)/Math.max(1,this.len-1);if(left<=1)return this.hush(C.end,s,t);
+  build(s,t){const C=this.song.sc.build,F=this.from,left=this.end()-this.bar,b=Math.max(0,4-left),u=this.climb(s),f1=this.first(),re=this.b0>0;if(left<=1)return this.hush(C.end,s,t);
     const P=F?this.song.sc[F.id]:C,c=P.prog[((F?F.bar:this.off)+this.bar)%4];
-    if(s===0){if(this.redo){this.redo=0;this.quiet(t);this.fx('scratch',t,.8);this.fx('crash',t,.5);this.sweep(t,1,21)}
-      if(!this.sw)this.sw=this.r.swell(t,this.s16*16*(left-1),.3);
+    if(s===0){if(!this.sw)this.sw=this.r.swell(t,this.s16*16*(left-1),.3);
       if(left<=4&&!this.rz){this.rz=this.r.play(Bank.get(riserJob(this.bpm,TONIC,C.rise).k),t,this.r.music,C.rise==='siren'?.6:.95,1,0,this.s16*16*b);this.sweep(t,left-1,420)}}
-    /* 1: what was already playing, stepping back only once the roll takes over, and gliding there across the bar instead of stepping */
-    const L=l=>l>4?1-.12*u:[0,0,.26,.5,.8][l],was=this.bar===0?1:L(left+1),x=s/16;this.lv=was+(L(left)-was)*x;this.under(s,t,C);this.lv=1;
-    /* every new layer fades in over its first bar: the build's first bar, and the bar the roll takes over */
-    const e=this.bar===0||left===4?.4+.6*Math.min(1,s/12):1;
+    /* 1: what was already playing, stepping back only once the roll takes over, and gliding there across the bar instead of stepping. After a psych-out it comes back within half a bar, a little lower */
+    const L=l=>l>4?(1-.12*u)*(re?.75:1):[0,0,.26,.5,.8][l],was=f1?re?.35*L(left):1:L(left+1),x=re&&f1?Math.min(1,s/8):s/16;this.lv=was+(L(left)-was)*x;this.under(s,t,C);this.lv=1;
+    /* every new layer fades in over its first bar: the climb's first bar, and the bar the roll takes over */
+    const e=f1||left===4?.4+.6*Math.min(1,s/12):1;
     /* 2: a slow lift while there is time for one */
-    if(left>4){if(s%2===0)this.fx('hat',t,(.05+.2*u)*e);const sn=this.bar>0||s>=8;if(left<7&&s%8===4&&sn)this.snare(t,(.12+.14*u)*e,1);if(left===5&&this.bar>0&&s>7&&s%2===0)this.snare(t,(.1+.012*s)*e,1);if(left<7&&s%4===0)this.fx('taiko',t,(.08+.16*u)*e);return}
+    if(left>4){if(s%2===0)this.fx('hat',t,(.05+.2*u)*e);const sn=!f1||s>=8;if(left<7&&s%8===4&&sn)this.snare(t,(.12+.14*u)*e,1);if(left===5&&!f1&&s>7&&s%2===0)this.snare(t,(.1+.012*s)*e,1);if(left<7&&s%4===0)this.fx('taiko',t,(.08+.16*u)*e);return}
     /* 3: the last three bars: roll, arpeggio, pulsing chords, all on the same harmony */
     const hi=b===2&&s>7,beat=s%4===0;if(b&&s%(b===1?4:2)===0)this.chord(c,t,(b===1?.3:.36)+.008*s,this.s16*(b===1?3:1.7));
     const n=CH[c][0],i=s+b*16,m=n[[(i*2)%5,i%5,4-i%5,(i*3)%5][C.up]]+(b?12:0)+(hi?12:0);if(b>0||s%2===0)this.tone(C.arp,m,t,[.17,.27,.36][b]*e);
     if(C.lift)for(const x of liftEv(C.lift)[b])if(x[0]===s)this.bassEv(x,t,null,[.32,.42,.52][b]*e);
     if(beat){this.fx('taiko',t,[.24,.36,.48][b]*e);this.vis(t,'kick')}const g=(.15+.14*b+.009*s)*e,R=C.roll;
     /* a short build starts its roll one step sparser for the first half bar, so it doesn't start at full speed */
-    const B=this.bar===0&&b>0&&s<8?b-1:b;
+    const B=f1&&b>0&&s<8?b-1:b;
     if(R==='triplet'){if(beat){const k=[1,3,6][B];for(let j=0;j<k;j++)this.snare(t+this.s16*4*j/k,g,1)}}
     else if(R==='gallop'){if(B===2||[0,3,2][B+(s%4===3?1:0)]===s%4||beat)this.snare(t,g,1);if(hi)this.fx('snare',t+this.s16/2,g*.9)}
     else if(R==='taiko'){const k=[.8,.6,.42][B];if(s%[4,2,1][B]===0)this.fx('taiko',t,g*k+.04,1+.05*B+.012*s);if(B===2||beat)this.snare(t,g*.8,1);if(hi)this.fx('taiko',t+this.s16/2,g*k,1.3)}
@@ -824,7 +834,7 @@ const darkSet={intro(){const[a,b]=darkPads();return {dark:1,drums:pick(['bare','
     top:[[0,'pad',a,.5],[32,'pad',b,.5],[pick([6,10]),'skank',a,.46],[32+pick([6,10,14]),'skank',b,.46],...(chance(.5)?deal([13,27,45,59],1).map(q=>[q,'drip',0,.4]):[])]}},
   build(){return {dark:1,drums:'tribal',pad:pick(['Fm','Db','Bbm']),lead:pick(['siren','arp','none'])}}};
 {const light=fresh;window.freshAny=id=>roll[id]?roll[id]():PRESETS[id].dark?rollDark(id):light(id)}
-const darkJobs=(c,b,k=TONIC)=>dkit(b).concat((c.ev||[]).map(e=>bassJob(e,b,k)),(c.top||[]).map(([,s,m])=>s==='flute'?toneJob('flute',KB.flute[0]):dj(s,m,s==='bowl'?0:b,k)),c.pad?[dj('pad',c.pad,b,k),dj('siren',0,b)]:[],bassJob([0,8,'deep',0,1],b,k));
+const darkJobs=(c,b,k=TONIC)=>dkit(b).concat((c.ev||[]).map(e=>bassJob(e,b,k)),(c.top||[]).map(([,s,m])=>s==='flute'?toneJob('flute',KB.flute[0]):dj(s,m,s==='bowl'?0:b,k)),c.pad?[dj('pad',c.pad,b,k),dj('siren',0,b)]:[],c.lead==='arp'?DNOTE.map(m=>dj('pluck',m,b,k)):[],bassJob([0,8,'deep',0,1],b,k));
 Object.assign(Seq.prototype,{
   d(s,m,t,g,bus,rate){return this.r.play(Bank.get(dj(s,m,['skank','melo','pluck','siren','drip','rimx','vinyl','pad'].includes(s)?this.bpm:0).k),t,bus||this.r.drum,g*this.lv,s==='bowl'?Math.pow(2,TONIC/12):rate)},
   beat(D,s,t,kit,lv=1){const K=DRUMS[D.drums],h=this.bar%2*16+s,tt=t+(s&1?K[4]*this.s16:0),k=K[1][h],c=K[2][h],p=K[3][h];
@@ -835,9 +845,10 @@ Object.assign(Seq.prototype,{
   roots(D,s,t){const pos=this.bar%4*16+s;this.beat(D,s,t,1);this.over(D,s,t);for(const e of D.ev)if(e[0]===pos)this.bassEv(e,t,null,.48);if(this.bar%8===7&&s>11&&s%2===0&&!soft(this.next))this.d('rimx',0,t,.35)},
   dIntro(C,s,t){const pos=this.bar%4*16+s;this.beat(C,s,t,0,this.bar>1?.8:.45);this.over(C,s,t);if(this.bar>1)for(const e of C.ev||[])if(e[0]===pos)this.bassEv(e,t,null,.2);if(this.bar>3&&s===0)this.d('dkick',0,t,.5),this.vis(t,'kick');if(this.bar>1&&s===8)this.d('rimx',0,t,.45)},
   dBreak(C,s,t){const pos=this.bar%4*16+s;if(this.bar>1)this.beat(C,s,t,0,.55);this.over(C,s,t);for(const e of C.ev||[])if(e[0]===pos)this.bassEv(e,t,null,this.bar>3?.27:.21);if(s===8&&this.bar%2)this.d('dsnare',0,t,.4),this.vis(t,'koto')},
-  dBuild(C,s,t){const F=this.from,left=this.len-this.bar,b=Math.max(0,4-left),u=(this.bar+s/16)/Math.max(1,this.len-1);if(left<=1)return this.dHush(s,t);
-    if(s===0){if(this.redo){this.redo=0;this.quiet(t);this.tl=0;this.sweep(t,1,21);this.d('rimx',0,t,.7)}if(!this.sw)this.sw=this.r.swell(t,this.s16*16*(left-1),.1);if(left<=4&&!this.tl){this.tl=1;this.sweep(t,left-1,260)}}
-    this.lv=left>4?1:[0,0,.62,.84,.96][left];
+  dBuild(C,s,t){const F=this.from,left=this.end()-this.bar,b=Math.max(0,4-left),u=this.climb(s),f1=this.first(),re=this.b0>0;if(left<=1)return this.dHush(s,t);
+    if(s===0){if(!this.sw)this.sw=this.r.swell(t,this.s16*16*(left-1),.1);if(left<=4&&!this.tl){this.tl=1;this.sweep(t,left-1,260)}}
+    /* after a psych-out, what was playing comes back within half a bar, a little lower */
+    this.lv=left>4?re?.75*(f1?Math.min(1,.35+.65*s/8):1):1:[0,0,.62,.84,.96][left];if(re&&f1&&s===0&&C.pad)this.d('pad',C.pad,t,.45,this.r.music);
     if(F){const k=this.bar;this.bar=F.bar+k;this[F.id](s,t);this.bar=k}else{this.beat(C,s,t,0,.6);if(s===0){if(this.bar%2===0)this.d('pad',C.pad,t,.6,this.r.music);this.d('vinyl',0,t,.22,this.r.music)}}
     this.lv=1;if(left>4){if(s%4===2)this.d('shk',0,t,.1+.25*u);if(left<7&&s===12)this.d('rimx',0,t,.2+.2*u);return}
     if(s%(b===2?1:2)===0)this.d('shk',0,t,.22+.12*b+.012*s);if(s%[8,4,2][b]===0)this.d('rim',0,t,.2+.11*b);if(s%4===0&&b)this.d('dkick',0,t,.26+.14*b),this.vis(t,'kick');
@@ -955,7 +966,7 @@ for(const n of['intro','break','build']){const prev=roll[n];roll[n]=()=>XM()?xma
 /* the endings of a Christmas build, and what goes on top of each eight bars of a Christmas drop */
 const KRAMPUS_END=[[0,6,'krampus',-5,.667],[6,4,'krampus',0,1],[10,2,'krampus',3,2],[12,2,'krampus',7,2]],XENDS=['whip','peal','krampus','tree'],PEAL=[65,63,61,60,58,56,55,53],XTOPS=['sleigh','choir','carol','bells','hooves','whip','hoho'];ENDS.krampus=KRAMPUS_END;
 /* ---- the sleigh: every hat is a sleigh bell, every open hat and snare a shake, and a steady jingle on the eighths wherever the drums leave a gap ---- */
-{const P=Seq.prototype,fx=P.fx,snare=P.snare,drop=P.drop,brk=P.break,intro=P.intro,go=P.go,lead=P.lead,build=P.build,hush=P.hush,gapFill=P.gapFill;
+{const P=Seq.prototype,fx=P.fx,snare=P.snare,drop=P.drop,brk=P.break,intro=P.intro,go=P.go,lead=P.lead,build=P.build,hush=P.hush,gapFill=P.gapFill,fake=P.fake;
  P.fx=function(s,t,g=1,rate=1,bus){if(XM()){if(s==='hat'){s='jingle';g*=1.15}else if(s==='open')s='shake'}return fx.call(this,s,t,g,rate,bus)};
  P.snare=function(t,g=1,fill){snare.call(this,t,g,fill);if(XM()&&!fill)fx.call(this,'shake',t,g*.65)};
  /* and on top of each eight bars of a drop, something different from the eight before: sleigh bells on every sixteenth, a choir, a carol on the glockenspiel, church bells, reindeer hooves, a whip on the snare, or HO HO HO */
@@ -982,17 +993,16 @@ const KRAMPUS_END=[[0,6,'krampus',-5,.667],[6,4,'krampus',0,1],[10,2,'krampus',3
   if(s===14){this.fx('whip',t,.95);this.vis(t,'pon','whip')}};
  /* the build-up itself: nothing like the usual. Timpani instead of taiko, sleigh bells, hooves, timpani or church bells instead of a snare roll, a choir or the carol speeding up on top, and a riser of sleigh bells and voices */
  P.build=function(s,t){const C=this.song.sc.build;if(!XM()||!C.xmas)return build.call(this,s,t);
-  const F=this.from,left=this.len-this.bar,b=Math.max(0,4-left),u=(this.bar+s/16)/Math.max(1,this.len-1),q=this.s16;if(left<=1)return this.hush(C.end,s,t);
+  const F=this.from,left=this.end()-this.bar,b=Math.max(0,4-left),u=this.climb(s),f1=this.first(),re=this.b0>0,q=this.s16;if(left<=1)return this.hush(C.end,s,t);
   const Pr=F?this.song.sc[F.id]:C,c=Pr.prog[((F?F.bar:this.off)+this.bar)%4];
-  if(s===0){if(this.redo){this.redo=0;this.quiet(t);this.fx('whip',t,.8);this.fx('crash',t,.5);this.sweep(t,1,21)}
-   if(!this.sw)this.sw=this.r.swell(t,q*16*(left-1),.22);
+  if(s===0){if(!this.sw)this.sw=this.r.swell(t,q*16*(left-1),.22);
    if(left<=4&&!this.rz){this.rz=this.r.play(Bank.get(riserJob(this.bpm,TONIC,C.rise).k),t,this.r.music,.9,1,0,q*16*b);this.sweep(t,left-1,420)}}
   /* what was already playing glides back, and every new layer fades in over its first bar, as in the usual build */
-  const L=l=>l>4?1-.12*u:[0,0,.26,.5,.8][l],was=this.bar===0?1:L(left+1);this.lv=was+(L(left)-was)*s/16;this.under(s,t,C);this.lv=1;const e=this.bar===0||left===4?.4+.6*Math.min(1,s/12):1;
+  const L=l=>l>4?(1-.12*u)*(re?.75:1):[0,0,.26,.5,.8][l],was=f1?re?.35*L(left):1:L(left+1);this.lv=was+(L(left)-was)*(re&&f1?Math.min(1,s/8):s/16);this.under(s,t,C);this.lv=1;const e=f1||left===4?.4+.6*Math.min(1,s/12):1;
   /* far off: hooves on the snow and a sleigh coming over the hill */
-  if(left>4){if(s%2===0)this.fx('jingle',t,(.05+.2*u)*e);if(left<7&&s%4===0)this.fx('hoof',t,(.12+.3*u)*e);if(left<7&&s===0&&this.bar>0)this.tone('timp',41,t,.25+.2*u);if(left===5&&this.bar>0&&s>7&&s%2===0)this.fx('shake',t,(.12+.015*s)*e);return}
+  if(left>4){if(s%2===0)this.fx('jingle',t,(.05+.2*u)*e);if(left<7&&s%4===0)this.fx('hoof',t,(.12+.3*u)*e);if(left<7&&s===0&&!f1)this.tone('timp',41,t,.25+.2*u);if(left===5&&!f1&&s>7&&s%2===0)this.fx('shake',t,(.12+.015*s)*e);return}
   /* the last three bars */
-  const beat=s%4===0,hi=b===2&&s>7,g=(.2+.14*b+.009*s)*e,n=CH[c][0],R=C.roll,T=C.top||'arp',B=this.bar===0&&b>0&&s<8?b-1:b;
+  const beat=s%4===0,hi=b===2&&s>7,g=(.2+.14*b+.009*s)*e,n=CH[c][0],R=C.roll,T=C.top||'arp',B=f1&&b>0&&s<8?b-1:b;
   if(beat){this.tone('timp',41,t,[.35,.45,.55][b]*e);this.fx('kick',t,[.3,.4,.5][b]*e);this.vis(t,'kick')}
   if(C.lift)for(const x of liftEv(C.lift)[b])if(x[0]===s)this.bassEv(x,t,null,[.32,.42,.52][b]*e);
   if(T==='choir'&&(s===0||b===2&&s===8))for(const m of n.slice(1,4))this.tone('choir',m+(b===2&&s===8?12:0),t,[.3,.36,.42][b]*e);
@@ -1007,6 +1017,8 @@ const KRAMPUS_END=[[0,6,'krampus',-5,.667],[6,4,'krampus',0,1],[10,2,'krampus',3
  P.intro=function(s,t){intro.call(this,s,t);if(!XM())return;if(s===0&&this.bar===0)this.tone('toll',53,t,.4);if(this.bar>1&&s%4===2&&this.song.sc.intro.style==='solo')fx.call(this,'jingle',t,.14)};
  /* every drop lands with a bell and a long shake */
  P.go=function(id){go.call(this,id);this.xt=null;if(XM()&&PRESETS[id]){const t=this.t;fx.call(this,'sleigh',t,.5);this.tone('toll',53,t,.34)}};
+ /* and so does the drop that wasn't */
+ P.fake=function(s,t){fake.call(this,s,t);if(XM()&&s===0){fx.call(this,'sleigh',t,.5);this.tone('toll',53,t,.34)}};
  /* starting cold on a drop: HO HO HO instead of the kabuki call */
  P.lead=function(s,t){return XM()?this.hush('hoho',s,t):lead.call(this,s,t)}}
 /* ---------- THE FOREMAN: a continuous mix that plays itself ---------- */
@@ -1061,7 +1073,7 @@ class Foreman{
     if(q.wh||!q.scene||q.scene==='lead')return;
     if(!this.plan||this.plan.id!==q.scene)this.enter(q,q.scene,null,true);
     const P=this.plan,s=q.step,b=q.bar;
-    if(P.psych===b&&s===1){P.psych=null;if(q.extend())this.tell(q,'psych',q.t+15*q.s16)}
+    if(P.psych===b&&s===1){P.psych=null;if(q.extend()&&q.psy!=null)this.tell(q,'psych',q.t+((q.psy-b)*16-s)*q.s16)}
     for(const m of P.moves)if(!m.done&&m[0]===b&&m[1]===s){m.done=1;if(m[2]==='rewind'&&!q.next&&q.wheel(q.t))this.tell(q,'rewind')}
     if(P.out&&b===P.len-1&&s===P.out[0]&&P.sent&&q.next===P.sent){const k=P.out[1];this.fx(k,q.t,(k==='echo'?4:8)*q.s16)}
     if(s!==1||!P.to)return;
@@ -1102,6 +1114,8 @@ const Stage={
     case'kick':s.kick=1;s.punch=Math.max(s.punch,.35);break;case'snare':s.snareT=1;s.punch=Math.max(s.punch,.75);s.shake=Math.max(s.shake,.55);break;
     case'roll':s.shake=Math.max(s.shake,.28);s.kick=Math.max(s.kick,.5);break;case'bass':if(s.night){s.rings.push([s.now,.6]);if(s.rings.length>7)s.rings.shift()}s.flare=1;s.word(SOUNDS[a][1],Math.min(1.25,.72+b*.9),null,Math.min(.9,b+.12),a);break;
     case'iyo':s.iyo=s.now||1;{const L=s.cuts[s.night?'night':s.season==='xmas'?'xmas':'main'];let v=L[Math.random()*L.length|0];if(v===s.cutV)v=L[(L.indexOf(v)+1+(Math.random()*(L.length-1)|0))%L.length];s.cutV=v}s.word({dark:'シーン…',demon:'ウラァァァ!',clock:'チッ…チッ…',hoho:'ホッホッホー!',horn:'プァーン!',scratch:'キュキュッ!',laser:'ビビビッ!',whip:'ピシッ!',peal:'ゴーン!',krampus:'ガルルァ!',tree:'キラキラ〜',timp:'ドドドド!'}[a]||'いよぉぉ〜',1.15,PAPER,1.45,'iyo');break;case'pon':s.pon=1;s.word(a==='whip'?'ピシッ!':'ポン!',1.5,'#ffe100',.3,'pon');break;case'gap':s.dark=1;break;
+    /* a psych-out: the drop lands for one beat, then it was a lie */
+    case'psych':if(s.night){s.kick=1.6;s.rings.push([s.now,1])}else{s.inv=6;s.punch=1.25;s.shake=1}s.iyo=0;s.dark=0;s.word('ウソッ!',1.5,s.night?PAPER:'#ffe100',.9);break;
     case'bar':s.bar=a;if(s.scene==='build'&&a<3)s.word(['ゴゴゴゴ','ゴゴゴゴゴ','ドドドドド'][a],.8+.16*a,null,1.5,'rumble');break;case'step':s.step=a;break;case'lift':s.lift=Math.min(1,a);break}},
   word(txt,size,col,life,kind){if(this.words.length>4)this.words.shift();this.slot=((this.slot||0)+1)%4;const big=kind===undefined;this.words.push({txt,size,col,life,kind,at:this.now,slot:big?9:this.slot,rot:big?-.08:(this.slot%2?.16:-.2)*(.6+Math.random()*.7),j:Math.random()})},
   draw(now,dt,env){
@@ -1503,7 +1517,7 @@ class XGrowler extends Growler{
 class DubPad{constructor(r,v,up){this.r=r;this.v=v;this.up=up;this.k=Math.pow(2,(up+TONIC)/12);this.full=v===2?.3:.85}
   start(x,y){const c=ctx,r=this.r,t=c.currentTime,V=this.v,N=this.N=[],g=(v=0)=>{const n=c.createGain();n.gain.value=v;return n},osc=(ty,f,d=0)=>{const o=c.createOscillator();o.type=ty;o.frequency.value=f;o.detune.value=d;o.start();N.push(o);return o},lp=this.lp=c.createBiquadFilter();lp.type='lowpass';lp.Q.value=V===2?1:2.2;lp.frequency.value=V===2?2300:110;
     this.wob=c.createBiquadFilter();this.wob.type='lowpass';this.wob.frequency.value=60;const env=this.env=g(0);this.dep=g(0);this.wob.connect(this.dep);
-    if(V===2){const o=this.o=osc('square',600);o.connect(lp);this.dep.connect(o.detune);lp.connect(env);env.connect(r.hit);this.snd=g(.8);env.connect(this.snd);this.snd.connect(r.ecD);r.ecD.delayTime.value=45/song.bpm;env.gain.setTargetAtTime(this.full,t,.01)}
+    if(V===2){const o=this.o=osc('square',600);o.connect(lp);this.dep.connect(o.detune);lp.connect(env);env.connect(r.hit);this.snd=g(.8);env.connect(this.snd);this.snd.connect(r.ecD);r.ecD.delayTime.setTargetAtTime(45/song.bpm,t,.03);env.gain.setTargetAtTime(this.full,t,.01)}
     else{const i=g(.5),f=HZ*2*this.k;if(V===0){osc('square',f).connect(i);osc('sawtooth',f,6).connect(i)}else{osc('sawtooth',f,-14).connect(i);osc('sawtooth',f,14).connect(i);osc('sawtooth',f*2,3).connect(i)}i.connect(lp);this.dep.connect(lp.detune);lp.connect(env);if(!this.up){const s=osc('sine',HZ*this.k),sg=g(.75);s.connect(sg);sg.connect(env)}env.connect(r.live);env.gain.setTargetAtTime(this.full,t,.008)}
     this.on=true;this.zone=-1;this.move(x,y)}
   move(x,y){if(!this.on)return;const t=ctx.currentTime,z=Math.max(0,Math.min(5,x*6|0)),o=1-Math.max(0,Math.min(1,y));if(z!==this.zone){this.zone=z;const hz=RATES[z][0]*song.bpm/60;lfoBuf();const s=ctx.createBufferSource(),beat=60/song.bpm;s.buffer=Growler.lfo;s.loop=true;s.playbackRate.value=hz*2048/ctx.sampleRate;const ph=on?(((t-(seq.t-seq.step*seq.s16))/beat*RATES[z][0])%1+1)%1:0;s.connect(this.wob);s.start(t,ph*2048/ctx.sampleRate);if(this.lfo)try{this.lfo.stop(t)}catch(e){}this.lfo=s}
@@ -1546,7 +1560,7 @@ const FX={stutter:['Stutter',(r,when)=>{const t=when||ctx.currentTime+.005,s=60/
  /* winds down over a second. Let go while it still turns and it snaps back. Let go once it has stopped and it spins back up, landing on the next beat with a slam. The Foreman passes start times and lets go on his own beat, so his always snap back */
  tape:['Tape stop',(r,at,T=TAPE)=>{const t=at||ctx.currentTime+.005,d=r.tpD.delayTime;spinOff(r,t);r.tpAt=t;r.tpT=T;ease(r.tDry.gain,0,t);ease(r.tpOut.gain,1,t);r.tpOut.gain.setTargetAtTime(0,t+T*.82,.05);d.cancelScheduledValues(t);d.setValueAtTime(0,t);for(let i=1;i<=48;i++){const x=i/48*T;d.linearRampToValueAtTime(x*x/(2*T),t+x)}},
   (r,at)=>{const t=at||ctx.currentTime+.005;if(!at&&on&&seq&&r===rig&&t-r.tpAt>r.tpT*.82)spinUp(r,t);else{ease(r.tpOut.gain,0,t,.004);ease(r.tDry.gain,1,t,.004)}}],
- crush:['Crush',(r,at)=>{if(r.dark){const t=at||ctx.currentTime+.003;r.ecD.delayTime.value=45/song.bpm;ease(r.ecFb.gain,.8,t,.02);ease(r.ecIn.gain,1,t,.003);ease(r.back.gain,.94,t,.05)}else{const t=at||ctx.currentTime+.003,s=on?seq.s16:.107,a=on?onLine(t+s*2,4):t+s*4;r.crushOn(t,[t,a])}},(r,at)=>{if(r.dark){const t=at||ctx.currentTime+.003;ease(r.ecIn.gain,0,t,.003);ease(r.ecFb.gain,.62,t,.1);ease(r.back.gain,1,t,.01)}else r.crushOff(at||ctx.currentTime+.003)}],
+ crush:['Crush',(r,at)=>{if(r.dark){const t=at||ctx.currentTime+.003;r.ecD.delayTime.setTargetAtTime(45/song.bpm,t,.03);ease(r.ecFb.gain,.8,t,.02);ease(r.ecIn.gain,1,t,.003);ease(r.back.gain,.94,t,.05)}else{const t=at||ctx.currentTime+.003,s=on?seq.s16:.107,a=on?onLine(t+s*2,4):t+s*4;r.crushOn(t,[t,a])}},(r,at)=>{if(r.dark){const t=at||ctx.currentTime+.003;ease(r.ecIn.gain,0,t,.003);ease(r.ecFb.gain,.62,t,.1);ease(r.back.gain,1,t,.01)}else r.crushOff(at||ctx.currentTime+.003)}],
  drown:['Drown',r=>{const f=r.lp.frequency,t=ctx.currentTime;r.lp.Q.setTargetAtTime(5,t,.05);ease(f,240,t,.07)},r=>{const f=r.lp.frequency,t=ctx.currentTime;r.lp.Q.setTargetAtTime(.8,t,.03);ease(f,20000,t,.06)}]};
 const held={};function fxOn(k){if(held[k]||!ctx||!rig)return;held[k]=rig;FX[k][1](rig);$('f-'+k).classList.add('on')}function fxOff(k){const r=held[k];if(!r)return;held[k]=null;FX[k][2](r);$('f-'+k).classList.remove('on')}
 for(const k in FX){const b=el('button','',FX[k][0]),on=new Set,up=e=>{on.delete(e.pointerId);if(!on.size)fxOff(k)};b.id='f-'+k;b.append(el('small','','hold'));b.addEventListener('pointerdown',e=>{on.add(e.pointerId);try{b.setPointerCapture(e.pointerId)}catch(_){}fxOn(k)});for(const ev of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,up);
