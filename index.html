@@ -121,7 +121,7 @@ button:disabled{opacity:.4}.lbl{font-size:15px;min-width:48px}
     <div class="row" id="cleanRow"><span class="lbl">Bass</span><button class="chip" id="clean" aria-pressed="true">Clean</button><button class="chip" id="gritty" aria-pressed="false">Original</button></div>
     <div class="row"><span class="lbl">Hush</span><button class="chip" id="hushN" aria-pressed="true">Normal</button><button class="chip" id="hushD" aria-pressed="false">Deep</button></div>
     <div class="row" id="snarlRow"><span class="lbl">Snarl</span><button class="chip" id="snarlOff" aria-pressed="true">Off</button><button class="chip" id="snarlOn" aria-pressed="false">On</button></div>
-    <span>Version 1.25</span>
+    <span>Version 1.26</span>
   </div>
 </div>
 <div id="fx" aria-label="Hold effects"></div>
@@ -1493,7 +1493,9 @@ let shots=[];function fire(b,t,s,len,i=-1){const d=len*15/song.bpm,still=new Set
   const n=shots.length,src=rig.play(b,t,rig.live,(DARK?.8:1.15)*[1,.75,.6,.5][Math.min(3,n)]);shots.push({src,i,t,end:t+d});if(!growler.voices.size)rig.gate(t,d);const m=rig.music.gain;m.cancelScheduledValues(t);m.setTargetAtTime(.45,t,.004);m.setTargetAtTime(.75,t+d,.05);Q.push([t,['bass',s,d]])}
 
 /* ---- live growl: real oscillators through a moving mouth ---- */
-class Growler{constructor(r,v,up){this.r=r;this.v=v;this.up=up;this.k=Math.pow(2,(up+TONIC)/12);this.zone=1;this.y=.5;this.full=.95}
+class Growler{constructor(r,v,up){this.r=r;this.v=v;this.up=up;this.k=Math.pow(2,(up+TONIC)/12);this.zone=1;this.y=.5;this.full=.95;this.hg=1}
+  /* loudness follows the height: 12 dB down at the very bottom, full from 60% up (Ed: growls should start quieter near the bottom) */
+  lv(o){const q=1-Math.min(1,Math.max(0,o)/.6);return Math.pow(10,-.6*q*q)}
   start(x,y){const c=ctx,r=this.r,t=c.currentTime,V=this.v,g=(v=0)=>{const n=c.createGain();n.gain.value=v;return n},osc=(type,f,d=0)=>{const o=c.createOscillator();o.type=type;o.frequency.value=f;o.detune.value=d;o.start();N.push(o);return o},bq=(type,f,q)=>{const b=c.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;return b};const N=this.N=[];
     const f=HZ*(V===1?8:1)*this.k,inp=g(V===1?.9:.55);osc('sawtooth',f).connect(inp);osc('sawtooth',f,13).connect(inp);osc('square',f*(V===2?2:1),-7).connect(inp);
     const car=osc('sine',f*2),mod=osc('sine',f*(V===1?3:1)),idx=g(f*5);this.idx=idx;mod.connect(idx);idx.connect(car.frequency);car.connect(inp);
@@ -1502,9 +1504,9 @@ class Growler{constructor(r,v,up){this.r=r;this.v=v;this.up=up;this.k=Math.pow(2
     this.F=[[420,900,7],[900,900,8],[2300,900,9]].map(([ff,,q],i)=>{const b=bq('bandpass',ff,q),a=g([1.6,1.8,1.3][i]);d1.connect(b);b.connect(a);a.connect(sum);const m=g(0);m.connect(b.detune);return {b,m,ff}});
     const tone=g(1);sum.connect(tone);if(V===2){const dl=c.createDelay(.05);dl.delayTime.value=.0034;const fb=g(.74),dm=g(.0016);this.lfoD=dm;dm.connect(dl.delayTime);const sat=c.createWaveShaper(),into=g(.5);sat.curve=curve(x=>Math.tanh(x*1.6)/1.6);sum.connect(into);into.connect(dl);dl.connect(sat);sat.connect(fb);fb.connect(dl);const ring=g(1.5);sat.connect(ring);ring.connect(tone)}else this.lfoD=null;
     const wob=this.wob=bq('lowpass',75,.5);const vca=g(.35);this.vca=vca;this.lfoA=g(.65);this.lfoA.connect(vca.gain);for(const n of[this.lfoLp,this.lfoA,this.lfoD,...this.F.map(f=>f.m)])if(n)wob.connect(n);tone.connect(vca);const d2=c.createWaveShaper();d2.curve=curve(x=>Math.sin(1.5*Math.tanh(x*4)));d2.oversample=this.up?'none':'2x';vca.connect(d2);
-    const hp=bq('highpass',100,.7);d2.connect(hp);const env=this.env=g(0);hp.connect(env);if(!this.up){const sb=osc('sine',HZ*this.k),sg=g(.5);sb.connect(sg);sg.connect(env)}env.connect(r.live);env.gain.setTargetAtTime(this.full,t,.002);vca.gain.setValueAtTime(.95,t);vca.gain.setTargetAtTime(.35,t+.05,.05);const bite=c.createConstantSource(),ba=g(0);bite.connect(ba);ba.connect(lp.detune);ba.connect(lp2.detune);ba.gain.setValueAtTime(3200,t);ba.gain.setTargetAtTime(0,t+.04,.06);bite.start(t);N.push(bite);
-    this.on=true;this.zone=-1;this.move(x,y)}
-  move(x,y){if(!this.on)return;const t=ctx.currentTime,z=Math.max(0,Math.min(5,x*6|0)),o=1-Math.max(0,Math.min(1,y));this.y=o;
+    const hp=bq('highpass',100,.7);d2.connect(hp);const env=this.env=g(0);hp.connect(env);if(!this.up){const sb=osc('sine',HZ*this.k),sg=g(.5);sb.connect(sg);sg.connect(env)}env.connect(r.live);this.y=1-Math.max(0,Math.min(1,y));env.gain.setTargetAtTime(this.full*this.hg*this.lv(this.y),t,.002);vca.gain.setValueAtTime(.95,t);vca.gain.setTargetAtTime(.35,t+.05,.05);const bite=c.createConstantSource(),ba=g(0);bite.connect(ba);ba.connect(lp.detune);ba.connect(lp2.detune);ba.gain.setValueAtTime(3200,t);ba.gain.setTargetAtTime(0,t+.04,.06);bite.start(t);N.push(bite);
+    this.on=true;this.zone=-1;this.lvOn=false;this.move(x,y);this.lvOn=true}
+  move(x,y){if(!this.on)return;const t=ctx.currentTime,z=Math.max(0,Math.min(5,x*6|0)),o=1-Math.max(0,Math.min(1,y));this.y=o;if(this.lvOn)this.env.gain.setTargetAtTime(this.full*this.hg*this.lv(o),t,.03);
     if(z!==this.zone){this.zone=z;const hz=RATES[z][0]*song.bpm/60,s=ctx.createBufferSource();if(!Growler.lfo){const n=2048,b=ctx.createBuffer(1,n,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=.5-.5*Math.cos(2*Math.PI*Math.pow(i/n,.8));Growler.lfo=b}
       s.buffer=Growler.lfo;s.loop=true;s.playbackRate.value=hz*2048/ctx.sampleRate;const beat=60/song.bpm,ph=on?(((t-(seq.t-seq.step*seq.s16))/beat*RATES[z][0])%1+1)%1:0;s.connect(this.wob);s.start(t,ph*2048/ctx.sampleRate);if(this.lfo)try{this.lfo.stop(t)}catch(e){}this.lfo=s}
     this.lfoLp.gain.setTargetAtTime(1800+3600*o,t,.02);this.lp.frequency.setTargetAtTime((this.lpA||110)+(this.lpB||260)*o,t,.02);this.idx.gain.setTargetAtTime(HZ*this.k*(2+16*o)*(this.ix||1),t,.02);this.F.forEach((f,i)=>{f.b.frequency.setTargetAtTime(f.ff*(.75+.6*o),t,.02);f.m.gain.setTargetAtTime([900,1500,700][i]*(.4+o),t,.02)})}
@@ -1525,8 +1527,8 @@ class XGrowler extends Growler{
     /* Jingle: bells and the rattle of a sleigh strap, opening on the peak of every wobble */
     if(V===1){const pk=ws(x=>Math.pow(Math.max(0,x),4)),bg=g(0),bell=g(.3);wob.connect(pk);pk.connect(bg.gain);for(const[m,a]of[[12.6,.4],[25.2,.5],[41.4,.3],[69.6,.18]]){const o=osc('sine',f*m),og=g(a);o.connect(og);og.connect(bell)}bell.connect(bg);
       if(!Growler.nb){const n=c.sampleRate,b=c.createBuffer(1,n,n),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;Growler.nb=b}const ns=c.createBufferSource();ns.buffer=Growler.nb;ns.loop=true;ns.start();N.push(ns);const nh=bq('bandpass',7500,1.5),ng=g(.22);ns.connect(nh);nh.connect(ng);ng.connect(bg);const bh=bq('highpass',400,.7);bg.connect(bh);bh.connect(env)}
-    if(!this.up){const sb=osc('sine',f),sg=g(.5);sb.connect(sg);sg.connect(env)}env.connect(r.live);env.gain.setTargetAtTime(this.full,t,.002);vca.gain.setValueAtTime(.95,t);vca.gain.setTargetAtTime(.35,t+.05,.05);const bite=c.createConstantSource(),ba=g(0);bite.connect(ba);ba.connect(lp.detune);ba.connect(lp2.detune);ba.gain.setValueAtTime(3200,t);ba.gain.setTargetAtTime(0,t+.04,.06);bite.start(t);N.push(bite);
-    this.on=true;this.zone=-1;this.move(x,y)}}
+    if(!this.up){const sb=osc('sine',f),sg=g(.5);sb.connect(sg);sg.connect(env)}env.connect(r.live);this.y=1-Math.max(0,Math.min(1,y));env.gain.setTargetAtTime(this.full*this.hg*this.lv(this.y),t,.002);vca.gain.setValueAtTime(.95,t);vca.gain.setTargetAtTime(.35,t+.05,.05);const bite=c.createConstantSource(),ba=g(0);bite.connect(ba);ba.connect(lp.detune);ba.connect(lp2.detune);ba.gain.setValueAtTime(3200,t);ba.gain.setTargetAtTime(0,t+.04,.06);bite.start(t);N.push(bite);
+    this.on=true;this.zone=-1;this.lvOn=false;this.move(x,y);this.lvOn=true}}
 /* dark pad: a soft wobble, a reese, or a dub siren on the tape echo */
 class DubPad{constructor(r,v,up){this.r=r;this.v=v;this.up=up;this.k=Math.pow(2,(up+TONIC)/12);this.full=v===2?.3:.85}
   start(x,y){const c=ctx,r=this.r,t=c.currentTime,V=this.v,N=this.N=[],g=(v=0)=>{const n=c.createGain();n.gain.value=v;return n},osc=(ty,f,d=0)=>{const o=c.createOscillator();o.type=ty;o.frequency.value=f;o.detune.value=d;o.start();N.push(o);return o},lp=this.lp=c.createBiquadFilter();lp.type='lowpass';lp.Q.value=V===2?1:2.2;lp.frequency.value=V===2?2300:110;
@@ -1540,7 +1542,7 @@ class DubPad{constructor(r,v,up){this.r=r;this.v=v;this.up=up;this.k=Math.pow(2,
 /* up to three fingers: the first is the bass, the second a fifth above, the third an octave. Each keeps its own wobble speed */
 class Hand{constructor(r){this.r=r;this.voices=new Map}
   start(id,x,y){const used=[...this.voices.values()].map(v=>v.slot),slot=[0,1,2].find(s=>!used.includes(s));if(slot===undefined)return false;const v=new(DARK?DubPad:XM()?XGrowler:Growler)(this.r,voice,[0,7,12][slot]);v.slot=slot;this.voices.set(id,v);v.start(x,y);this.level();if(!(DARK&&voice===2)){this.gated=true;const p=this.r.pat.gain,t=ctx.currentTime;p.cancelScheduledValues(t);p.setTargetAtTime(0,t,.004)}return slot}
-  level(){const g=[1,1,.74,.62][this.voices.size]||1,t=ctx.currentTime+.012;for(const v of this.voices.values())v.env.gain.setTargetAtTime(v.full*g,t,.015)}
+  level(){const g=[1,1,.74,.62][this.voices.size]||1,t=ctx.currentTime+.012;for(const v of this.voices.values()){v.hg=g;v.env.gain.setTargetAtTime(v.full*g*(v.lv?v.lv(v.y):1),t,.015)}}
   move(id,x,y){const v=this.voices.get(id);if(v)v.move(x,y)}
   stop(id){const v=this.voices.get(id);if(!v)return;this.voices.delete(id);v.env.gain.cancelScheduledValues(ctx.currentTime);v.stop();this.level();if(!this.voices.size&&this.gated){this.gated=false;const p=this.r.pat.gain,t=ctx.currentTime;p.cancelScheduledValues(t);p.setTargetAtTime(1,t,.01)}}
   stopAll(){for(const id of[...this.voices.keys()])this.stop(id)}}
