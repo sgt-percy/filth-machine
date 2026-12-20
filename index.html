@@ -119,7 +119,7 @@ button:disabled{opacity:.4}.lbl{font-size:15px;min-width:48px}
     <div class="row"><span class="lbl">Sub</span><button class="chip" id="fat" aria-pressed="true">Fat</button><button class="chip" id="lean" aria-pressed="false">Phone speaker</button></div>
     <div class="row"><span class="lbl">Audio</span><button class="chip" id="smooth" aria-pressed="false">Smooth</button><button class="chip" id="balanced" aria-pressed="true">Balanced</button><button class="chip" id="snappy" aria-pressed="false">Fastest</button></div>
     <div class="row" id="cleanRow"><span class="lbl">Bass</span><button class="chip" id="clean" aria-pressed="true">Clean</button><button class="chip" id="gritty" aria-pressed="false">Original</button></div>
-    <span>Version 1.18</span>
+    <span>Version 1.19</span>
   </div>
 </div>
 <div id="fx" aria-label="Hold effects"></div>
@@ -184,11 +184,11 @@ let P0=0; /* where in the wobble a shot starts */
 const OPEN={yoi:.16,growl:.12,wob:.2,dive:.25,screech:.12,tear:0,vox:.06};
 /* ---- bass shots. f = root in Hz, dur seconds, r = wobble cycles per second ---- */
 const BASS={
- /* "joy joy": FM pushed through a moving mouth. Each cycle opens on a short "j" (a buzzy hiss with the tongue high), then slides through "o" to "y" */
- yoi(f,dur,r){const n=dur*FS|0,x=new Float32Array(n),M=new Mouth(6.5),M2=new Mouth(9),J=new SVF(3100,1.6),J2=new SVF(5200,1.2);let p=0,m=0,p2=0,fb=0,I=0,op=0,ja=0;const dt=f/FS;
-  for(let i=0;i<n;i++){if(i%CT===0){const l=(i/FS*r+P0)%1;op=Math.sin(PI*Math.pow(l,.72));const v=vowel(['i','o','o','a','e','i'],l);M.set(v,1.04);M2.set(v,1.5);I=.35+1.25*op;const q=l/r;ja=q<.004?q/.004:Math.exp(-(q-.004)/.024)}
+ /* "yoi yoi": FM pushed through a moving mouth */
+ yoi(f,dur,r){const n=dur*FS|0,x=new Float32Array(n),M=new Mouth(6.5),M2=new Mouth(9);let p=0,m=0,p2=0,fb=0,I=0,op=0;const dt=f/FS;
+  for(let i=0;i<n;i++){if(i%CT===0){const l=(i/FS*r+P0)%1;op=Math.sin(PI*Math.pow(l,.72));const v=vowel(['i','u','o','a','e','i'],l);M.set(v,1.04);M2.set(v,1.5);I=.35+1.25*op}
    p+=dt;m+=dt*2;p2+=dt*1.006;p2-=p2|0;const mo=sn(m+fb*.12),c=sn(p+I*mo*.9+.25*sn(p*3));fb=c;
-   let s=tanh(2.6*(c+.45*saw(p2,dt)));const z=nz()*(.6+.4*sn(p));J.run(z);J2.run(z);s=(M.run(s)*1.5+M2.run(s)*.45+s*.16)*(1-.55*ja)+(J.bp*2+J2.bp*.9)*ja;x[i]=tanh(s*(2.2+1.6*op+1.2*ja))*(.42+.58*Math.max(op,ja))}
+   let s=tanh(2.6*(c+.45*saw(p2,dt)));s=M.run(s)*1.5+M2.run(s)*.45+s*.16;x[i]=tanh(s*(2.2+1.6*op))*(.42+.58*op)}
   return finish(x,{comp:1,drive:1.5,width:.42,sub:subLayer(n,f,.95)})},
  /* big angry throat */
  growl(f,dur,r){const n=dur*FS|0,x=new Float32Array(n),M=new Mouth(5),N=new SVF(900,1.2),N2=new SVF(2200,1.4);let p=0,m=0,k=0,I=0,a=0,fb=0;const dt=f/FS;
@@ -483,7 +483,7 @@ return {make,BASS,FXS,SR}
 }
 /* ---------- THE ENGINE: patterns, clock, mixer, hold effects ---------- */
 const SOUNDS={ /* name, katakana yell */
-  yoi:['Joy','ジョイ!'],growl:['Growl','グルルァ'],chain:['Robot','ギュイン'],screech:['Screech','キィィッ'],wob:['Wobble','ブォン'],tear:['Kaiju','ゴァァァ'],
+  yoi:['Yoi','ヨイ!'],growl:['Growl','グルルァ'],chain:['Robot','ギュイン'],screech:['Screech','キィィッ'],wob:['Wobble','ブォン'],tear:['Kaiju','ゴァァァ'],
   gun:['Gunner','ダダダッ'],metal:['Clash','ガキン'],laser:['Laser','ビュン'],vox:['Demon','ウラァ!'],dive:['Dive','ズドォォン'],stab:['Hype lead','キラッ'],sub:['Pure sub','ドゥン']};
 const RATES=[[1,'1/4'],[2,'1/8'],[3,'1/8T'],[4,'1/16'],[6,'1/16T'],[8,'1/32']];
 /* bass notes are [step 0-63, length, sound, semitones above F, wobbles per beat] */
@@ -497,7 +497,7 @@ const DRUMS={
 /* grind keeps its snare on beat three */
 DRUMS.grind[1]='K.......S.K.....K......KS.K.....';
 const PRESETS={
- yoi:{name:'Joy joy',jp:'ジョイジョイ',drums:'halftime',ev:[
+ yoi:{name:'Yoi yoi',jp:'ヨイヨイ',drums:'halftime',ev:[
   [0,2,'stab',12,1],[2,1,'stab',10,1],[3,2,'stab',7,1],[5,1,'stab',3,1],[6,2,'yoi',0,2],[8,4,'yoi',0,1],[12,2,'growl',0,4],[14,2,'yoi',3,2],
   [16,2,'stab',15,1],[18,1,'stab',12,1],[19,2,'stab',10,1],[21,1,'stab',7,1],[22,2,'yoi',0,4],[24,3,'growl',-2,1.333],[27,1,'laser',0,4],[28,4,'yoi',-4,3],
   [32,2,'stab',12,1],[34,1,'stab',10,1],[35,2,'stab',7,1],[37,1,'stab',3,1],[38,2,'metal',0,2],[40,4,'yoi',0,2],[44,2,'gun',0,6],[46,2,'growl',1,2],
@@ -1275,7 +1275,7 @@ const own=(id,d)=>d&&Array.isArray(d.ev)&&(d.lock||d.lock===undefined&&!isDice(i
 const kept={};for(const id of ALL_DROPS){const d=save.drops&&save.drops[id];if(own(id,d)||isDice(id)&&!PRESETS[id].dark&&d&&Array.isArray(d.ev)&&d.ev.length)kept[id]={...d,drums:DRUMS[d.drums]?d.drums:PRESETS[id].drums,kit:KITS[d.kit]?d.kit:PRESETS[id].kit,lock:!isDice(id)||!!d.lock}}
 /* Filthmas comes on by itself from December 1 to January 6, unless the player has switched it on or off themselves */
 const inSeason=(d=>d.getMonth()===11||d.getMonth()===0&&d.getDate()<=6)(new Date());let seasonPick=save.season==='xmas'||save.season==='off'?save.season:null;SEASON=(seasonPick?seasonPick==='xmas':inSeason)?'xmas':null;
-/* Christmas drops edited in the Lab before 1.17 used the usual Joy: they get the Christmas one */
+/* Christmas drops edited in the Lab before 1.17 used Yoi: they get the Christmas Joy */
 for(const id of XMAS_IDS)if(kept[id])kept[id].ev=kept[id].ev.map(e=>e[2]==='yoi'?[e[0],e[1],'xjoy',e[3],e[4]]:e);
 const song=new Song({armed:lightIds()[0],bpm:save.bpm>=110&&save.bpm<=175?save.bpm:140,drops:kept,fat:save.fat!==false,audio:['playback','balanced','interactive'].includes(save.audio)?save.audio:save.snappy?'interactive':'balanced'});
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify({bpm:song.bpm,drops:Object.fromEntries(ALL_DROPS.map(id=>[id,{...song.drops[id],lock:!!song.drops[id].lock}])),fat:song.fat,audio:song.audio,clean:CLEAN,season:seasonPick||undefined}))}catch(e){}};
