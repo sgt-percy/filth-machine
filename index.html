@@ -118,10 +118,7 @@ button:disabled{opacity:.4}.lbl{font-size:15px;min-width:48px}
     <div class="row"><span class="lbl">Drums</span><select id="drums" aria-label="Drum pattern"></select><select id="kit" aria-label="Drum kit"></select></div>
     <div class="row"><span class="lbl">Sub</span><button class="chip" id="fat" aria-pressed="true">Fat</button><button class="chip" id="lean" aria-pressed="false">Phone speaker</button></div>
     <div class="row"><span class="lbl">Audio</span><button class="chip" id="smooth" aria-pressed="false">Smooth</button><button class="chip" id="balanced" aria-pressed="true">Balanced</button><button class="chip" id="snappy" aria-pressed="false">Fastest</button></div>
-    <div class="row" id="cleanRow"><span class="lbl">Bass</span><button class="chip" id="clean" aria-pressed="false">Clean</button><button class="chip" id="gritty" aria-pressed="true">Original</button></div>
-    <div class="row"><span class="lbl">Hush</span><button class="chip" id="hushN" aria-pressed="false">Normal</button><button class="chip" id="hushD" aria-pressed="true">Deep</button></div>
-    <div class="row" id="snarlRow"><span class="lbl">Snarl</span><button class="chip" id="snarlOff" aria-pressed="false">Off</button><button class="chip" id="snarlOn" aria-pressed="true">On</button></div>
-    <span>Version 1.32</span>
+    <span>Version 1.33</span>
   </div>
 </div>
 <div id="fx" aria-label="Hold effects"></div>
@@ -495,12 +492,7 @@ function timp(m){const f=440*semi(m-69),n=SR*2.4|0,M=[[1,1,1.6],[1.504,.55,2.4],
 function choir(m){const f=440*semi(m-69),n=SR*2.8|0;return norm(st(n,(L,R)=>{const mk=()=>[F1(780,7),F1(1180,9),F1(2800,10)],A=mk(),B=mk(),br=F1(1200,.8),P=[],D=[],V=[];for(let k=0;k<8;k++){P.push(rnd());D.push(1+(k-3.5)*.0042);V.push(4.6+rnd()*1.4)}
   for(let i=0;i<n;i++){const t=i/SR;let l=0,r=0;for(let k=0;k<8;k++){const d=f*D[k]*(1+.006*sn(t*V[k]+k*.3)*Math.min(1,t*2))/SR;P[k]+=d;P[k]-=P[k]|0;const s=saw(P[k],d);if(k&1)r+=s;else l+=s}
    br.run(nz());const e=Math.min(1,t*6)*Math.min(1,(2.8-t)*1.6);l+=br.bp*.25;r+=br.bp*.25;let x=0,y=0;for(let k=0;k<3;k++){A[k].run(l);B[k].run(r);const g=[1.4,1,.35][k];x+=A[k].bp*g;y+=B[k].bp*g}L[i]=tanh(x*1.2)*e;R[i]=tanh(y*1.2)*e}}),.6)}
-/* clean renders (the Lab's Bass: Clean): the whole shot at twice the rate, so the growls fold far less
-   digital fizz back into the top end, then a long half-band filter back down. Same seed as the original */
-const HB2=(()=>{const n=95,h=[];let s=0;for(let i=0;i<n;i++){const k=i-(n-1)/2,a=TAU*i/(n-1),w=.35875-.48829*Math.cos(a)+.14128*Math.cos(2*a)-.01168*Math.cos(3*a),v=(k===0?.5:Math.sin(PI*k*.5)/(PI*k))*w;h.push(v);s+=v}return h.map(v=>v/s)})();
-function half(x){const n=x.length>>1,y=new Float32Array(n),H=HB2,N=H.length,c=N>>1;for(let i=0;i<n;i++){let s=0;const b=2*i-c;for(let k=0;k<N;k++){const j=b+k;if(j>=0&&j<x.length)s+=x[j]*H[k]}y[i]=s}return y}
-let HQ=null;
-function make(j){if(j.hq){HQ=HQ||DSP(SR*2);const b=HQ.make({...j,hq:0,k:j.k.replace('bq|','b|')});return [half(b[0]),half(b[1])]}if(j.t==='dub')return dubshot(j);P0=j.pad?OPEN[j.s]||0:0;const b=raw(j);P0=0;if(j.echo)return echo(b,j.gap,j.t==='fx'?.44:.28,j.t==='fx'?.36:.18);if(j.pad)return snap(b);const w=WET[j.t==='fx'||j.t==='bass'?j.s:j.t];return w?wet(b,w[0],w[1]):b}
+function make(j){if(j.t==='dub')return dubshot(j);P0=j.pad?OPEN[j.s]||0:0;const b=raw(j);P0=0;if(j.echo)return echo(b,j.gap,j.t==='fx'?.44:.28,j.t==='fx'?.36:.18);if(j.pad)return snap(b);const w=WET[j.t==='fx'||j.t==='bass'?j.s:j.t];return w?wet(b,w[0],w[1]):b}
 function raw(j){seed=j.seed||((j.k.length*7919+j.k.charCodeAt(j.k.length-1)*31)|0);
   switch(j.t){case'bass':return BASS[j.s](j.f,j.d,j.r);case'fx':return FXS[j.s]();case'koto':return koto(j.m);case'bell':return bell(j.m);case'flute':return flute(j.m);case'glock':return glock(j.m);case'toll':return toll(j.m);case'chord':return chord(j.ms,j.d,j.c);case'riser':return riser(j.d,j.p,j.v);case'timp':return timp(j.m);case'choir':return choir(j.m);}}
 return {make,BASS,FXS,SR}
@@ -608,17 +600,11 @@ const Bank={map:new Map,wait:new Map,q:[],w:[],gentle:false,sr:44100,onload(){},
   /* while music plays, only one renderer works, so the audio thread keeps its share of the phone */
   pump(){let busy=this.w.filter(w=>w.busy).length;for(const w of this.w)if(!w.busy&&this.q.length&&!(this.gentle&&busy)){busy++;w.busy=this.q.shift();w.postMessage(w.busy)}},
   need(j,first){if(this.map.has(j.k))return true;const old=this.wait.get(j.k);if(old){if(first){const i=this.q.indexOf(old);if(i>0){this.q.splice(i,1);this.q.unshift(old)}}return false}this.wait.set(j.k,j);first?this.q.unshift(j):this.q.push(j);this.pump();return false},
-  /* a bass shot's other version (clean or original), played while the chosen one renders */
-  alt(k){return k.includes('bq|')?k.replace('bq|','b|'):k.includes('b|')?k.replace('b|','bq|'):null},
-  get(k){const b=this.map.get(k);if(b)return b;const a=this.alt(k);return a?this.map.get(a):undefined}};
+  get(k){return this.map.get(k)}};
 /* the key, in semitones above F. Every pitched sound is rendered for a key; a new tune moves to NEXT_TONIC once all it could need is rendered there (tonicReady, which the page sets) */
-/* Bass: Clean in the Lab renders these at twice the rate (see make() in dsp.js); Original is the 1.0 sound */
-let CLEAN=true;
-/* Lab switches for trying sounds by ear. DEEP_HUSH: the held breath before a drop goes deep (see deep()). SNARL_ON: the basses' mids growl through (see Rig) */
-let DEEP_HUSH=true,SNARL_ON=true;const CLEAN_SET=new Set(['growl','yoi','gun']);
 let TONIC=0,NEXT_TONIC=null,tonicReady=()=>false;const TONICS=[-2,-1,0,1,2,3];
 const HZ=43.6535,fx=s=>({k:'fx|'+s,t:'fx',s});
-const bassJob=([,len,s,note,rate],bpm,key=TONIC)=>{const d=len*15/bpm,n=note+key,q=CLEAN&&CLEAN_SET.has(s);return {k:`${q?'bq':'b'}|${s}|${n}|${d.toFixed(3)}|${rate}`,t:'bass',s,f:HZ*Math.pow(2,n/12),d,r:rate*bpm/60,...(q?{hq:1}:{})}};
+const bassJob=([,len,s,note,rate],bpm,key=TONIC)=>{const d=len*15/bpm,n=note+key;return {k:`b|${s}|${n}|${d.toFixed(3)}|${rate}`,t:'bass',s,f:HZ*Math.pow(2,n/12),d,r:rate*bpm/60}};
 const chordJob=(c,bpm,key=TONIC)=>({k:'c|'+c+'|'+bpm+(key?'|'+key:''),t:'chord',ms:CH[c][0].map(m=>m+key),d:240/bpm,c:2900}),riserJob=(bpm,key=TONIC,v)=>({k:'r|'+(v&&v!=='up'?v+'|':'')+bpm+(key?'|'+key:''),t:'riser',d:720/bpm,p:Math.pow(2,key/12),v}),subEv=n=>[0,8,'sub',n,1];
 const KB={koto:[65,72,79,86],bell:[65,72,79,86],flute:[65,72,79]},TONE_G={flute:.27,bell:.5},toneJob=(i,m)=>({k:i+'|'+m,t:i,m});
 const CORE=['kick','snare','hat','open','clap','crash','impact','suck','iyo','pon','taiko','horn','scratch','zap',...Object.keys(KITS).slice(1).flatMap(k=>KIT_PARTS.map(s=>s+'_'+k))].map(fx).concat(Object.keys(KB).flatMap(i=>KB[i].map(m=>toneJob(i,m))));
@@ -641,10 +627,10 @@ class Rig{
     this.pat.connect(this.bass);this.live.connect(this.bass);this.bass.connect(this.shelf).connect(this.bite).connect(this.duck).connect(this.mix);this.drum.connect(this.mix);this.hit.connect(this.mix);this.tease.connect(this.thin).connect(this.mix);
     this.music.connect(this.tilt).connect(this.mduck).connect(this.mix);
     /* Snarl: the bass's own mids, driven hard and mixed back in under it, so its teeth come through on phone speakers. The second mode stays dark */
-    if(!dark){const sh=ctx.createWaveShaper();sh.curve=curve(x=>Math.tanh(4*x)/Math.tanh(4));sh.oversample='2x';this.snOut=G(SNARL_ON?SNARL_G:0);this.bite.connect(B('highpass',320,.7)).connect(G(1.5)).connect(sh).connect(B('lowpass',4800,.7)).connect(this.snOut).connect(this.duck)}
+    if(!dark){const sh=ctx.createWaveShaper();sh.curve=curve(x=>Math.tanh(4*x)/Math.tanh(4));sh.oversample='2x';this.bite.connect(B('highpass',320,.7)).connect(G(1.5)).connect(sh).connect(B('lowpass',4800,.7)).connect(G(SNARL_G)).connect(this.duck)}
     this.ears=ctx.createAnalyser();this.ears.fftSize=1024;this.ears.smoothingTimeConstant=0;this.duck.connect(this.ears);this.hit.connect(this.ears);
     /* hold effects */
-    this.lp=B('lowpass',20000,.8);this.crush=G();this.dry=G();this.out=G();this.hpass=B('highpass',10);this.hgain=G();this.mix.connect(this.hpass).connect(this.hgain).connect(this.lp);if(dark)this.lp.connect(this.crush);this.mid=G();this.back=G();this.tDry=G();this.crush.connect(this.dry).connect(this.mid).connect(this.back).connect(this.tDry).connect(this.out);
+    this.lp=B('lowpass',20000,.8);this.crush=G();this.dry=G();this.out=G();this.hpass=B('highpass',10);this.mix.connect(this.hpass).connect(this.lp);if(dark)this.lp.connect(this.crush);this.mid=G();this.back=G();this.tDry=G();this.crush.connect(this.dry).connect(this.mid).connect(this.back).connect(this.tDry).connect(this.out);
     this.stD=ctx.createDelay(1);this.stIn=G();this.stFb=G(0);this.stOut=G(0);this.crush.connect(this.stIn).connect(this.stD).connect(this.stOut).connect(this.mid);this.stD.connect(this.stFb).connect(this.stD);
     this.tpD=ctx.createDelay(2);this.tpD.delayTime.value=0;this.tpOut=G(0);this.back.connect(this.tpD).connect(this.tpOut).connect(this.out);
     /* the tape spinning back up runs on its own line, so the wind-down never has to be cut */
@@ -659,9 +645,8 @@ class Rig{
       this.ecIn=G(0);this.ecD=ctx.createDelay(1);this.ecH=B('highpass',240);this.ecL=B('lowpass',1900);this.ecFb=G(.62);this.mid.connect(this.ecIn).connect(this.ecD).connect(this.ecH).connect(this.ecL).connect(this.out);this.ecL.connect(this.ecFb).connect(this.ecD)}
     this.pre=G(dark?.54:.6);this.clip=ctx.createWaveShaper();this.clip.curve=CLIP;this.clip.oversample='2x';this.safe=ctx.createWaveShaper();this.safe.curve=SAFE;this.vol=G(.95);
     this.out.connect(c).connect(this.pre).connect(this.clip).connect(this.safe).connect(this.vol).connect(ctx.destination)}
-  snarl(on,t){if(this.snOut)this.snOut.gain.setTargetAtTime(on?SNARL_G:0,t,.05)}
-  /* Hush > Deep lifts the low cut and lowers the level over the held breath, and a psych-out lifts the cut until the real drop; this opens both again just before the next bar (or sets the cut to hz) */
-  open(t,hz=10){this.cutUp=hz>10;const a=Math.max(this.ctx.currentTime,t-.012);for(const[p,v]of[[this.hpass.frequency,hz],[this.hgain.gain,1]]){p.cancelScheduledValues(a);p.setTargetAtTime(v,a,.003)}}
+  /* a psych-out lifts the low cut until the real drop; this opens it again just before the next bar (or sets it to hz) */
+  open(t,hz=10){this.cutUp=hz>10;const a=Math.max(this.ctx.currentTime,t-.012);const p=this.hpass.frequency;p.cancelScheduledValues(a);p.setTargetAtTime(hz,a,.003)}
   play(b,t,bus,g=1,rate=1,dur,off=0){if(!b)return null;const s=this.ctx.createBufferSource(),v=this.ctx.createGain();s.buffer=b;s.playbackRate.value=rate;v.gain.value=g;if(off>0){v.gain.setValueAtTime(0,t);v.gain.setTargetAtTime(g,t,.004)}s.connect(v);v.connect(bus);s.start(t,Math.min(off,b.duration-.01));if(dur){v.gain.setValueAtTime(g,t+dur-.02);v.gain.linearRampToValueAtTime(0,t+dur);s.stop(t+dur+.01)}s.v=v;return s}
   /* wind that rises for as long as it is given */
   swell(t,dur,g){const c=this.ctx,n=c.sampleRate*2|0;if(!this.air){this.air=c.createBuffer(2,n,c.sampleRate);for(let k=0;k<2;k++){const d=this.air.getChannelData(k);for(let i=0;i<n;i++)d[i]=Math.random()*2-1}}
@@ -748,9 +733,8 @@ class Seq{
       if(this.next&&this.due()&&(this.ready(this.next)||!this.scene)){const n=this.next;this.next=null;this.go(n)}
       else if(this.scene==='build'&&this.bar>=this.len){const d=this.song.armed;if(this.ready(d))this.go(d);else this.len=this.bar+4}
       else if(this.bar&&this.bar%8===0&&!isDice(this.scene)&&this.song.get(this.scene)&&this.scene!=='build'){this.swap(this.scene,true);this.kit=this.kitOf(this.scene)}
-      if(r.cutUp&&!(this.scene==='build'&&(this.b0||this.end()-this.bar<=1)))r.open(t);
+      if(r.cutUp&&!(this.scene==='build'&&this.b0))r.open(t);
       this.vis(t,'bar',this.scene==='build'?Math.min(3,3*this.climb(0)|0):this.bar)}
-    if(DEEP_HUSH&&this.scene==='build'&&this.end()-this.bar<=1)this.deep(s,t);
     this.vis(t,'step',s);if(this.scene==='build')this.vis(t,'lift',this.climb(s));
     /* a breath in on the last beat, so the build rolls in instead of starting */
     if(s===12&&this.next==='build'&&(this.scene==='intro'||this.scene==='break')&&!DARK)this.fx('suck',t,.3,.85/(this.s16*4));
@@ -760,8 +744,6 @@ class Seq{
     const out=PRESETS[this.scene]&&soft(this.next)&&this.ready(this.next)?this.togo():9;if(out<3)this.fadeIn(s,t,out);
     this.lv=out===1?1-.5*s/16:1;if(!this.gap)(PRESETS[this.scene]?this.drop:this.scene==='build'&&this.b0&&this.bar===this.b0?this.fake:this[this.scene]).call(this,s,t);this.lv=1;if(soft(this.scene))this.trail(s,t);
     this.t+=this.s16;if(++this.step===16){this.step=0;this.bar++;if(this.pendBpm){this.bpm=this.pendBpm;this.pendBpm=0}}}
-  /* Lab > Hush > Deep: the held breath loses its low end and sinks back, more so on its last beat, so the drop's sub lands on empty air. The ending still plays in full, only quieter. tick() opens it again on the next bar that isn't a held breath */
-  deep(s,t){const f=this.r.hpass.frequency,g=this.r.hgain.gain;if(s===0){f.cancelScheduledValues(t);g.cancelScheduledValues(t);f.setTargetAtTime(240,t,.06);g.setTargetAtTime(.7,t,.08);this.r.cutUp=1}if(s===12){f.setTargetAtTime(400,t,.03);g.setTargetAtTime(.5,t,.03)}}
   /* the beat of nothing before a drop that didn't come from a build, with something in it most of the time */
   gapFill(t){const f=DARK?9:Math.random()*8|0,q=this.s16;if(DARK){if(chance(.5))[0,2,3].forEach(i=>this.d('rim',0,t+i*q,.6));else this.d('drip',0,t,.6)}
     if(f===0)this.fx('scratch',t,.9);if(f===1){this.fx('pon',t,.9);this.fx('pon',t+q*2,1,1.19)}if(f===2)[0,1,2,3].forEach(i=>this.snare(t+i*q,.5+.15*i,1));if(f===3)this.fx('suck',t,.9,.85/(q*4));if(f===4)this.fx('zap',t,.8);
@@ -814,7 +796,7 @@ class Seq{
     else{if(s%[4,2,1][B]===0)this.snare(t,g,1);if(hi)this.fx('snare',t+this.s16/2,g)}}
   /* the held breath: one bar, then the drop */
   hush(k,s,t){if(s===0){this.quiet(t);this.vis(t,'iyo',k);this.fx('taiko',t,.6)}
-    if(ENDS[k]){for(const e of ENDS[k])if(e[0]===s)this.bassEv(e,t,this.r.hit,.8)}else if(k==='horn'){if(s===0)this.fx('horn',t,.45,1,this.r.hit)}else if(k==='scratch'){if([0,3,6,8,10,12].includes(s)){this.fx('scratch',t,.75,s%4?1.25:.9);this.vis(t,'kick')}}else if(k==='laser'){if([0,2,4,6,8,9,10,11,12,13].includes(s))this.fx('zap',t,.5,.8+.05*s)}else if(k==='hoho'){if(s===0)this.fx('ho',t,.95)}else if(k==='clock'){if([0,4,8,10,12,13].includes(s)){this.fx('pon',t,.75,s%8===0?.8:1.2);this.vis(t,'kick')}if(s===8)this.fx('suck',t,.7,.85/(this.s16*8))}else if(s===0)this.fx('iyo',t,.72,1.5/(this.s16*14));
+    if(ENDS[k]){for(const e of ENDS[k])if(e[0]===s)this.bassEv(e,t,this.r.hit,.92)}else if(k==='horn'){if(s===0)this.fx('horn',t,.55,1,this.r.hit);if(s===12)this.fx('taiko',t,.25),this.vis(t,'kick')}else if(k==='scratch'){if([0,3,6,8,10,12].includes(s)){this.fx('scratch',t,.95,s%4?1.25:.9);this.vis(t,'kick')}}else if(k==='laser'){if([0,2,4,6,8,9,10,11,12,13].includes(s))this.fx('zap',t,.5,.8+.05*s)}else if(k==='hoho'){if(s===0)this.fx('ho',t,.95)}else if(k==='clock'){if([0,4,8,10,12,13].includes(s)){this.fx('pon',t,.75,s%8===0?.8:1.2);this.vis(t,'kick')}if(s===8)this.fx('suck',t,.7,.85/(this.s16*8))}else if(s===0)this.fx('iyo',t,.84,1.5/(this.s16*14));
     if(s===14){this.fx('pon',t,1);this.vis(t,'pon')}}
   lead(s,t){this.hush('iyo',s,t)}
 }
@@ -841,7 +823,7 @@ const DARK_IDS=['deep','midnight','wobbler','steppa','ghost','dubplate'];for(con
 const ALL_DROPS=[...DROP_IDS,...DARK_IDS],isDice=id=>id==='gacha'||id==='dubplate'||id==='gift';
 const DCH={Fm:[65,68,72],Eb:[63,67,70],Db:[61,65,68],Gb:[61,66,70],Bbm:[61,65,70],Cm:[60,63,67],Ab:[60,63,68],F5:[60,65,72],F4:[58,60,65]},DPAD={Fm:[53,60,63,67],Db:[49,56,60,65],Bbm:[53,58,61,72],Gb:[54,58,61,65],Eb:[51,58,60,67],Cm:[48,55,58,63],Ab:[51,56,60,67],F5:[53,60,65,72],F4:[53,58,60,65]};
 const PITCHED=['skank','melo','pluck','pad','mist','haze','rasp'],/* sounds made to the tempo */TIMED=['skank','melo','pluck','siren','drip','rimx','pad','mist','haze','gust','clank','thud','rasp'],dj=(s,m,bpm,key=TONIC)=>{const k=PITCHED.includes(s)?key:0,ms=s==='pad'||s==='mist'?DPAD[m]:DCH[m];return {k:`d|${s}|${m}|${bpm||0}${k?'|'+k:''}`,t:'dub',s,m:typeof m==='number'?m+k:0,ms:ms&&ms.map(x=>x+k),gap:bpm?45/bpm:0,d:bpm?240/bpm:0}};
-const DKIT=[['dkick',0],['dsnare',0],['rim',0],['wood',0],['conga',0],['conga',1],['shk',0],['dhat',0],['dopen',0],['spin',0],['bowl',0],['surface',0],['surface',1]],DTEMPO=[['rimx',0],['siren',0],['drip',0]];
+const DKIT=[['dkick',0],['dsnare',0],['rim',0],['wood',0],['conga',0],['conga',1],['shk',0],['dhat',0],['dopen',0],['spin',0],['bowl',0],['surface',0],['surface',1]],DTEMPO=[['rimx',0],['siren',0],['drip',0],['gust',0],['thud',0]];
 const dkit=bpm=>DKIT.map(([s,m])=>dj(s,m)).concat(DTEMPO.map(([s,m])=>dj(s,m,bpm)));
 /* bass phrasing: long notes and holes */
 const BL=[[[0,6],[8,2],[10,6]],[[0,8],[10,2],[12,4]],[[0,4],[6,2],[8,8]],[[0,3],[3,3],[6,2],[8,6]],[[2,6],[8,4],[14,2]],[[0,8],[8,8]],[[0,2],[2,2],[6,2],[8,6],[14,2]],[[0,6],[11,5]],[[0,8]],[[0,4],[8,4],[14,2]]];
@@ -936,8 +918,8 @@ Object.assign(Seq.prototype,{
     this.lv=1;if(left>4){if(re)return;if(s%4===2)this.d('shk',0,t,.1+.25*u);if(left<7&&s===12)this.d('rimx',0,t,.2+.2*u);return}
     if(s%(b===2?1:2)===0)this.d('shk',0,t,.22+.12*b+.012*s);if(s%[8,4,2][b]===0)this.d('rim',0,t,.2+.11*b);if(s%4===0&&b)this.d('dkick',0,t,.26+.14*b),this.vis(t,'kick');
     if(s===8&&b&&C.lead==='siren')this.d('siren',0,t,.36+.1*b,this.r.music);if(C.lead==='arp'&&b&&s%2===0)this.d('pluck',DNOTE[(s/2+b*3)%8],t,.24+.08*b,this.r.music);if(b===2&&s>11)this.d('conga',s&1,t,.5+.05*s)},
-  /* a bar of almost nothing: crackle, one bowl, then the weight */
-  dHush(s,t){if(s===0){this.tl=0;this.quiet(t,.05);this.vis(t,'iyo','dark');this.d('bowl',0,t,.6,this.r.hit);this.surf(t,1)}if(s===6)this.d('drip',0,t,.4,this.r.hit);if(s===12||s===14)this.d('rim',0,t,.6),this.vis(t,'kick')},
+  /* a bar of almost nothing: crackle, one bowl, a boom, air being drawn in, then the weight */
+  dHush(s,t){if(s===0){this.tl=0;this.quiet(t,.05);this.vis(t,'iyo','dark');this.d('bowl',0,t,.8,this.r.hit);this.d('thud',0,t,.85,this.r.hit);this.d('gust',0,t,1.5,this.r.hit);this.surf(t,1)}if(s===6)this.d('drip',0,t,.5,this.r.hit);if(s===8)this.d('thud',0,t,.5,this.r.hit);if(s===12||s===14)this.d('rim',0,t,.8),this.vis(t,'kick')},
   /* pull it back, selecta: silence, spinback, same tune from the top */
   wheel(now){if(!this.song.get(this.scene)||this.wh)return false;const w=this.wh=this.step>9?2:1,r=this.r;for(const b of[r.drum,r.music,r.pat]){b.gain.cancelScheduledValues(now);b.gain.setTargetAtTime(0,now,.02)}this.back=[.9,.75,1];r.play(Bank.get(dj('spin',0).k),now,r.hit,1.1);this.vis(now,'wheel',w);return true}
 });
@@ -957,7 +939,7 @@ const XMAS_IDS=['sleigh','krampus','naughty','carol','coal','gift'];SEASONS.xmas
 const XM=()=>SEASON==='xmas'&&!DARK;
 /* Joy is its own sound at Christmas (xjoy): a choir singing JOY over the growl, with a bell on the J. It keeps the name */
 Object.assign(SOUNDS,{krampus:['Krampus','ガルルァ'],jingle:['Jingle','リンリン'],xjoy:['Joy','ジョイ!']});
-const XSOUNDS=['krampus','jingle','xjoy'];CLEAN_SET.add('xjoy');
+const XSOUNDS=['krampus','jingle','xjoy'];
 /* the glockenspiel plays the carols, the church bell rings in breakdowns and drops. Both are rendered once and pitched to the key as they play */
 Object.assign(KB,{glock:[65,72,79,86],toll:[53,65],timp:[38,44],choir:[55,62,69]});Object.assign(TONE_G,{glock:.55,toll:.6,timp:.8,choir:.5});
 const XCORE=['jingle','shake','sleigh','ho','whip','hoof','tree'].map(fx).concat(['glock','toll','timp','choir'].flatMap(i=>KB[i].map(m=>toneJob(i,m))));
@@ -1068,11 +1050,11 @@ const KRAMPUS_END=[[0,6,'krampus',-5,.667],[6,4,'krampus',0,1],[10,2,'krampus',3
  P.gapFill=function(t){if(!XM())return gapFill.call(this,t);const f=Math.random()*5|0,q=this.s16;if(f===0)this.fx('whip',t,.9);if(f===1)[0,2].forEach(i=>this.fx('whip',t+i*q,.6+.2*i));if(f===2)[0,1,2,3].forEach(i=>this.fx('shake',t+i*q,.4+.15*i));if(f===3)this.fx('tree',t,.7);if(f===4)[0,1,2,3].forEach(i=>this.tone('timp',41,t+i*q,.3+.12*i))};
  /* the held breath before the drop. HO HO HO stays as it was; the new ones end on the crack of the whip. Any HO is always all three, never cut short */
  P.hush=function(k,s,t){if(!XM()||!XENDS.includes(k))return hush.call(this,k,s,t);const q=this.s16;
-  if(s===0){this.quiet(t);this.vis(t,'iyo',k);this.tone('timp',41,t,.6)}
+  if(s===0){this.quiet(t);this.vis(t,'iyo',k);/* the build's low cut is still on the music here, which left the bells and the tree with no body */const tl=this.r.tilt.frequency;tl.cancelScheduledValues(t);tl.setTargetAtTime(20,t,.01);this.tone('timp',41,t,.6)}
   if(k==='krampus'){for(const e of KRAMPUS_END)if(e[0]===s)this.bassEv(e,t,this.r.hit,.8)}
   else if(k==='whip'){if(s===0){this.fx('sleigh',t,.5);this.fx('whip',t,.7)}if(s===2)this.r.play(Bank.get('fx|ho'),t,this.r.hit,.9)}
-  else if(k==='peal'){if(s%2===0&&s<14)this.tone('toll',PEAL[s>>1],t,.42)}
-  else if(k==='tree'){if(s===0)this.fx('shake',t,.6);if(s===2)this.fx('tree',t,.8);if(s===8)this.fx('whip',t,.6)}
+  else if(k==='peal'){if(s%2===0&&s<14){this.tone('toll',PEAL[s>>1],t,.55);this.tone('timp',41,t,.4+.04*s)}}
+  else if(k==='tree'){if(s===0)this.fx('shake',t,.6);if(s===2)this.fx('tree',t,1.2);if(s===8)this.fx('whip',t,.7);if(s>3&&s<14)this.tone('timp',41,t,.3+.06*s)}
   if(s===14){this.fx('whip',t,.95);this.vis(t,'pon','whip')}};
  /* the build-up itself: nothing like the usual. Timpani instead of taiko, sleigh bells, hooves, timpani or church bells instead of a snare roll, a choir or the carol speeding up on top, and a riser of sleigh bells and voices */
  P.build=function(s,t){const C=this.song.sc.build;if(!XM()||!C.xmas)return build.call(this,s,t);
@@ -1450,8 +1432,7 @@ Object.assign(Stage,{
 const $=i=>document.getElementById(i),el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.textContent=h;return e},clone=x=>JSON.parse(JSON.stringify(x));
 const COL={yoi:'#ff3d8b',growl:'#ff2d46',chain:'#ff7a00',screech:'#12cbe8',wob:'#7338ff',tear:'#e3122f',gun:'#ffb300',metal:'#b9c3cc',laser:'#ffe100',vox:'#ff8fb3',dive:'#2f6bff',stab:'#c8ff00',sub:'#88888a',krampus:'#24d36b',jingle:'#ffd23f',xjoy:'#ff4d7d',deep:'#404042',slide:'#5c5c5e',lfo:'#a82c1a',reese:'#818183',hollow:'#a07c2c'};
 const KEY='filth.v1';let save={};try{save=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
-/* Bass and audio are saved under new names since 1.28, so everyone starts on Original and Balanced once (Ed) */
-CLEAN=save.bass==='clean';DEEP_HUSH=save.hush!==false;SNARL_ON=save.snarl!==false;
+/* audio is saved under a new name (buf) since 1.28, so everyone starts on Balanced once (Ed) */
 const own=(id,d)=>d&&Array.isArray(d.ev)&&(d.lock||d.lock===undefined&&!isDice(id)&&!PRESETS[id].dark&&JSON.stringify([d.drums,d.ev,d.kit||PRESETS[id].kit])!==JSON.stringify([PRESETS[id].drums,PRESETS[id].ev,PRESETS[id].kit]));
 const kept={};for(const id of ALL_DROPS){const d=save.drops&&save.drops[id];if(own(id,d)||isDice(id)&&!PRESETS[id].dark&&d&&Array.isArray(d.ev)&&d.ev.length)kept[id]={...d,drums:DRUMS[d.drums]?d.drums:PRESETS[id].drums,kit:KITS[d.kit]?d.kit:PRESETS[id].kit,lock:!isDice(id)||!!d.lock}}
 /* Filthmas comes on by itself from December 1 to January 6, unless the player has switched it on or off themselves */
@@ -1460,7 +1441,7 @@ const inSeason=(d=>d.getMonth()===11||d.getMonth()===0&&d.getDate()<=6)(new Date
 for(const id of XMAS_IDS)if(kept[id])kept[id].ev=kept[id].ev.map(e=>e[2]==='yoi'?[e[0],e[1],'xjoy',e[3],e[4]]:e);
 const song=new Song({armed:lightIds()[0],bpm:save.bpm>=110&&save.bpm<=175?save.bpm:140,drops:kept,fat:save.fat!==false,audio:['playback','balanced','interactive'].includes(save.buf)?save.buf:'balanced'});
 let bufPick=song.audio;
-const store=()=>{try{localStorage.setItem(KEY,JSON.stringify({bpm:song.bpm,drops:Object.fromEntries(ALL_DROPS.map(id=>[id,{...song.drops[id],lock:!!song.drops[id].lock}])),fat:song.fat,buf:bufPick,bass:CLEAN?'clean':'original',hush:DEEP_HUSH,snarl:SNARL_ON,season:seasonPick||undefined}))}catch(e){}};
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify({bpm:song.bpm,drops:Object.fromEntries(ALL_DROPS.map(id=>[id,{...song.drops[id],lock:!!song.drops[id].lock}])),fat:song.fat,buf:bufPick,season:seasonPick||undefined}))}catch(e){}};
 
 let mr=null,cur='Drops',shown='idle',labId=lightIds()[0],sel=null;
 /* every visit starts in its own key */
@@ -1672,7 +1653,7 @@ const tabs=[...document.querySelectorAll('nav button')];function tab(n){tabs.for
 
 /* ---- drop lab ---- */
 let labBar=0,brush={s:'growl',r:2,n:0},hist=[];const NOTE=['F','F♯','G','A♭','A','B♭','B','C','D♭','D','E♭','E'];
-function labMode(){$('labDrop').textContent=$('drums').textContent=$('kit').textContent='';for(const k in KITS)$('kit').append(new Option(KITS[k]+' kit',k));$('kit').hidden=DARK;$('cleanRow').hidden=DARK;$('snarlRow').hidden=DARK;for(const id of ids())$('labDrop').append(new Option(PRESETS[id].name,id));for(const d in DRUMS)if((DRUMS[d][5]|0)===+DARK)$('drums').append(new Option(DRUMS[d][0],d));[...$('pal').children].forEach(b=>b.hidden=DEEP.includes(b.dataset.s)!==DARK||XSOUNDS.includes(b.dataset.s)&&!XM()||b.dataset.s==='yoi'&&XM());brush.s=DARK?'deep':XM()?'krampus':'growl'}
+function labMode(){$('labDrop').textContent=$('drums').textContent=$('kit').textContent='';for(const k in KITS)$('kit').append(new Option(KITS[k]+' kit',k));$('kit').hidden=DARK;for(const id of ids())$('labDrop').append(new Option(PRESETS[id].name,id));for(const d in DRUMS)if((DRUMS[d][5]|0)===+DARK)$('drums').append(new Option(DRUMS[d][0],d));[...$('pal').children].forEach(b=>b.hidden=DEEP.includes(b.dataset.s)!==DARK||XSOUNDS.includes(b.dataset.s)&&!XM()||b.dataset.s==='yoi'&&XM());brush.s=DARK?'deep':XM()?'krampus':'growl'}
 for(let i=0;i<4;i++){const b=el('button','chip','Bar '+(i+1));b.onclick=()=>{labBar=i;sel=null;drawLab()};$('bars').append(b)}
 for(const s in SOUNDS){const b=el('button','chip',SOUNDS[s][0]);b.dataset.s=s;b.style.setProperty('--c',COL[s]);b.onclick=()=>{brush.s=s;if(sel)edit(()=>{sel[2]=s});else audition([0,4,s,brush.n,brush.r]);drawLab()};$('pal').append(b)}
 for(const[r,n]of RATES){const b=el('button','chip',n);b.dataset.r=r;b.onclick=()=>{brush.r=r;if(sel)edit(()=>{sel[4]=r});drawLab()};$('rates').append(b)}
@@ -1698,12 +1679,6 @@ const nudge=d=>{const v=Math.max(-12,Math.min(24,(sel?sel[3]:brush.n)+d));brush.
 $('lock').onclick=()=>{if(D().lock){D().lock=false;song.onuse(labId)}else hold();store();drawLab();paint()};
 const BUF={smooth:'playback',balanced:'balanced',snappy:'interactive'},setBuf=(a,go,visit)=>{song.audio=a;if(!visit)bufPick=a;for(const k in BUF)$(k).setAttribute('aria-pressed',BUF[k]===a);store();if(go&&ctx){if(on)swapAudio();else reopen()}};for(const k in BUF)$(k).onclick=()=>setBuf(BUF[k],true);
 const setSub=f=>{song.fat=f;$('fat').setAttribute('aria-pressed',f);$('lean').setAttribute('aria-pressed',!f);sub();store()};$('fat').onclick=()=>setSub(true);$('lean').onclick=()=>setSub(false);
-/* Bass: Clean or Original for the growls. The other version keeps playing until the chosen one is rendered */
-const setClean=(v,go)=>{CLEAN=v;$('clean').setAttribute('aria-pressed',v);$('gritty').setAttribute('aria-pressed',!v);store();if(!go||!ctx)return;if(seq&&seq.scene&&seq.scene!=='lead')seq.load(seq.scene,true);loadAll();if(on)shout(v?'Clean bass. Give it a few seconds.':'Original grit. Give it a few seconds.',2400)};$('clean').onclick=()=>setClean(true,true);$('gritty').onclick=()=>setClean(false,true);
-/* Lab switches for trying the drops by ear: Hush (the held breath before a drop) and Snarl (the basses' mids). Both take effect at once */
-const pair=(a,b,v)=>{$(a).setAttribute('aria-pressed',!v);$(b).setAttribute('aria-pressed',v)};
-const setHush=v=>{DEEP_HUSH=v;pair('hushN','hushD',v);store()};$('hushN').onclick=()=>setHush(false);$('hushD').onclick=()=>setHush(true);
-const setSnarl=v=>{SNARL_ON=v;pair('snarlOff','snarlOn',v);store();if(rig)rig.snarl(v,ctx.currentTime)};$('snarlOff').onclick=()=>setSnarl(false);$('snarlOn').onclick=()=>setSnarl(true);
 
 /* ---- tempo: the new speed is rendered first, then swaps in on a bar line ---- */
 const loader=new Seq({},song);let bpmT=0,want=song.bpm;function tempo(d){want=Math.max(110,Math.min(175,want+d));$('bpm').textContent=want;$('bpmBox').classList.add('wait');clearTimeout(bpmT);bpmT=setTimeout(()=>{const s=new Seq({},song);s.bpm=want;const id=seq&&seq.scene&&seq.scene!=='lead'?seq.scene:song.armed;s.load(song.armed,true);s.load(id,true);const w=want,poll=()=>{if(w!==want)return;if(!s.ready(id))return setTimeout(poll,120);song.bpm=w;loader.bpm=w;if(seq)seq.pendBpm=w;loadAll();store();$('bpmBox').classList.remove('wait');paint()};poll()},450)}
@@ -1785,7 +1760,7 @@ function setSeason(v){v=v||null;if(v===SEASON)return;seasonPick=v||'off';const w
 $('xmas').onclick=()=>setSeason(SEASON?null:'xmas');
 function loadAll(){const s=new Seq({},song);if(XM())XCORE.forEach(j=>Bank.need(j));for(const h of HITS){if(h[0]!=='fx')Bank.need(hitJob(h));if(!DARK&&h[0]!=='tone')Bank.need(echoJob(h))}for(const id of ALL())s.load(id);for(const id of ALL())if(song.nxt[id])s.load(id,false,song.nxt[id])}
 openAudio();for(const id of ALL())if(!song.get(id).lock)song.nxt[id]=freshAny(id);
-playIcon();$('bpm').textContent=song.bpm;setSub(song.fat);setBuf(song.audio);setClean(CLEAN);setHush(DEEP_HUSH);setSnarl(SNARL_ON);dress();labMode();drawPads();tab('Drops');tint('idle');Stage.init($('cv'));Bank.boot(ctx.sampleRate);loader.load(ids()[0]);CORE.forEach(j=>Bank.need(j));loadAll();paint();
+playIcon();$('bpm').textContent=song.bpm;setSub(song.fat);setBuf(song.audio);dress();labMode();drawPads();tab('Drops');tint('idle');Stage.init($('cv'));Bank.boot(ctx.sampleRate);loader.load(ids()[0]);CORE.forEach(j=>Bank.need(j));loadAll();paint();
 if(document.fonts&&document.fonts.load)document.fonts.load('40px "Dela Gothic One"',Object.values(SOUNDS).map(s=>s[1]).join('')+'ゴドいよぉぉ〜ポンプーカキュッ!').catch(()=>{});
 idle();requestAnimationFrame(frame);
 if(location.hash==='#debug')window.FM={Bank,song,setDark,setSeason,get season(){return SEASON},boss,setAuto,get auto(){return auto},get dark(){return DARK},get seq(){return seq},get ctx(){return ctx},get swp(){return swp},heard,get rig(){return rig},start,stop,launch,hit,fxOn,fxOff,mp3,Slip,get take(){return take}};
