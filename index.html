@@ -121,7 +121,7 @@ button:disabled{opacity:.4}.lbl{font-size:15px;min-width:48px}
     <div class="row" id="cleanRow"><span class="lbl">Bass</span><button class="chip" id="clean" aria-pressed="false">Clean</button><button class="chip" id="gritty" aria-pressed="true">Original</button></div>
     <div class="row"><span class="lbl">Hush</span><button class="chip" id="hushN" aria-pressed="false">Normal</button><button class="chip" id="hushD" aria-pressed="true">Deep</button></div>
     <div class="row" id="snarlRow"><span class="lbl">Snarl</span><button class="chip" id="snarlOff" aria-pressed="false">Off</button><button class="chip" id="snarlOn" aria-pressed="true">On</button></div>
-    <span>Version 1.30</span>
+    <span>Version 1.31</span>
   </div>
 </div>
 <div id="fx" aria-label="Hold effects"></div>
@@ -1417,16 +1417,28 @@ let mr=null,cur='Drops',shown='idle',labId=lightIds()[0],sel=null;
 TONIC=pick(TONICS);
 let ctx=null,rig=null,seq=null,live=null,on=false,dest=null,Q=[],growler=null;
 /* A larger audio buffer rides out a busy phone without pops; a smaller one makes pads faster. Balanced is the middle. */
-function openAudio(){const C=window.AudioContext||window.webkitAudioContext,o={latencyHint:song.audio};ctx=new C(o);if(ctx.sampleRate<44100||ctx.sampleRate>48000){ctx.close();ctx=new C({...o,sampleRate:48000})}if(Bank.map.size&&ctx.sampleRate!==Bank.sr){ctx.close();ctx=new C({...o,sampleRate:Bank.sr})}try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}dest=null;mount()}
-function reopen(){ctx.close();ctx=null;stale=false;openAudio();ctx.resume()}
-/* a dropout makes the audio clock slip behind the real one; three slips in half a minute and the next play uses the big buffer, for the rest of this visit only (Ed: the hold effects don't work well on it) */
-let stale=false;const Slip={base:null,low:Infinity,n:0,at:[],reset(){this.base=null;this.low=Infinity;this.n=0;this.at=[]},
-  see(real,audio){this.low=Math.min(this.low,real-audio);if(++this.n<10)return false;const s=this.base==null?0:this.low-this.base;this.base=this.low;this.low=Infinity;this.n=0;if(s>.007&&s<.5)this.at.push(real);this.at=this.at.filter(x=>real-x<30);return this.at.length>2}};
-setInterval(()=>{if(!on||document.hidden||!ctx||ctx.state!=='running'){Slip.reset();return}if(song.audio!=='playback'&&Slip.see(performance.now()/1000,ctx.currentTime)){Slip.reset();setBuf('playback',false,true);stale=true;shout('Your phone’s sweating. Smooth audio from the next play.',3200)}},200);
+function openAudio(){const C=window.AudioContext||window.webkitAudioContext,o={latencyHint:song.audio};ctx=new C(o);if(ctx.sampleRate<44100||ctx.sampleRate>48000){ctx.close();ctx=new C({...o,sampleRate:48000})}if(Bank.map.size&&ctx.sampleRate!==Bank.sr){ctx.close();ctx=new C({...o,sampleRate:Bank.sr})}try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}ctx.hint=song.audio;dest=null;mount()}
+function reopen(){ctx.close();ctx=null;openAudio();ctx.resume()}
+/* change the buffer while playing (Ed: without stopping the music). A new context starts up beside the old one, and on the next bar line where nothing long is hanging (no riser, half a pad, rewind, crossfade, psych-out, held effect or finger on the growl pad) the sequencer moves over to it. The two are lined up by what reaches the ears, and the old one rings out, then closes. If the new one can't start, the change waits for the next play (start() reopens the audio when ctx.hint isn't the chosen setting) */
+const lagOf=c=>(c.outputLatency||0)+(c.baseLatency||0);let swp=null;
+function dropSwap(){if(swp){swp.n.close();swp=null}}
+function swapAudio(){dropSwap();if(ctx.hint===song.audio)return;if(mr){shout('The new audio setting starts after this recording.',2600);return}
+  const C=window.AudioContext||window.webkitAudioContext;try{const n=new C({latencyHint:song.audio,sampleRate:ctx.sampleRate});n.hint=song.audio;n.resume();swp={n,q:seq,old:ctx,t0:performance.now()}}catch(e){}}
+/* called before every bar's first sixteenth is scheduled; true once the music has moved */
+function swapNow(){const{n,q,old}=swp,was=rig;if(mr){dropSwap();return false}
+  if(!(n.state==='running'&&n.currentTime>.1)){if(performance.now()-swp.t0>8000)dropSwap();return false}
+  if(q.wh||q.pre||DARK&&q.bar%2||was.cutUp||q.scene==='build'&&(q.rz||q.tl||q.end()-q.bar<=4)||Object.values(held).some(Boolean)||growler.voices.size||was.spin&&was.spin.L>q.t-.05)return false;
+  const d=heard(n)-heard(old),t=q.t;q.quiet(t,.15);if(q.sg)q.sg.gain.setTargetAtTime(0,t,.4);q.sg=q.sv=null;
+  swp=null;ctx=n;dest=null;mount();shots=[];q.r=rig;q.t+=d;for(const e of Q)e[0]+=d;Slip.reset();
+  was.vol.gain.setTargetAtTime(0,t,PRESETS[q.scene]&&!DARK?.06:.4);setTimeout(()=>{was.vol.disconnect();old.close()},6500);return true}
+/* a dropout makes the audio clock slip behind the real one; five slips in half a minute and it switches to the big buffer at once (swapAudio), for the rest of this visit only (Ed: the hold effects don't work well on it, and three slips was too eager) */
+const Slip={base:null,low:Infinity,n:0,at:[],reset(){this.base=null;this.low=Infinity;this.n=0;this.at=[]},
+  see(real,audio){this.low=Math.min(this.low,real-audio);if(++this.n<10)return false;const s=this.base==null?0:this.low-this.base;this.base=this.low;this.low=Infinity;this.n=0;if(s>.007&&s<.5)this.at.push(real);this.at=this.at.filter(x=>real-x<30);return this.at.length>4}};
+setInterval(()=>{if(!on||document.hidden||!ctx||ctx.state!=='running'){Slip.reset();return}if(song.audio!=='playback'&&Slip.see(performance.now()/1000,ctx.currentTime)){Slip.reset();setBuf('playback',true,true);shout('Your phone’s sweating, so it’s on Smooth audio now.',3200)}},200);
 function wake(){if(!ctx)openAudio();if(ctx.state!=='running')ctx.resume()}
 function mount(){rig=new Rig(ctx,DARK);if(mr&&dest)rig.vol.connect(dest);sub();growler=new Hand(rig)}
 /* what is reaching your ears right now; smooths over the buffer's coarse clock */
-function heard(){try{const o=ctx.getOutputTimestamp&&ctx.getOutputTimestamp();if(o&&o.contextTime>0&&o.performanceTime>0)return Math.min(ctx.currentTime,o.contextTime+(performance.now()-o.performanceTime)/1000)}catch(e){}return ctx.currentTime-(ctx.outputLatency||0)}
+function heard(c=ctx){try{const o=c.getOutputTimestamp&&c.getOutputTimestamp();if(o&&o.contextTime>0&&o.performanceTime>0)return Math.min(c.currentTime,o.contextTime+(performance.now()-o.performanceTime)/1000)}catch(e){}return c.currentTime-(c.outputLatency||0)}
 function revive(){const old=rig;for(const k in held){held[k]=null;$('f-'+k).classList.remove('on')}if(growler)growler.stopAll();old.vol.disconnect();mount();shots=[];if(seq)seq.r=rig}
 function sub(){if(rig)rig.shelf.gain.setTargetAtTime(song.fat?DARK?2:2.5:-5,ctx.currentTime,.02)}
 for(const ev of['pointerup','click','touchend','keydown'])addEventListener(ev,()=>wake(),{capture:true,passive:true});
@@ -1455,8 +1467,8 @@ function shout(s,ms=2400){$('mc').classList.remove('ask');$('askYes').hidden=tru
 /* ---- transport ---- */
 const ICON={play:'<svg viewBox="0 0 20 20" fill="currentColor"><path d="M3 1l16 9-16 9z"/></svg>',stop:'<svg viewBox="0 0 20 20" fill="currentColor"><path d="M2 2h16v16H2z"/></svg>'};
 const playIcon=()=>{$('play').innerHTML=on?ICON.stop:ICON.play;$('play').setAttribute('aria-label',on?'Stop':'Play')};
-function start(id){if(stale&&!on)reopen();wake();if(on)return launch(id);const old=rig;mount();old.vol.disconnect();Q=[];seq=new Seq(rig,song);seq.vis=(t,...a)=>Q.push([t,a]);if(auto){boss.reset();seq.auto=boss}
-  const drop=PRESETS[id];if(drop){song.armed=id;seq.after=id}seq.load(id,true);seq.next=drop?'lead':id;seq.t=ctx.currentTime+.12;on=true;Bank.gentle=true;playIcon();paint()}
+function start(id,ring){if(ctx&&ctx.hint!==song.audio&&!on&&!ring)reopen();wake();if(on)return launch(id);const old=rig;mount();old.vol.disconnect();Q=[];seq=new Seq(rig,song);seq.vis=(t,...a)=>Q.push([t,a]);if(auto){boss.reset();seq.auto=boss}
+  const drop=PRESETS[id];if(drop){song.armed=id;seq.after=id}seq.load(id,true);seq.next=drop?'lead':id;seq.t=ctx.currentTime+.12;on=true;Bank.gentle=true;playIcon();paint();if(ring)swapAudio()}
 function stop(keep){if(!keep)setAuto(false,true);if(!on)return;on=false;Bank.gentle=false;Bank.pump();const r=rig;r.vol.gain.setTargetAtTime(0,ctx.currentTime,.02);setTimeout(()=>r.vol.disconnect(),260);mount();seq=null;Q=[];Stage.on('scene','idle');shown='idle';tint('idle');count(0);document.querySelectorAll('#clock i.on').forEach(i=>i.classList.remove('on'));playIcon();paint();idle()}
 /* In a build-up (or one that is queued) the first tap picks the drop and a second tap drops early. Tapping Build-up again keeps it climbing. */
 function launch(id){if(!on)return start(id);
@@ -1475,7 +1487,7 @@ tonicReady=bpm=>nextJobs(bpm).every(j=>Bank.map.has(j.k));
 setInterval(()=>{if(NEXT_TONIC==null)NEXT_TONIC=pick(TONICS.filter(k=>k!==TONIC));if(Bank.q.length)return;let n=0;for(const j of nextJobs((seq||loader).bpm))if(!Bank.need(j)&&++n>=4)break},1000);
 function tidy(){if(Bank.map.size<420)return;const s=seq||loader,live=new Set(CORE.concat(DARK?dkit(song.bpm):[],XM()?XCORE:[],HITS.map(h=>hitJob(h)),DARK?[]:HITS.filter(h=>h[0]!=='tone').map(h=>echoJob(h)),NEXT_TONIC==null?[]:nextJobs(s.bpm)).map(j=>j.k));for(const id of ALL())for(const c of[song.get(id),song.nxt[id]])s.jobsOf(id,c).forEach(j=>live.add(j.k));if(spare)s.jobsOf('intro',spare).forEach(j=>live.add(j.k));for(const k of [...live])if(!Bank.map.has(k)){const a=Bank.alt(k);if(a)live.add(a)}for(const k of [...Bank.map.keys()])if(!live.has(k))Bank.map.delete(k)}
 function count(n,to){const c=$('count');c.lastElementChild.textContent=!to?'to the drop':DARK?to==='break'?'to dubwise':'to the fog':to==='break'?'to the breakdown':'to the intro';c.hidden=!n;if(n&&+c.dataset.n!==n){c.firstElementChild.textContent=n;c.classList.toggle('hot',n<=4);c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop')}c.dataset.n=n}
-setInterval(()=>{if(!on||!ctx||ctx.state!=='running')return;const now=ctx.currentTime,ahead=document.hidden?1.6:.2+2*(ctx.baseLatency||.01);if(seq.t<now-.25)seq.t=now+.05;while(on&&seq.t<now+ahead)seq.tick()},25);
+setInterval(()=>{if(swp&&(!on||seq!==swp.q||ctx!==swp.old))dropSwap();if(!on||!ctx||ctx.state!=='running')return;const now=ctx.currentTime,ahead=(document.hidden?1.6:.2+2*(ctx.baseLatency||.01))+(swp?.15+Math.max(0,lagOf(swp.n)-lagOf(ctx)):0);if(seq.t<now-.25)seq.t=now+.05;while(on&&seq.t<now+ahead){if(swp&&seq.step===0&&swapNow())return;seq.tick()}},25);
 
 /* ---- pads ---- */
 const pad=(id,n,j,c,cls='')=>{const b=el('button','pad '+cls);b.dataset.id=id;b.style.setProperty('--c',c);b.append(el('span','j',j),el('span','n',n),el('span','tag','Next'),el('span','p'),el('span','k'));b.setAttribute('aria-label',n);return b};
@@ -1634,7 +1646,7 @@ $('reset').onclick=()=>{snap();sel=null;song.drops[labId]=isDice(labId)||DARK?fr
 $('clear').onclick=()=>{snap();sel=null;D().ev=D().ev.filter(v=>v[0]>>4!==labBar);hold();store();drawLab()};$('del').onclick=()=>{if(sel){snap();D().ev=D().ev.filter(v=>v!==sel);sel=null;hold();store();drawLab()}};
 const nudge=d=>{const v=Math.max(-12,Math.min(24,(sel?sel[3]:brush.n)+d));brush.n=v;if(sel)edit(()=>{sel[3]=v});drawLab()};$('up').onclick=()=>nudge(1);$('down').onclick=()=>nudge(-1);
 $('lock').onclick=()=>{if(D().lock){D().lock=false;song.onuse(labId)}else hold();store();drawLab();paint()};
-const BUF={smooth:'playback',balanced:'balanced',snappy:'interactive'},setBuf=(a,go,visit)=>{song.audio=a;if(!visit)bufPick=a;for(const k in BUF)$(k).setAttribute('aria-pressed',BUF[k]===a);store();if(go&&ctx){stop();reopen()}};for(const k in BUF)$(k).onclick=()=>setBuf(BUF[k],true);
+const BUF={smooth:'playback',balanced:'balanced',snappy:'interactive'},setBuf=(a,go,visit)=>{song.audio=a;if(!visit)bufPick=a;for(const k in BUF)$(k).setAttribute('aria-pressed',BUF[k]===a);store();if(go&&ctx){if(on)swapAudio();else reopen()}};for(const k in BUF)$(k).onclick=()=>setBuf(BUF[k],true);
 const setSub=f=>{song.fat=f;$('fat').setAttribute('aria-pressed',f);$('lean').setAttribute('aria-pressed',!f);sub();store()};$('fat').onclick=()=>setSub(true);$('lean').onclick=()=>setSub(false);
 /* Bass: Clean or Original for the growls. The other version keeps playing until the chosen one is rendered */
 const setClean=(v,go)=>{CLEAN=v;$('clean').setAttribute('aria-pressed',v);$('gritty').setAttribute('aria-pressed',!v);store();if(!go||!ctx)return;if(seq&&seq.scene&&seq.scene!=='lead')seq.load(seq.scene,true);loadAll();if(on)shout(v?'Clean bass. Give it a few seconds.':'Original grit. Give it a few seconds.',2400)};$('clean').onclick=()=>setClean(true,true);$('gritty').onclick=()=>setClean(false,true);
@@ -1650,7 +1662,7 @@ $('slower').onclick=()=>tempo(-5);$('faster').onclick=()=>tempo(5);
 /* ---- recording ---- */
 let chunks=[],take=null,recT=0,player=null;const mmss=s=>`${s/60|0}:${String(s%60|0).padStart(2,'0')}`;
 $('rec').onclick=()=>{wake();if(mr){mr.stop();return}if(!window.MediaRecorder){shout('This browser can’t record. Try Chrome.');return}const type=['audio/webm;codecs=opus','audio/mp4','audio/webm'].find(t=>MediaRecorder.isTypeSupported(t));dest=dest||ctx.createMediaStreamDestination();try{mr=new MediaRecorder(dest.stream,type?{mimeType:type,audioBitsPerSecond:256000}:{})}catch(e){shout('Recording is blocked here.');return}
-  rig.vol.connect(dest);chunks=[];recT=ctx.currentTime;$('take').hidden=true;mr.ondataavailable=e=>e.data.size&&chunks.push(e.data);mr.onstop=()=>{const b=new Blob(chunks,{type:mr.mimeType});take={blob:b,len:ctx.currentTime-recT};mr=null;try{rig.vol.disconnect(dest)}catch(e){}$('rec').classList.remove('on');$('rec').setAttribute('aria-pressed',false);if(!b.size){shout('Nothing got recorded.');return}$('takeMsg').textContent='Your take, '+mmss(take.len);$('take').hidden=false};mr.start(1000);$('rec').classList.add('on');$('rec').setAttribute('aria-pressed',true);shout('Tape’s rolling. Go nuts.')};
+  rig.vol.connect(dest);chunks=[];recT=ctx.currentTime;$('take').hidden=true;mr.ondataavailable=e=>e.data.size&&chunks.push(e.data);mr.onstop=()=>{const b=new Blob(chunks,{type:mr.mimeType});take={blob:b,len:ctx.currentTime-recT};mr=null;try{rig.vol.disconnect(dest)}catch(e){}$('rec').classList.remove('on');$('rec').setAttribute('aria-pressed',false);if(!b.size){shout('Nothing got recorded.');return}$('takeMsg').textContent='Your take, '+mmss(take.len);$('take').hidden=false;if(on)swapAudio()};mr.start(1000);$('rec').classList.add('on');$('rec').setAttribute('aria-pressed',true);shout('Tape’s rolling. Go nuts.')};
 $('takePlay').onclick=()=>{if(player){player.pause();player=null;$('takePlay').textContent='Play';return}stop();player=new Audio(URL.createObjectURL(take.blob));player.onended=()=>{player=null;$('takePlay').textContent='Play'};player.play().catch(()=>shout('Playback got blocked. Tap again.'));$('takePlay').textContent='Stop'};
 $('takeToss').onclick=()=>{if(player){player.pause();player=null;$('takePlay').textContent='Play'}take=null;$('take').hidden=true};
 let dl=null;if(window.claude&&claude.use)claude.use('downloads').then(d=>{dl=d});
@@ -1708,7 +1720,7 @@ function windDown(){const r=rig,q=seq,c=ctx,t=c.currentTime+.03,T=Math.min(1.3,M
 function setDark(v){if(v===DARK)return;const was=on,keep=auto,clang=Bank.get('pad'+bassJob([0,4,'metal',0,2],song.bpm).k);const at=on?windDown():0;DARK=v;document.documentElement.classList.toggle('dark',v);dress();
   for(const n of['intro','break','build']){song.sc[n]=n==='intro'&&spare&&!!spare.dark===v?spare:freshAny(n);song.nxt[n]=null;song.used[n]=0}spare=null;song.armed=labId=ids()[0];sel=null;hist=[];for(const id of ALL())if(!song.get(id).lock&&!song.nxt[id])song.nxt[id]=freshAny(id);
   voiceNames();$('f-crush').firstChild.textContent=v?'Dub echo':'Crush';$('xy').querySelector('p').textContent=v?'Drag to play the sub. Up opens it. Add fingers for chords.':'Drag to growl. Up opens the mouth. Add fingers for chords.';Stage.night=v;Stage.words.length=0;Stage.size();Stage.flick=1;labMode();drawPads();loadAll();mount();const ring=()=>{if(clang&&ctx.state==='running')rig.play(clang,ctx.currentTime+.02,rig.hit,.7)};tint('idle');if(cur==='Lab')drawLab();paint();
-  if(was){const go=()=>{if(DARK!==v||on)return;if(!loader.ready('intro')){setTimeout(go,120);return}start('intro');ring();if(at>ctx.currentTime+.08)seq.t=at};go()}else{ring();idle();if(keep)setAuto(false,true)}}
+  if(was){const go=()=>{if(DARK!==v||on)return;if(!loader.ready('intro')){setTimeout(go,120);return}start('intro',true);ring();if(at>ctx.currentTime+.08)seq.t=at};go()}else{ring();idle();if(keep)setAuto(false,true)}}
 {const st=$('stage');let h=0,x0=0,y0=0;const off=()=>{clearInterval(h);h=0;Stage.hold=0};st.addEventListener('pointerdown',e=>{if(e.target.closest('#take,#auto,#xmas,#mc button')||fingers.size>1)return;x0=e.clientX;y0=e.clientY;const t=performance.now();clearInterval(h);h=setInterval(()=>{if(fingers.size>1){off();return}const p=(performance.now()-t)/1300;Stage.hold=Math.min(1,p);if(p>=1){off();try{navigator.vibrate&&navigator.vibrate(70)}catch(_){}setDark(!DARK)}},40)});for(const ev of['pointerup','pointercancel','pointerleave'])st.addEventListener(ev,off);st.addEventListener('pointermove',e=>{if(h&&Math.hypot(e.clientX-x0,e.clientY-y0)>28)off()})}
 /* names, labels and hits for whichever mode and season is on */
 /* the Growl pad's three voices: their own in the second mode and at Christmas */
@@ -1726,7 +1738,7 @@ openAudio();for(const id of ALL())if(!song.get(id).lock)song.nxt[id]=freshAny(id
 playIcon();$('bpm').textContent=song.bpm;setSub(song.fat);setBuf(song.audio);setClean(CLEAN);setHush(DEEP_HUSH);setSnarl(SNARL_ON);dress();labMode();drawPads();tab('Drops');tint('idle');Stage.init($('cv'));Bank.boot(ctx.sampleRate);loader.load(ids()[0]);CORE.forEach(j=>Bank.need(j));loadAll();paint();
 if(document.fonts&&document.fonts.load)document.fonts.load('40px "Dela Gothic One"',Object.values(SOUNDS).map(s=>s[1]).join('')+'ゴドいよぉぉ〜ポンプーカキュッ!').catch(()=>{});
 idle();requestAnimationFrame(frame);
-if(location.hash==='#debug')window.FM={Bank,song,setDark,setSeason,get season(){return SEASON},boss,setAuto,get auto(){return auto},get dark(){return DARK},get seq(){return seq},get ctx(){return ctx},get rig(){return rig},start,stop,launch,hit,fxOn,fxOff,mp3,Slip,get take(){return take}};
+if(location.hash==='#debug')window.FM={Bank,song,setDark,setSeason,get season(){return SEASON},boss,setAuto,get auto(){return auto},get dark(){return DARK},get seq(){return seq},get ctx(){return ctx},get swp(){return swp},heard,get rig(){return rig},start,stop,launch,hit,fxOn,fxOff,mp3,Slip,get take(){return take}};
 }
 </script>
 </body></html>
