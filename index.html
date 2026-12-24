@@ -118,7 +118,7 @@ button:disabled{opacity:.4}.lbl{font-size:15px;min-width:48px}
     <div class="row"><span class="lbl">Drums</span><select id="drums" aria-label="Drum pattern"></select><select id="kit" aria-label="Drum kit"></select></div>
     <div class="row"><span class="lbl">Sub</span><button class="chip" id="fat" aria-pressed="true">Fat</button><button class="chip" id="lean" aria-pressed="false">Phone speaker</button></div>
     <div class="row"><span class="lbl">Audio</span><button class="chip" id="smooth" aria-pressed="false">Smooth</button><button class="chip" id="balanced" aria-pressed="true">Balanced</button><button class="chip" id="snappy" aria-pressed="false">Fastest</button></div>
-    <span>Version 1.36</span>
+    <span>Version 1.37</span>
   </div>
 </div>
 <div id="fx" aria-label="Hold effects"></div>
@@ -1537,7 +1537,9 @@ function start(id,ring){if(ctx&&ctx.hint!==song.audio&&!on&&!ring)reopen();wake(
   const drop=PRESETS[id];if(drop){song.armed=past.drop=id;seq.after=id}else past.open=id;store();seq.load(id,true);seq.next=drop?'lead':id;seq.t=ctx.currentTime+.12;on=true;Bank.gentle=true;playIcon();paint();if(ring)swapAudio()}
 /* Play: a new set each time. The drop from the last one is swapped for another, unless it's still waiting to be heard */
 function play(){if(song.used[song.armed])song.armed=cue();start(opener())}
-function stop(keep){if(!keep)setAuto(false,true);if(!on)return;on=false;Bank.gentle=false;Bank.pump();const r=rig;r.vol.gain.setTargetAtTime(0,ctx.currentTime,.02);setTimeout(()=>r.vol.disconnect(),260);mount();seq=null;Q=[];Stage.on('scene','idle');shown='idle';tint('idle');count(0);document.querySelectorAll('#clock i.on').forEach(i=>i.classList.remove('on'));playIcon();paint();idle()}
+/* the Foreman's flourishes light the effect buttons from the queue: when the queue is dropped, put out any that no finger is holding */
+const fxLights=()=>{for(const k in FX)$('f-'+k).classList.toggle('on',!!held[k])};
+function stop(keep){if(!keep)setAuto(false,true);if(!on)return;on=false;fxLights();Bank.gentle=false;Bank.pump();const r=rig;r.vol.gain.setTargetAtTime(0,ctx.currentTime,.02);setTimeout(()=>r.vol.disconnect(),260);mount();seq=null;Q=[];Stage.on('scene','idle');shown='idle';tint('idle');count(0);document.querySelectorAll('#clock i.on').forEach(i=>i.classList.remove('on'));playIcon();paint();idle()}
 /* In a build-up (or one that is queued) the first tap picks the drop and a second tap drops early. Tapping Build-up again keeps it climbing. */
 function launch(id){if(!on)return start(id);
   /* nothing has played yet, or only the pick-up bar before a drop: the last press wins, and pressing the same thing twice never cancels it (that left nothing to play at all) */
@@ -1555,7 +1557,7 @@ song.onuse=(id,turned)=>{if(id==='intro'&&song.sc.intro.style)past.style=song.sc
 const nextJobs=bpm=>{const s=new Seq({},song);s.bpm=bpm;return ALL().flatMap(id=>s.jobsOf(id,song.get(id),NEXT_TONIC)).concat(HITS.filter(h=>h[0]!=='fx').flatMap(h=>DARK||h[0]==='tone'?[hitJob(h,NEXT_TONIC)]:[hitJob(h,NEXT_TONIC),echoJob(h,NEXT_TONIC)]))};
 tonicReady=bpm=>nextJobs(bpm).every(j=>Bank.map.has(j.k));
 setInterval(()=>{if(NEXT_TONIC==null)NEXT_TONIC=pick(TONICS.filter(k=>k!==TONIC));if(Bank.q.length)return;let n=0;for(const j of nextJobs((seq||loader).bpm))if(!Bank.need(j)&&++n>=4)break},1000);
-function tidy(){if(Bank.map.size<420)return;const s=seq||loader,live=new Set(CORE.concat(DARK?dkit(song.bpm):[],XM()?XCORE:[],HITS.map(h=>hitJob(h)),DARK?[]:HITS.filter(h=>h[0]!=='tone').map(h=>echoJob(h)),NEXT_TONIC==null?[]:nextJobs(s.bpm)).map(j=>j.k));for(const id of ALL())for(const c of[song.get(id),song.nxt[id]])s.jobsOf(id,c).forEach(j=>live.add(j.k));if(spare)s.jobsOf('intro',spare).forEach(j=>live.add(j.k));for(const k of [...Bank.map.keys()])if(!live.has(k))Bank.map.delete(k)}
+function tidy(){if(Bank.map.size<420)return;const s=seq||loader,live=new Set(CORE.concat(DARK?dkit(song.bpm):[],DARK?[]:XCORE,HITS.map(h=>hitJob(h)),DARK?[]:HITS.filter(h=>h[0]!=='tone').map(h=>echoJob(h)),NEXT_TONIC==null?[]:nextJobs(s.bpm)).map(j=>j.k));for(const id of ALL())for(const c of[song.get(id),song.nxt[id]])s.jobsOf(id,c).forEach(j=>live.add(j.k));for(const c of[spare,spareX&&spareX.c])if(c)s.jobsOf('intro',c).forEach(j=>live.add(j.k));for(const k of [...Bank.map.keys()])if(!live.has(k))Bank.map.delete(k)}
 function count(n,to){const c=$('count');c.lastElementChild.textContent=!to?'to the drop':DARK?to==='break'?'to dubwise':'to the fog':to==='break'?'to the breakdown':'to the intro';c.hidden=!n;if(n&&+c.dataset.n!==n){c.firstElementChild.textContent=n;c.classList.toggle('hot',n<=4);c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop')}c.dataset.n=n}
 /* one bad sixteenth must never stop the music: if a tick throws, report it once and carry on from the next one */
 let badTicks=0;function safeTick(q){const t=q.t,s=q.step;try{q.tick()}catch(e){if(!badTicks++)setTimeout(()=>{throw e});if(q.t===t){q.t+=q.s16;if(q.step===s&&++q.step>15){q.step=0;q.bar++}}if(!q.scene&&!q.next)q.next='break'}}
@@ -1743,10 +1745,12 @@ function paint(){const s=seq||loader,bld=on&&(seq.scene==='build'&&!seq.next||se
   if(id!=='intro'&&id!=='build'){const J=s.jobs(id),n=J.filter(j=>Bank.get(j.k)).length;b.classList.toggle('load',n<J.length);b.style.setProperty('--p',J.length?n/J.length*100+'%':'100%')}})}
 let pt=0;Bank.onload=()=>{if(!pt)pt=setTimeout(()=>{pt=0;paint()},120)};
 for(let i=0;i<16;i++)$('clock').append(el('i'));const clock=[...$('clock').children];
-const buf=new Float32Array(1024);let last=0,slow=.016,lastQ=3,tips=0;
+const buf=new Float32Array(1024);let last=0,slow=.016,lastQ=3,upQ=-99,capTop=1.6,tips=0;
 function frame(ms){requestAnimationFrame(frame);const now=ms/1000,dt=Math.min(.1,now-last);last=now;let env=0;
   if(ctx&&rig){const t=heard();Q.sort((a,b)=>a[0]-b[0]);while(Q.length&&Q[0][0]<=t){const[,a]=Q.shift();event(...a)}rig.ears.getFloatTimeDomainData(buf);let s=0,p=0,y=0;if(DARK){/* sub barely moves from sample to sample, so at night weigh the body of the note too */for(let i=0;i<1024;i++){y+=.012*(buf[i]-y);const d=buf[i]-y;s+=.11*buf[i]*buf[i]+.5*d*d}}else for(let i=1;i<1024;i++){const d=buf[i]-buf[i-1]*.96;s+=d*d}Stage.hand=growler.voices.size>0||shots.some(x=>ctx.currentTime<x.end&&ctx.currentTime>=x.t);if(Number.isFinite(s))env=Math.min(1,Math.sqrt(s/1024)*3.1);else revive()}
-  slow=slow*.97+dt*.03;if(slow>.026&&now-lastQ>2&&Stage.cap>1){Stage.cap=Math.max(1,Stage.cap-.35);Stage.size();lastQ=now}
+  /* slow frames: draw at a lower resolution, and go back up once it's smooth again (rendering a new set of sounds slows a phone for a few seconds). If going up made it slow, stay down */
+  slow=slow*.97+dt*.03;if(slow>.026&&now-lastQ>2&&Stage.cap>1){const c=Math.max(1,Stage.cap-.35);if(now-upQ<20&&!Bank.wait.size)capTop=c;Stage.cap=c;Stage.size();lastQ=now}
+  else if(Stage.cap<capTop&&slow<.019&&now-lastQ>6&&!Bank.wait.size){Stage.cap=Math.min(capTop,Stage.cap+.35);Stage.size();lastQ=upQ=now}
   Stage.draw(now,dt,env)}
 function event(type,a,b){if(type==='left'){count(a,b);return}if(type==='key')return;if(type==='auto'){const s=boss_(a);if(s)shout(s,2600);return}if(type==='plan'){paint();return}if(type==='autofx'){$('f-'+a).classList.toggle('on',!!b||!!held[a]);return}
   if(type==='bar')stuck(a);if(type==='scene'){if(a==='build'&&!auto&&tips++<2)setTimeout(()=>shown==='build'&&shout('Tap a drop to pick it. Tap it again to drop early!',4200),60);shown=a;tint(a);paint();if(a==='lead')store();else mc(PRESETS[a]?'drop':a,PRESETS[a]?1500:2800);if(cur==='Lab'&&PRESETS[a]&&labId!==a){labId=a;sel=null;drawLab()}}
@@ -1773,31 +1777,41 @@ $('play').onclick=()=>on?stop():play();
 /* ---- go ---- */
 const ALL=()=>[...new Set([song.armed,opener(),'break','build','intro',...ids()])];
 /* the secret switch: hold the character until the lights go out */
-/* the other mode's intro, rendered ahead while nothing else is, so switching modes mid-tune can come straight in */
-let spare=null;setInterval(()=>{if(spare&&!!spare.dark!==DARK||!ctx||Bank.q.length||Bank.wait.size)return;if(!spare){DARK=!DARK;try{spare=freshAny('intro')}finally{DARK=!DARK}}new Seq({},song).jobsOf('intro',spare).forEach(j=>Bank.need(j))},2500);
-/* switching modes while playing: the old tune winds down like a tape stopping, still playing into the slowdown, and the new mode's intro comes in where it stops */
-function windDown(){const r=rig,q=seq,c=ctx,t=c.currentTime+.03,T=Math.min(1.3,Math.max(.8,q.s16*8)),d=r.tpD.delayTime;
-  on=false;Bank.gentle=false;q.vis=()=>{};q.auto=null;q.song=Object.assign(Object.create(Song.prototype),song,{sc:{...song.sc},nxt:{...song.nxt},used:{...song.used}});
+/* intros rendered ahead while nothing else is, so a switch mid-tune can come straight in: the other mode's (spare) and the other season's (spareX, with the Christmas core sounds). Asked for again every time, because a new key or tempo needs new ones */
+let spare=null,spareX=null;const as=(d,se,f)=>{const D=DARK,S=SEASON;DARK=d;SEASON=se;try{return f()}finally{DARK=D;SEASON=S}};
+const xJobs=()=>XCORE.concat(new Seq({},song).jobsOf('intro',spareX.c)),xReady=()=>!!spareX&&spareX.s!==SEASON&&xJobs().every(j=>Bank.get(j.k));
+function prepX(first){if(!spareX||spareX.s===SEASON){const o=SEASON?null:'xmas';spareX={s:o,c:as(false,o,()=>freshAny('intro'))}}xJobs().forEach(j=>Bank.need(j,first))}
+setInterval(()=>{if(!ctx||Bank.q.length||Bank.wait.size)return;if(!spare||!!spare.dark===DARK)spare=as(!DARK,SEASON,()=>freshAny('intro'));new Seq({},song).jobsOf('intro',spare).forEach(j=>Bank.need(j));if(!DARK)prepX()},2500);
+/* switching modes or seasons while playing: the old tune winds down like a tape stopping, still playing into the slowdown (in its own mode, season and key), and the new intro comes in where it stops */
+function windDown(){const r=rig,q=seq,c=ctx,dk=DARK,se=SEASON,t=c.currentTime+.03,T=Math.min(1.3,Math.max(.8,q.s16*8)),d=r.tpD.delayTime;
+  on=false;Bank.gentle=false;fxLights();q.vis=()=>{};q.auto=q.next=null;q.turns=()=>false;const idle=!q.scene;q.song=Object.assign(Object.create(Song.prototype),song,{onuse:null,sc:{...song.sc},nxt:{...song.nxt},used:{...song.used}});
   r.tDry.gain.cancelScheduledValues(t);r.tDry.gain.setTargetAtTime(0,t,.006);r.tpOut.gain.cancelScheduledValues(t);r.tpOut.gain.setTargetAtTime(1,t,.006);
   d.cancelScheduledValues(t);d.setValueAtTime(0,t);for(let i=1;i<=48;i++){const u=T*i/48;d.linearRampToValueAtTime(u-u*u/(2*T),t+u)}r.vol.gain.setTargetAtTime(0,t+T*.72,.08);
-  const h=setInterval(()=>{if(c.currentTime>t+T){clearInterval(h);return}while(q.t<c.currentTime+.25)q.tick()},40);setTimeout(()=>r.vol.disconnect(),(T+.8)*1000);
-  seq=null;Q=[];shown='idle';count(0);document.querySelectorAll('#clock i.on').forEach(i=>i.classList.remove('on'));playIcon();return t+T}
-function setDark(v){if(v===DARK)return;const was=on,keep=auto,clang=Bank.get('pad'+bassJob([0,4,'metal',0,2],song.bpm).k);const at=on?windDown():0;DARK=v;document.documentElement.classList.toggle('dark',v);dress();
+  /* a second switch before the new intro's first note: nothing to wind down, so the next intro takes its place */
+  if(!idle){const h=setInterval(()=>{if(c.currentTime>t+T){clearInterval(h);return}as(dk,se,()=>{while(q.t<c.currentTime+.25)safeTick(q)})},40)}setTimeout(()=>r.vol.disconnect(),(T+.8)*1000);
+  seq=null;Q=[];shown='idle';count(0);document.querySelectorAll('#clock i.on').forEach(i=>i.classList.remove('on'));playIcon();return idle?q.t:t+T}
+/* the new intro, where the old tune stops or as soon as it's rendered. `coming` is set while it waits, and another switch made meanwhile takes over from it, so quick taps never leave the music off */
+let coming=0;function comeIn(at,ring,c=ctx){clearTimeout(coming);coming=0;if(on)return;if(!loader.ready('intro')){loader.load('intro',true);coming=setTimeout(comeIn,120,at,ring,c);return}start('intro',true);ring();if(c===ctx&&at>ctx.currentTime+.08)seq.t=at}
+function setDark(v){if(v===DARK)return;const was=on||!!coming,keep=auto,clang=Bank.get('pad'+bassJob([0,4,'metal',0,2],song.bpm).k);const at=on?windDown():0;DARK=v;document.documentElement.classList.toggle('dark',v);dress();
   for(const n of['intro','break','build']){song.sc[n]=n==='intro'&&spare&&!!spare.dark===v?spare:freshAny(n);song.nxt[n]=null;song.used[n]=0}spare=null;song.armed=labId=cue();sel=null;hist=[];for(const id of ALL())if(!song.get(id).lock&&!song.nxt[id])song.nxt[id]=freshAny(id);
   voiceNames();$('f-crush').firstChild.textContent=v?'Dub echo':'Crush';$('xy').querySelector('p').textContent=v?'Drag to play the sub. Up opens it. Add fingers for chords.':'Drag to growl. Up opens the mouth. Add fingers for chords.';Stage.night=v;Stage.words.length=0;Stage.size();Stage.flick=1;labMode();drawPads();loadAll();mount();const ring=()=>{if(clang&&ctx.state==='running')rig.play(clang,ctx.currentTime+.02,rig.hit,.7)};tint('idle');if(cur==='Lab')drawLab();paint();
-  if(was){const go=()=>{if(DARK!==v||on)return;if(!loader.ready('intro')){setTimeout(go,120);return}start('intro',true);ring();if(at>ctx.currentTime+.08)seq.t=at};go()}else{ring();idle();if(keep)setAuto(false,true)}}
+  if(was)comeIn(at,ring);else{ring();idle();if(keep)setAuto(false,true)}}
 {const st=$('stage');let h=0,x0=0,y0=0;const off=()=>{clearInterval(h);h=0;Stage.hold=0};st.addEventListener('pointerdown',e=>{if(e.target.closest('#take,#auto,#xmas,#mc button')||fingers.size>1)return;x0=e.clientX;y0=e.clientY;const t=performance.now();clearInterval(h);h=setInterval(()=>{if(fingers.size>1){off();return}const p=(performance.now()-t)/1300;Stage.hold=Math.min(1,p);if(p>=1){off();try{navigator.vibrate&&navigator.vibrate(70)}catch(_){}setDark(!DARK)}},40)});for(const ev of['pointerup','pointercancel','pointerleave'])st.addEventListener(ev,off);st.addEventListener('pointermove',e=>{if(h&&Math.hypot(e.clientX-x0,e.clientY-y0)>28)off()})}
 /* names, labels and hits for whichever mode and season is on */
 /* the Growl pad's three voices: their own in the second mode and at Christmas */
 function voiceNames(){[...$('voices').children].forEach((b,i)=>b.textContent=(DARK?['Wobble','Reese','Siren']:XM()?['Krampus','Jingle','Choir']:['Growl','Screech','Robot'])[i])}
 function dress(){const xm=XM();voiceNames();document.documentElement.classList.toggle('xmas',xm);$('xmas').setAttribute('aria-pressed',SEASON==='xmas');document.querySelector('h1').textContent=DARK?'Bass knight':xm?'Filthmas':'Filth Factory';
   $('cv').setAttribute('aria-label',DARK?'The oni DJ in a samurai helm, his mask opening with the bass':xm?'The oni DJ in a Santa hat with his horns through it, his mouth opening with the bass':'A masked oni DJ whose mouth opens with the bass');HITS=DARK?DARK_HITS:lightHits();Stage.season=SEASON}
-/* the season switch. Like the secret one, it stops the music, swaps the drops, hits, setup sections and look, and starts again from an intro if it was playing */
-function setSeason(v){v=v||null;if(v===SEASON)return;seasonPick=v||'off';const was=on&&!DARK,keep=auto;if(was)stop(true);SEASON=v;dress();store();if(DARK)return;
-  for(const n of['intro','break','build']){song.sc[n]=freshAny(n);song.nxt[n]=null;song.used[n]=0}song.armed=labId=cue();sel=null;hist=[];for(const id of ALL())if(!song.get(id).lock&&!song.nxt[id])song.nxt[id]=freshAny(id);
-  Stage.words.length=0;Stage.flick=.6;labMode();drawPads();loadAll();tint('idle');if(cur==='Lab')drawLab();paint();idle();const b=v&&ctx&&ctx.state==='running'&&Bank.get('fx|sleigh');if(b)rig.play(b,ctx.currentTime+.02,rig.hit,.6);
-  if(was){const go=()=>SEASON===v&&!on&&(loader.ready('intro')?start('intro'):setTimeout(go,120));setTimeout(go,300)}else if(keep)setAuto(false,true)}
-$('xmas').onclick=()=>setSeason(SEASON?null:'xmas');
+/* the season switch. Like the secret one, it swaps the drops, hits, setup sections and look, and a tune that's playing winds down into the new season's intro. If that intro isn't rendered yet (just after the page opens, or a new key), the old tune plays on until it is, for 8 seconds at most, and another tap calls it off */
+let seasonT=0,seasonTo=null;const seasonBtn=()=>$('xmas').setAttribute('aria-pressed',(seasonT?seasonTo:SEASON)==='xmas');
+function setSeason(v,since){v=v||null;clearTimeout(seasonT);seasonT=0;if(v===SEASON){seasonBtn();return}
+  if(on&&!DARK&&!xReady()){const t0=since||performance.now();if(performance.now()-t0<8000){prepX(true);seasonTo=v;seasonT=setTimeout(setSeason,120,v,t0);seasonBtn();return}}
+  seasonPick=v||'off';const was=(on||!!coming)&&!DARK,keep=auto,at=on&&!DARK?windDown():0,pre=spareX&&spareX.s===v?spareX.c:null;SEASON=v;spareX=null;dress();store();if(DARK){spare=null;return}
+  for(const n of['intro','break','build']){song.sc[n]=n==='intro'&&pre?pre:freshAny(n);song.nxt[n]=null;song.used[n]=0}song.armed=labId=cue();sel=null;hist=[];for(const id of ALL())if(!song.get(id).lock&&!song.nxt[id])song.nxt[id]=freshAny(id);
+  Stage.on('scene','idle');Stage.words.length=0;Stage.flick=.6;labMode();drawPads();loadAll();if(was)mount();tint('idle');if(cur==='Lab')drawLab();paint();
+  const ring=()=>{const b=v&&ctx&&ctx.state==='running'&&Bank.get('fx|sleigh');if(b)rig.play(b,ctx.currentTime+.02,rig.hit,.6)};
+  if(was)comeIn(at,ring);else{ring();idle();if(keep)setAuto(false,true)}}
+$('xmas').onclick=()=>setSeason((seasonT?seasonTo:SEASON)?null:'xmas');
 function loadAll(){const s=new Seq({},song);if(XM())XCORE.forEach(j=>Bank.need(j));for(const h of HITS){if(h[0]!=='fx')Bank.need(hitJob(h));if(!DARK&&h[0]!=='tone')Bank.need(echoJob(h))}for(const id of ALL())s.load(id);for(const id of ALL())if(song.nxt[id])s.load(id,false,song.nxt[id])}
 openAudio();for(const id of ALL())if(!song.get(id).lock)song.nxt[id]=freshAny(id);
 playIcon();$('bpm').textContent=song.bpm;setSub(song.fat);setBuf(song.audio);dress();labMode();drawPads();tab('Drops');tint('idle');Stage.init($('cv'));Bank.boot(ctx.sampleRate);loader.load(song.armed);CORE.forEach(j=>Bank.need(j));loadAll();paint();
