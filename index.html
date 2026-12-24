@@ -118,7 +118,7 @@ button:disabled{opacity:.4}.lbl{font-size:15px;min-width:48px}
     <div class="row"><span class="lbl">Drums</span><select id="drums" aria-label="Drum pattern"></select><select id="kit" aria-label="Drum kit"></select></div>
     <div class="row"><span class="lbl">Sub</span><button class="chip" id="fat" aria-pressed="true">Fat</button><button class="chip" id="lean" aria-pressed="false">Phone speaker</button></div>
     <div class="row"><span class="lbl">Audio</span><button class="chip" id="smooth" aria-pressed="false">Smooth</button><button class="chip" id="balanced" aria-pressed="true">Balanced</button><button class="chip" id="snappy" aria-pressed="false">Fastest</button></div>
-    <span>Version 1.34</span>
+    <span>Version 1.35</span>
   </div>
 </div>
 <div id="fx" aria-label="Hold effects"></div>
@@ -584,8 +584,10 @@ const PROGS=[['Db','Eb','Cm','Fm'],['Fm','Db','Ab','Eb'],['Fm','Db','Eb','Ab'],[
 const PENTA=[65,68,70,72,75,77,80,82,84,87],RH=[[0,3,6,8,10,14],[0,4,6,10,12],[0,6,8,14],[0,2,4,8,12,14],[0,3,6,9,12,14],[0,8,12],[0,2,3,6,8,11,14],[0,6,12],[0,4,8,10,12,14]];
 function melody(prog,sparse){const R=sparse?RH.filter(r=>r.length<6):RH,rA=pick(R),rB=pick(R),walk=()=>rA.concat(rB).map(()=>pick([-2,-1,-1,1,1,2])),wA=walk(),wB=walk(),k0=2+(Math.random()*4|0);
   return [0,1,2,3,4,5,6,7].map(b=>{const r=b%4===3?rB:rA,w=b%4===3?wB:wA,c=prog[b%4],T=CH[c][0].map(m=>m%12);let k=k0;return r.map((s,i)=>{if(i)k=Math.max(0,Math.min(9,k+w[i]));let m=PENTA[k];if(s%8===0){let d=0;while(!T.includes((m+d)%12))d=d>0?-d:1-d;m+=d}else if(c==='C'&&m%12===3)m++;return [s,b>3&&m<78?m+12:m]})})}
+/* six ways to open, never the same one twice running (ui.js remembers the last one from visit to visit) */
+const INTROS=['war','solo','tease','march','beat','haze'];let lastIntro=null;
 const roll={
-  intro(){const prog=pick(PROGS),inst=pick(['koto','koto','bell','flute']);return {style:pick(['war','solo','tease','march']),prog,inst,mel:melody(prog,inst==='flute'),tk:pick([[0,3,6,10,14],[0,6,8,11,14],[0,2,3,8,10,11],[0,4,7,10,12,13]])}},
+  intro(){const prog=pick(PROGS),inst=pick(['koto','koto','bell','flute']);return {style:lastIntro=pick(INTROS.filter(x=>x!==lastIntro)),prog,inst,mel:melody(prog,inst==='flute'),tk:pick([[0,3,6,10,14],[0,6,8,11,14],[0,2,3,8,10,11],[0,4,7,10,12,13]])}},
   break(){const prog=pick(PROGS),inst=pick(['koto','koto','bell','flute']);return {feel:pick(['air','half','pump','taiko','arp']),prog,inst,mel:melody(prog,inst==='flute')}},
   build(){const prog=pick(PROGS);return {prog,inst:pick(['koto','bell']),mel:melody(prog),arp:pick(['koto','bell','koto']),roll:pick(['straight','gallop','triplet','taiko','kick','stutter','clap']),end:pick(['iyo','iyo','demon','clock','horn','scratch','laser']),up:pick([0,1,2,3]),rise:pick(['up','up','siren','rev']),lift:pick([0,0,'growl','yoi'])}}};
 const fresh=id=>roll[id]?roll[id]():vary(id);
@@ -665,12 +667,16 @@ class Rig{
 }
 
 /* ----- the song: what each section is now, and what it turns into next ----- */
-class Song{constructor(o={}){this.bpm=140;this.armed='yoi';this.drops={};this.sc={};this.nxt={};this.used={};Object.assign(this,o);for(const id of ALL_DROPS)if(!this.drops[id])this.drops[id]=PRESETS[id].dark||isDice(id)?freshAny(id):JSON.parse(JSON.stringify({kit:PRESETS[id].kit,drums:PRESETS[id].drums,ev:PRESETS[id].ev}));for(const id in roll)if(!this.sc[id])this.sc[id]=roll[id]()}
+/* the written version of a drop, and the one a visit starts on: now and then the written one, usually a new roll, so a drop doesn't open with the same notes every time the app does */
+const written=id=>JSON.parse(JSON.stringify({kit:PRESETS[id].kit,drums:PRESETS[id].drums,ev:PRESETS[id].ev})),firstTake=id=>PRESETS[id].ev.length&&chance(.25)?written(id):freshAny(id);
+class Song{constructor(o={}){this.bpm=140;this.armed='yoi';this.drops={};this.sc={};this.nxt={};this.used={};Object.assign(this,o);for(const id of ALL_DROPS)if(!this.drops[id])this.drops[id]=firstTake(id);for(const id in roll)if(!this.sc[id])this.sc[id]=roll[id]()}
   get(id){return this.drops[id]||this.sc[id]}
   put(id,c){if(this.drops[id])this.drops[id]=c;else this.sc[id]=c}}
 
 /* ----- sequencer: works on a live context or an offline one ----- */
 const soft=n=>n==='intro'||n==='break';
+/* the calls that can open a set that starts on a drop. All made from sounds that load first */
+const LEADS=['iyo','clock','horn','scratch','laser','drums'];let lastLead=null;
 class Seq{
   constructor(rig,song){this.r=rig;this.song=song;this.bpm=song.bpm;this.step=0;this.bar=0;this.scene=null;this.next=null;this.after=null;this.t=0;this.vis=()=>{};this.gap=false;this.len=4;this.picked=false;this.rz=null;this.sw=null;this.lv=1;this.from=null;this.off=0;this.newLen=0;this.psy=null;this.b0=0;this.rush=0;this.pre=null}
   get s16(){return 15/this.bpm}
@@ -712,7 +718,7 @@ class Seq{
   /* the first two bars after: the drop's hats and percussion walk out of the room */
   trail(s,t){const F=this.from;if(!F||!F.out||this.bar>1)return;const D=this.song.get(F.id),k=.85-.28*(this.bar+s/16);if(D.dark){const b=this.bar;this.bar=F.bar+b;this.beat(D,s,t,0,k);this.bar=b;if(s===0||s===8)this.bassEv([0,8,'deep',0,1],t,null,[.31,.2,.12,.06][b*2+s/8]);if(b===0&&s===8)this.d('dsnare',0,t,.5)}
     else{const kit=this.kit;this.kit=this.kitOf(F.id);const c=DRUMS[D.drums][2][(F.bar+this.bar)%2*16+s];if(c==='h')this.fx('hat',t,(s%4?.26:.38)*k);if(c==='o')this.fx('open',t,.34*k);if(this.bar===0&&(s===0||s===10))this.fx('kick',t,.5*k);this.kit=kit}}
-  quiet(t,f=.03){for(const k of['rz','sw'])if(this[k]){this.r.cut(this[k],t,f);this[k]=null}}
+  quiet(t,f=.03){for(const k of['rz','sw','hz'])if(this[k]){this.r.cut(this[k],t,f);this[k]=null}}
   /* build-up timing. Early: drop on the next 4-bar line instead (takes hold at the next bar), or call off a psych-out that is still to come */
   early(){if(this.scene!=='build')return false;if(this.psy!=null&&this.bar<this.psy){this.len=this.psy;this.psy=null;return true}const now=this.off+this.bar,end=this.off+(this.newLen||this.len),at=Math.ceil((now+2)/4)*4;if(at>=end)return false;this.newLen=at-this.off;return true}
   /* Extend, the psych-out: this climb plays out to the line where the drop was due, fakes the drop there (fake(): the drop without its sub, rolling into a short climb), for 8 more bars, so the real drop lands on the next 8-bar line. Tapping again adds 8 more */
@@ -759,6 +765,10 @@ class Seq{
     if(y==='war'){if(C.tk.includes(s)||b===3&&s>11)this.fx('taiko',t,s%4?.27:.4,s===C.tk[C.tk.length-1]?1.2:1),this.vis(t,'kick');if(s===8)this.fx('clap',t,.5);if(s%2===0)this.fx('hat',t,.2);if(s===0&&b%2===0)this.low(0,t,.3);if(s===0&&b===0)this.chord(c,t,.24)}
     else if(y==='solo'){if(s===0){this.chord(c,t,.3);this.low(CH[c][1],t,.22)}if(this.bar>1&&s%4===2)this.fx('hat',t,.16);if(this.bar>3&&s===8)this.fx('clap',t,.3)}
     else if(y==='march'){if(s%4===0){this.fx('kick',t,.45);this.r.pump(t,.5,.07);this.vis(t,'kick')}if(s%4===2)this.fx('open',t,.22);if(s===4||s===12)this.fx('clap',t,.32);if(s===0)this.chord(c,t,.26),this.low(CH[c][1],t,.24);if(this.bar>1)this.arp(C,c,s,t,.16)}
+    /* beat: the coming drop's own drums, held back, the way a DJ starts a record */
+    else if(y==='beat'){const D=DRUMS[(this.song.get(this.song.armed)||{}).drums]||DRUMS.halftime,h=this.bar%2*16+s,k=D[1][h],o=D[2][h];if(k==='K'){this.fx('kick',t,.48);this.r.pump(t,.5,.07);this.vis(t,'kick')}if(k==='S'){this.fx('snare',t,.24);this.fx('clap',t,.28)}if(o==='h')this.fx('hat',t,s%4?.15:.21);if(o==='o')this.fx('open',t,.22);if(s===0&&this.bar>1)this.low(CH[c][1],t,.24);if(s===0&&b===0)this.chord(c,t,.22)}
+    /* haze: the tune alone in the wind, then hats, then a heartbeat under it */
+    else if(y==='haze'){if(s===0&&this.bar===0)this.hz=this.r.swell(t,this.s16*64,.3);if(s===0&&this.bar===4&&this.hz){this.r.cut(this.hz,t,.8);this.hz=null}this.line(C,s,t,.35);if(s===0){this.low(CH[c][1],t,.22);if(b%2===0)this.fx('pon',t,.4,.8)}if(this.bar>1&&s%4===2)this.fx('hat',t,.16);if(this.bar>3){if(s===0||s===10)this.fx('kick',t,.42),this.vis(t,'kick');if(s===0)this.chord(c,t,.2)}}
     /* tease: a taste of the coming drop, clear and short (never filtered), in the second half of every other bar, over the kit and the tune */
     else{const D=this.song.get(this.song.armed),p=b*16+s;if(b%2&&s>=8)for(const e of D.ev)if(e[0]===p){const x=Bank.get(bassJob(e,this.bpm).k);this.r.play(x,t,this.r.tease,this.lv*(e[2]==='stab'?.6:.85),1,Math.min(e[1],3)*this.s16)}if(s===0||s===10)this.fx('kick',t,.5),this.vis(t,'kick');if(s===8)this.fx('clap',t,.4);if(s%2===0)this.fx('hat',t,.2)}
     this.line(C,s,t,.5)}
@@ -796,9 +806,10 @@ class Seq{
     else{if(s%[4,2,1][B]===0)this.snare(t,g,1);if(hi)this.fx('snare',t+this.s16/2,g)}}
   /* the held breath: one bar, then the drop */
   hush(k,s,t){if(s===0){this.quiet(t);this.vis(t,'iyo',k);this.fx('taiko',t,.6)}
-    if(ENDS[k]){for(const e of ENDS[k])if(e[0]===s)this.bassEv(e,t,this.r.hit,.92)}else if(k==='horn'){if(s===0)this.fx('horn',t,.55,1,this.r.hit);if(s===12)this.fx('taiko',t,.25),this.vis(t,'kick')}else if(k==='scratch'){if([0,3,6,8,10,12].includes(s)){this.fx('scratch',t,.95,s%4?1.25:.9);this.vis(t,'kick')}}else if(k==='laser'){if([0,2,4,6,8,9,10,11,12,13].includes(s))this.fx('zap',t,.5,.8+.05*s)}else if(k==='hoho'){if(s===0)this.fx('ho',t,.95)}else if(k==='clock'){if([0,4,8,10,12,13].includes(s)){this.fx('pon',t,.75,s%8===0?.8:1.2);this.vis(t,'kick')}if(s===8)this.fx('suck',t,.7,.85/(this.s16*8))}else if(s===0)this.fx('iyo',t,.84,1.5/(this.s16*14));
+    if(ENDS[k]){for(const e of ENDS[k])if(e[0]===s)this.bassEv(e,t,this.r.hit,.92)}else if(k==='horn'){if(s===0)this.fx('horn',t,.55,1,this.r.hit);if(s===12)this.fx('taiko',t,.25),this.vis(t,'kick')}else if(k==='scratch'){if([0,3,6,8,10,12].includes(s)){this.fx('scratch',t,.95,s%4?1.25:.9);this.vis(t,'kick')}}else if(k==='laser'){if([0,2,4,6,8,9,10,11,12,13].includes(s))this.fx('zap',t,.5,.8+.05*s)}else if(k==='hoho'){if(s===0)this.fx('ho',t,.95)}else if(k==='drums'){const i=[4,6,8,10,11,12,13].indexOf(s);if(i>=0){this.fx('taiko',t,.14+.035*i,1+.05*i);this.vis(t,'kick')}}else if(k==='clock'){if([0,4,8,10,12,13].includes(s)){this.fx('pon',t,.75,s%8===0?.8:1.2);this.vis(t,'kick')}if(s===8)this.fx('suck',t,.7,.85/(this.s16*8))}else if(s===0)this.fx('iyo',t,.84,1.5/(this.s16*14));
     if(s===14){this.fx('pon',t,1);this.vis(t,'pon')}}
-  lead(s,t){this.hush('iyo',s,t)}
+  /* starting cold on a drop: one bar with a call in it, a different one each time */
+  lead(s,t,L=LEADS){if(s===0)lastLead=pick(L.filter(k=>k!==lastLead));this.hush(lastLead,s,t)}
 }
 /* ---------- DARK MODE: six deep tunes, dubwise intro, breakdown and build ---------- */
 let DARK=false;
@@ -928,7 +939,7 @@ Object.assign(Seq.prototype,{
  P.jobsOf=function(id,c,k){return c&&c.dark?darkJobs(c,this.bpm,k):J.call(this,id,c,k)};
  for(const[n,m]of[['intro','dIntro'],['break','dBreak'],['build','dBuild']]){const L=P[n];P[n]=function(s,t){const C=this.song.sc[n];return C.dark?this[m](C,s,t):L.call(this,s,t)}}
  const drop=P.drop;P.drop=function(s,t){const D=this.song.get(this.scene);return D.dark?this.roots(D,s,t):drop.call(this,s,t)};
- const lead=P.lead;P.lead=function(s,t){return DARK?this.dHush(s,t):lead.call(this,s,t)};
+ const lead=P.lead;P.lead=function(s,t,L){return DARK?this.dHush(s,t):lead.call(this,s,t,L)};
  P.tick=function(){if(this.wh&&this.step===0&&--this.wh===0){const r=this.r,t=this.t;[r.drum,r.music,r.pat].forEach((b,i)=>{b.gain.cancelScheduledValues(t-.02);b.gain.setTargetAtTime(this.back[i],t-.02,.004)});this.bar=0;this.vis(t,'scene',this.scene);this.land(t)}
    if(this.wh){const s=this.step;this.vis(this.t,'step',s);if(s%4===0)this.vis(this.t,'left',(this.wh-1)*4+4-(s>>2));this.t+=this.s16;if(++this.step===16){this.step=0}return}tick.call(this)};
  P.land=function(t){this.d('dkick',0,t,1);this.d('bowl',0,t,.45);this.d('dopen',0,t,.5);this.fx('impact',t,.4)}}
@@ -1078,14 +1089,16 @@ const KRAMPUS_END=[[0,6,'krampus',-5,.667],[6,4,'krampus',0,1],[10,2,'krampus',3
   else if(R==='bells'){if(s%[4,2,2][B]===0)this.tone('toll',PEAL[(B?s>>1:s>>2)%8],t,(.2+.05*b)*e);if(b===2)this.tone('glock',PEAL[s%8]+12,t,.3);if(b&&s%8===4)this.snare(t,g*.5,1)}
   else{if(s%[4,2,1][B]===0)this.fx('shake',t,g+.1*e);if(hi)this.fx('jingle',t+q/2,g);if(b&&s%8===4)this.snare(t,g*.6,1)}};
  /* breakdowns: a church bell every four bars and sleigh bells in the snow */
- P.break=function(s,t){brk.call(this,s,t);if(!XM())return;if(s%4===2)fx.call(this,'jingle',t,this.bar%8>3?.2:.12);if(s===0&&this.bar%4===0)this.tone('toll',53,t,.42)};
- P.intro=function(s,t){intro.call(this,s,t);if(!XM())return;if(s===0&&this.bar===0)this.tone('toll',53,t,.4);if(this.bar>1&&s%4===2&&this.song.sc.intro.style==='solo')fx.call(this,'jingle',t,.14)};
+ P.break=function(s,t){brk.call(this,s,t);if(!XM())return;if(s%4===2)fx.call(this,'jingle',t,this.bar%8>3?.2:.12);if(s===0&&this.bar%4===0){if(this.bar||this.from)this.tone('toll',53,t,.42);else this.ring(t,this.song.sc.break.prog[0])}};
+ /* the first thing you hear when a set opens: a church bell, a sleigh going by, a bell tree, the choir or the timpani, never the same one twice running */
+ let rang=null;P.ring=function(t,c){const k=rang=pick(['toll','sleigh','tree','choir','timp'].filter(x=>x!==rang));if(k==='toll')this.tone('toll',53,t,.42);else if(k==='choir')for(const m of CH[c][0].slice(1,4))this.tone('choir',m,t,.36);else if(k==='timp')[0,3,6].forEach(i=>this.tone('timp',i===3?48:41,t+i*this.s16,.36));else fx.call(this,k,t,.5)};
+ P.intro=function(s,t){intro.call(this,s,t);if(!XM())return;if(s===0&&this.bar===0)this.ring(t,this.song.sc.intro.prog[0]);if(this.bar>1&&s%4===2&&this.song.sc.intro.style==='solo')fx.call(this,'jingle',t,.14)};
  /* every drop lands with a bell and a long shake */
  P.go=function(id){go.call(this,id);this.xt=null;if(XM()&&PRESETS[id]){const t=this.t;fx.call(this,'sleigh',t,.5);this.tone('toll',53,t,.34)}};
  /* and so does the drop that wasn't */
  P.fake=function(s,t){fake.call(this,s,t);if(XM()&&s===0){fx.call(this,'sleigh',t,.5);this.tone('toll',53,t,.34)}};
- /* starting cold on a drop: HO HO HO instead of the kabuki call */
- P.lead=function(s,t){return XM()?this.hush('hoho',s,t):lead.call(this,s,t)}}
+ /* starting cold on a drop: HO HO HO, whole, or one of the other endings, instead of the usual calls */
+ P.lead=function(s,t){return lead.call(this,s,t,XM()?['hoho','whip','peal','tree']:undefined)}}
 /* ---------- THE FOREMAN: a continuous mix that plays itself ---------- */
 /* Every change lands where it would by hand: drops, intros and breakdowns on an 8-bar line, builds sized to reach one.
    A track is built around one drop. It comes in by an intro, a breakdown or a switch, drops, breaks down, builds, drops again,
@@ -1178,7 +1191,7 @@ const Stage={
     case'scene':s.prev=s.scene;s.lift=0;s.scene=a;s.words.length=0;s.t0=s.now;if(PRESETS[a]&&s.night){s.iyo=0;s.dark=0;s.kick=1.6;s.rings.push([s.now,1]);s.word('ズゥゥン…',1.35,PAPER,1.3)}else if(PRESETS[a]){s.inv=6;s.punch=1.25;s.shake=1;s.iyo=0;s.dark=0;s.word('ドンッ!!',1.7,s.lk(a)[1],.62)}else{s.iyo=0;s.dark=0;if(a==='break'&&PRESETS[s.prev]&&!s.night)s.word('シーン…',1.1,null,2.2)}break;
     case'kick':s.kick=1;s.punch=Math.max(s.punch,.35);break;case'snare':s.snareT=1;s.punch=Math.max(s.punch,.75);s.shake=Math.max(s.shake,.55);break;
     case'roll':s.shake=Math.max(s.shake,.28);s.kick=Math.max(s.kick,.5);break;case'bass':if(s.night){s.rings.push([s.now,.6]);if(s.rings.length>7)s.rings.shift()}s.flare=1;s.word(SOUNDS[a][1],Math.min(1.25,.72+b*.9),null,Math.min(.9,b+.12),a);break;
-    case'iyo':s.iyo=s.now||1;{const L=s.cuts[s.night?'night':s.season==='xmas'?'xmas':'main'];let v=L[Math.random()*L.length|0];if(v===s.cutV)v=L[(L.indexOf(v)+1+(Math.random()*(L.length-1)|0))%L.length];s.cutV=v}s.word({dark:'シーン…',demon:'ウラァァァ!',clock:'チッ…チッ…',hoho:'ホッホッホー!',horn:'プァーン!',scratch:'キュキュッ!',laser:'ビビビッ!',whip:'ピシッ!',peal:'ゴーン!',krampus:'ガルルァ!',tree:'キラキラ〜',timp:'ドドドド!'}[a]||'いよぉぉ〜',1.15,PAPER,1.45,'iyo');break;case'pon':s.pon=1;s.word(a==='whip'?'ピシッ!':'ポン!',1.5,'#ffe100',.3,'pon');break;case'gap':s.dark=1;break;
+    case'iyo':s.iyo=s.now||1;{const L=s.cuts[s.night?'night':s.season==='xmas'?'xmas':'main'];let v=L[Math.random()*L.length|0];if(v===s.cutV)v=L[(L.indexOf(v)+1+(Math.random()*(L.length-1)|0))%L.length];s.cutV=v}s.word({dark:'シーン…',demon:'ウラァァァ!',clock:'チッ…チッ…',hoho:'ホッホッホー!',horn:'プァーン!',scratch:'キュキュッ!',laser:'ビビビッ!',whip:'ピシッ!',peal:'ゴーン!',krampus:'ガルルァ!',tree:'キラキラ〜',timp:'ドドドド!',drums:'ドドドド!'}[a]||'いよぉぉ〜',1.15,PAPER,1.45,'iyo');break;case'pon':s.pon=1;s.word(a==='whip'?'ピシッ!':'ポン!',1.5,'#ffe100',.3,'pon');break;case'gap':s.dark=1;break;
     /* a psych-out: the drop lands for one beat, then it was a lie */
     case'psych':if(s.night){s.kick=1.6;s.rings.push([s.now,1])}else{s.inv=6;s.punch=1.25;s.shake=1}s.iyo=0;s.dark=0;s.word('ウソッ!',1.5,s.night?PAPER:'#ffe100',.9);break;
     case'bar':s.bar=a;if(s.scene==='build'&&a<3)s.word(['ゴゴゴゴ','ゴゴゴゴゴ','ドドドドド'][a],.8+.16*a,null,1.5,'rumble');break;case'step':s.step=a;break;case'lift':s.lift=Math.min(1,a);break}},
@@ -1434,16 +1447,19 @@ const COL={yoi:'#ff3d8b',growl:'#ff2d46',chain:'#ff7a00',screech:'#12cbe8',wob:'
 const KEY='filth.v1';let save={};try{save=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
 /* audio is saved under a new name (buf) since 1.28, so everyone starts on Balanced once (Ed) */
 const own=(id,d)=>d&&Array.isArray(d.ev)&&(d.lock||d.lock===undefined&&!isDice(id)&&!PRESETS[id].dark&&JSON.stringify([d.drums,d.ev,d.kit||PRESETS[id].kit])!==JSON.stringify([PRESETS[id].drums,PRESETS[id].ev,PRESETS[id].kit]));
-const kept={};for(const id of ALL_DROPS){const d=save.drops&&save.drops[id];if(own(id,d)||isDice(id)&&!PRESETS[id].dark&&d&&Array.isArray(d.ev)&&d.ev.length)kept[id]={...d,drums:DRUMS[d.drums]?d.drums:PRESETS[id].drums,kit:KITS[d.kit]?d.kit:PRESETS[id].kit,lock:!isDice(id)||!!d.lock}}
+/* only locked drops come back from the last visit. The dice drops used to as well, so they opened with the same roll again */
+const kept={};for(const id of ALL_DROPS){const d=save.drops&&save.drops[id];if(own(id,d))kept[id]={...d,drums:DRUMS[d.drums]?d.drums:PRESETS[id].drums,kit:KITS[d.kit]?d.kit:PRESETS[id].kit,lock:true}}
 /* Filthmas comes on by itself from December 1 to January 6, unless the player has switched it on or off themselves */
 const inSeason=(d=>d.getMonth()===11||d.getMonth()===0&&d.getDate()<=6)(new Date());let seasonPick=save.season==='xmas'||save.season==='off'?save.season:null;SEASON=(seasonPick?seasonPick==='xmas':inSeason)?'xmas':null;
 /* Christmas drops edited in the Lab before 1.17 used Yoi: they get the Christmas Joy */
 for(const id of XMAS_IDS)if(kept[id])kept[id].ev=kept[id].ev.map(e=>e[2]==='yoi'?[e[0],e[1],'xjoy',e[3],e[4]]:e);
-const song=new Song({armed:lightIds()[0],bpm:save.bpm>=110&&save.bpm<=175?save.bpm:140,drops:kept,fat:save.fat!==false,audio:['playback','balanced','interactive'].includes(save.buf)?save.buf:'balanced'});
+/* how a set opens: the drop that's cued up until the player picks one, and whether Play brings in the intro or the breakdown. `past` is what opened the last one, kept from visit to visit, so no two in a row open alike */
+const ids=()=>DARK?DARK_IDS:lightIds(),past={...save.last},cue=()=>past.drop=pick(ids().filter(id=>id!==past.drop)),opener=()=>past.open==='intro'?'break':'intro';lastIntro=past.style||null;lastLead=past.call||null;
+const song=new Song({armed:cue(),bpm:save.bpm>=110&&save.bpm<=175?save.bpm:140,drops:kept,fat:save.fat!==false,audio:['playback','balanced','interactive'].includes(save.buf)?save.buf:'balanced'});
 let bufPick=song.audio;
-const store=()=>{try{localStorage.setItem(KEY,JSON.stringify({bpm:song.bpm,drops:Object.fromEntries(ALL_DROPS.map(id=>[id,{...song.drops[id],lock:!!song.drops[id].lock}])),fat:song.fat,buf:bufPick,season:seasonPick||undefined}))}catch(e){}};
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify({bpm:song.bpm,drops:Object.fromEntries(ALL_DROPS.map(id=>[id,{...song.drops[id],lock:!!song.drops[id].lock}])),fat:song.fat,buf:bufPick,season:seasonPick||undefined,last:{...past,call:lastLead}}))}catch(e){}};
 
-let mr=null,cur='Drops',shown='idle',labId=lightIds()[0],sel=null;
+let mr=null,cur='Drops',shown='idle',labId=song.armed,sel=null;
 /* every visit starts in its own key */
 TONIC=pick(TONICS);
 let ctx=null,rig=null,seq=null,live=null,on=false,dest=null,Q=[],growler=null;
@@ -1499,7 +1515,9 @@ function shout(s,ms=2400){$('mc').classList.remove('ask');$('askYes').hidden=tru
 const ICON={play:'<svg viewBox="0 0 20 20" fill="currentColor"><path d="M3 1l16 9-16 9z"/></svg>',stop:'<svg viewBox="0 0 20 20" fill="currentColor"><path d="M2 2h16v16H2z"/></svg>'};
 const playIcon=()=>{$('play').innerHTML=on?ICON.stop:ICON.play;$('play').setAttribute('aria-label',on?'Stop':'Play')};
 function start(id,ring){if(ctx&&ctx.hint!==song.audio&&!on&&!ring)reopen();wake();if(on)return launch(id);const old=rig;mount();old.vol.disconnect();Q=[];seq=new Seq(rig,song);seq.vis=(t,...a)=>Q.push([t,a]);if(auto){boss.reset();seq.auto=boss}
-  const drop=PRESETS[id];if(drop){song.armed=id;seq.after=id}seq.load(id,true);seq.next=drop?'lead':id;seq.t=ctx.currentTime+.12;on=true;Bank.gentle=true;playIcon();paint();if(ring)swapAudio()}
+  const drop=PRESETS[id];if(drop){song.armed=past.drop=id;seq.after=id}else past.open=id;store();seq.load(id,true);seq.next=drop?'lead':id;seq.t=ctx.currentTime+.12;on=true;Bank.gentle=true;playIcon();paint();if(ring)swapAudio()}
+/* Play: a new set each time. The drop from the last one is swapped for another, unless it's still waiting to be heard */
+function play(){if(song.used[song.armed])song.armed=cue();start(opener())}
 function stop(keep){if(!keep)setAuto(false,true);if(!on)return;on=false;Bank.gentle=false;Bank.pump();const r=rig;r.vol.gain.setTargetAtTime(0,ctx.currentTime,.02);setTimeout(()=>r.vol.disconnect(),260);mount();seq=null;Q=[];Stage.on('scene','idle');shown='idle';tint('idle');count(0);document.querySelectorAll('#clock i.on').forEach(i=>i.classList.remove('on'));playIcon();paint();idle()}
 /* In a build-up (or one that is queued) the first tap picks the drop and a second tap drops early. Tapping Build-up again keeps it climbing. */
 function launch(id){if(!on)return start(id);
@@ -1513,7 +1531,7 @@ function launch(id){if(!on)return start(id);
   seq.rush=0;if(soft(id)&&hints++<2)shout('Coming in at the end of the phrase. Tap again to go sooner.',3200);seq.next=seq.next===id?null:id;paint()}
 let hints=0;
 /* after a section starts, roll its next version and render it quietly in the background */
-song.onuse=(id,turned)=>{song.nxt[id]=song.get(id).lock?null:freshAny(id);if(song.nxt[id])(seq||loader).load(id,false,song.nxt[id]);if(turned&&cur==='Lab'&&labId===id){sel=null;drawLab()}if(PRESETS[id])store();tidy()};
+song.onuse=(id,turned)=>{if(id==='intro'&&song.sc.intro.style)past.style=song.sc.intro.style;song.nxt[id]=song.get(id).lock?null:freshAny(id);if(song.nxt[id])(seq||loader).load(id,false,song.nxt[id]);if(turned&&cur==='Lab'&&labId===id){sel=null;drawLab()}if(PRESETS[id]||id==='intro')store();tidy()};
 /* the next key: picked at random, then rendered a few sounds at a time whenever the renderers are idle. Seq.go() moves to it when a new tune starts and all of this is ready */
 const nextJobs=bpm=>{const s=new Seq({},song);s.bpm=bpm;return ALL().flatMap(id=>s.jobsOf(id,song.get(id),NEXT_TONIC)).concat(HITS.filter(h=>h[0]!=='fx').flatMap(h=>DARK||h[0]==='tone'?[hitJob(h,NEXT_TONIC)]:[hitJob(h,NEXT_TONIC),echoJob(h,NEXT_TONIC)]))};
 tonicReady=bpm=>nextJobs(bpm).every(j=>Bank.map.has(j.k));
@@ -1526,7 +1544,6 @@ setInterval(()=>{if(swp&&(!on||seq!==swp.q||ctx!==swp.old))dropSwap();if(!on||!c
 
 /* ---- pads ---- */
 const pad=(id,n,j,c,cls='')=>{const b=el('button','pad '+cls);b.dataset.id=id;b.style.setProperty('--c',c);b.append(el('span','j',j),el('span','n',n),el('span','tag','Next'),el('span','p'),el('span','k'));b.setAttribute('aria-label',n);return b};
-const ids=()=>DARK?DARK_IDS:lightIds();
 function drawPads(){$('scenes').textContent='';const xm=XM();for(const[id,n,j,c]of DARK?[['intro','Fog','霧','#242426'],['break','Dubwise','響','#242426'],['build','Tension','闇','#242426']]:[['intro','Intro','序','#fffdf6'],['break','Breakdown',xm?'雪':'静',xm?'#8fdcff':'#63c7ff'],['build','Build-up','ゴゴ',xm?'#24d36b':'#ffdc00']])$('scenes').append(pad(id,n,j,c,'scene'));
   ids().forEach((id,i)=>$('scenes').append(pad(id,PRESETS[id].name,PRESETS[id].jp,DARK?['#333335','#404042','#7a2114','#404042','#333335','#525254'][i]:Stage.lk(id)[0],'drop')));
   $('hits').textContent='';HITS.forEach((h,i)=>{const k=h[0],f=k==='fx'||k==='dub'||k==='tone';$('hits').append(pad(i,k==='fx'?h[2]:f?h[3]:SOUNDS[k][0],k==='fx'?h[3]:f?h[4]:SOUNDS[k][1].replace(/[!]/g,'').slice(0,4),DARK?i===11?'#a82c1a':i<4?'#454547':'#2d2d2f':f?(xm?['#fffdf6','#e3122f','#ffd23f','#24d36b']:['#fffdf6','#c8ff00','#ffe100','#ff2d46'])[i-8]:COL[k]))})}
@@ -1713,7 +1730,7 @@ function frame(ms){requestAnimationFrame(frame);const now=ms/1000,dt=Math.min(.1
   slow=slow*.97+dt*.03;if(slow>.026&&now-lastQ>2&&Stage.cap>1){Stage.cap=Math.max(1,Stage.cap-.35);Stage.size();lastQ=now}
   Stage.draw(now,dt,env)}
 function event(type,a,b){if(type==='left'){count(a,b);return}if(type==='key')return;if(type==='auto'){const s=boss_(a);if(s)shout(s,2600);return}if(type==='plan'){paint();return}if(type==='autofx'){$('f-'+a).classList.toggle('on',!!b||!!held[a]);return}
-  if(type==='bar')stuck(a);if(type==='scene'){if(a==='build'&&!auto&&tips++<2)setTimeout(()=>shown==='build'&&shout('Tap a drop to pick it. Tap it again to drop early!',4200),60);shown=a;tint(a);paint();if(a!=='lead')mc(PRESETS[a]?'drop':a,PRESETS[a]?1500:2800);if(cur==='Lab'&&PRESETS[a]&&labId!==a){labId=a;sel=null;drawLab()}}
+  if(type==='bar')stuck(a);if(type==='scene'){if(a==='build'&&!auto&&tips++<2)setTimeout(()=>shown==='build'&&shout('Tap a drop to pick it. Tap it again to drop early!',4200),60);shown=a;tint(a);paint();if(a==='lead')store();else mc(PRESETS[a]?'drop':a,PRESETS[a]?1500:2800);if(cur==='Lab'&&PRESETS[a]&&labId!==a){labId=a;sel=null;drawLab()}}
   if(type==='step'){clock.forEach((c,i)=>c.classList.toggle('on',i===a));if(cur==='Lab'&&shown===labId){const st=(Stage.bar%4)===labBar?a:-1;$('grid').querySelectorAll('.c').forEach(c=>c.classList.toggle('now',+c.dataset.i===st));$('grid').querySelectorAll('.e').forEach(c=>c.classList.toggle('now',st>=+c.dataset.at&&st<+c.dataset.at+ +c.dataset.len))}}
   if(type==='iyo')$('mc').classList.add('off');
   if(type==='spin'){Stage.word('ギュイィン',.9,null,a,'live');return}if(type==='wheel'){Stage.word('巻き戻し!',1.3,PAPER,1.2);Stage.shake=1;return}if(type==='hitfx'){Stage.word(a,1.1,null,.5,'live');Stage.shake=Math.max(Stage.shake,.7);Stage.punch=.8;return}if(type==='bass'&&!on)Stage.liveHit=.9;Stage.on(type,a,b)}
@@ -1731,11 +1748,11 @@ function stuck(bar){const now=performance.now();if(on&&!auto&&!seq.next&&bar>=24
 
 /* ---- keyboard, for the desk ---- */
 const KEYS={q:'intro',w:'break',e:'build'},HK='asdfghjkl;',FK={z:'stutter',x:'tape',c:'crush',v:'drown'};
-addEventListener('keydown',e=>{if(e.repeat||e.metaKey||e.ctrlKey||e.altKey||/SELECT|INPUT/.test(e.target.tagName))return;const k=e.key.toLowerCase();if(k===' '&&!e.target.closest('button')){e.preventDefault();on?stop():start('break')}else if(k==='0')setDark(!DARK);else if(k==='m')setAuto(!auto);else if(k>='1'&&k<='6')launch(ids()[k-1]);else if(KEYS[k])launch(KEYS[k]);else if(HK.includes(k)&&k!==' ')hit(HK.indexOf(k));else if(FK[k])fxOn(FK[k])});addEventListener('keyup',e=>{const k=FK[e.key.toLowerCase()];if(k)fxOff(k)});
-$('play').onclick=()=>on?stop():start('break');
+addEventListener('keydown',e=>{if(e.repeat||e.metaKey||e.ctrlKey||e.altKey||/SELECT|INPUT/.test(e.target.tagName))return;const k=e.key.toLowerCase();if(k===' '&&!e.target.closest('button')){e.preventDefault();on?stop():play()}else if(k==='0')setDark(!DARK);else if(k==='m')setAuto(!auto);else if(k>='1'&&k<='6')launch(ids()[k-1]);else if(KEYS[k])launch(KEYS[k]);else if(HK.includes(k)&&k!==' ')hit(HK.indexOf(k));else if(FK[k])fxOn(FK[k])});addEventListener('keyup',e=>{const k=FK[e.key.toLowerCase()];if(k)fxOff(k)});
+$('play').onclick=()=>on?stop():play();
 
 /* ---- go ---- */
-const ALL=()=>[ids()[0],'break','build','intro',...ids().slice(1)];
+const ALL=()=>[...new Set([song.armed,opener(),'break','build','intro',...ids()])];
 /* the secret switch: hold the character until the lights go out */
 /* the other mode's intro, rendered ahead while nothing else is, so switching modes mid-tune can come straight in */
 let spare=null;setInterval(()=>{if(spare&&!!spare.dark!==DARK||!ctx||Bank.q.length||Bank.wait.size)return;if(!spare){DARK=!DARK;try{spare=freshAny('intro')}finally{DARK=!DARK}}new Seq({},song).jobsOf('intro',spare).forEach(j=>Bank.need(j))},2500);
@@ -1747,7 +1764,7 @@ function windDown(){const r=rig,q=seq,c=ctx,t=c.currentTime+.03,T=Math.min(1.3,M
   const h=setInterval(()=>{if(c.currentTime>t+T){clearInterval(h);return}while(q.t<c.currentTime+.25)q.tick()},40);setTimeout(()=>r.vol.disconnect(),(T+.8)*1000);
   seq=null;Q=[];shown='idle';count(0);document.querySelectorAll('#clock i.on').forEach(i=>i.classList.remove('on'));playIcon();return t+T}
 function setDark(v){if(v===DARK)return;const was=on,keep=auto,clang=Bank.get('pad'+bassJob([0,4,'metal',0,2],song.bpm).k);const at=on?windDown():0;DARK=v;document.documentElement.classList.toggle('dark',v);dress();
-  for(const n of['intro','break','build']){song.sc[n]=n==='intro'&&spare&&!!spare.dark===v?spare:freshAny(n);song.nxt[n]=null;song.used[n]=0}spare=null;song.armed=labId=ids()[0];sel=null;hist=[];for(const id of ALL())if(!song.get(id).lock&&!song.nxt[id])song.nxt[id]=freshAny(id);
+  for(const n of['intro','break','build']){song.sc[n]=n==='intro'&&spare&&!!spare.dark===v?spare:freshAny(n);song.nxt[n]=null;song.used[n]=0}spare=null;song.armed=labId=cue();sel=null;hist=[];for(const id of ALL())if(!song.get(id).lock&&!song.nxt[id])song.nxt[id]=freshAny(id);
   voiceNames();$('f-crush').firstChild.textContent=v?'Dub echo':'Crush';$('xy').querySelector('p').textContent=v?'Drag to play the sub. Up opens it. Add fingers for chords.':'Drag to growl. Up opens the mouth. Add fingers for chords.';Stage.night=v;Stage.words.length=0;Stage.size();Stage.flick=1;labMode();drawPads();loadAll();mount();const ring=()=>{if(clang&&ctx.state==='running')rig.play(clang,ctx.currentTime+.02,rig.hit,.7)};tint('idle');if(cur==='Lab')drawLab();paint();
   if(was){const go=()=>{if(DARK!==v||on)return;if(!loader.ready('intro')){setTimeout(go,120);return}start('intro',true);ring();if(at>ctx.currentTime+.08)seq.t=at};go()}else{ring();idle();if(keep)setAuto(false,true)}}
 {const st=$('stage');let h=0,x0=0,y0=0;const off=()=>{clearInterval(h);h=0;Stage.hold=0};st.addEventListener('pointerdown',e=>{if(e.target.closest('#take,#auto,#xmas,#mc button')||fingers.size>1)return;x0=e.clientX;y0=e.clientY;const t=performance.now();clearInterval(h);h=setInterval(()=>{if(fingers.size>1){off();return}const p=(performance.now()-t)/1300;Stage.hold=Math.min(1,p);if(p>=1){off();try{navigator.vibrate&&navigator.vibrate(70)}catch(_){}setDark(!DARK)}},40)});for(const ev of['pointerup','pointercancel','pointerleave'])st.addEventListener(ev,off);st.addEventListener('pointermove',e=>{if(h&&Math.hypot(e.clientX-x0,e.clientY-y0)>28)off()})}
@@ -1758,13 +1775,13 @@ function dress(){const xm=XM();voiceNames();document.documentElement.classList.t
   $('cv').setAttribute('aria-label',DARK?'The oni DJ in a samurai helm, his mask opening with the bass':xm?'The oni DJ in a Santa hat with his horns through it, his mouth opening with the bass':'A masked oni DJ whose mouth opens with the bass');HITS=DARK?DARK_HITS:lightHits();Stage.season=SEASON}
 /* the season switch. Like the secret one, it stops the music, swaps the drops, hits, setup sections and look, and starts again from an intro if it was playing */
 function setSeason(v){v=v||null;if(v===SEASON)return;seasonPick=v||'off';const was=on&&!DARK,keep=auto;if(was)stop(true);SEASON=v;dress();store();if(DARK)return;
-  for(const n of['intro','break','build']){song.sc[n]=freshAny(n);song.nxt[n]=null;song.used[n]=0}song.armed=labId=ids()[0];sel=null;hist=[];for(const id of ALL())if(!song.get(id).lock&&!song.nxt[id])song.nxt[id]=freshAny(id);
+  for(const n of['intro','break','build']){song.sc[n]=freshAny(n);song.nxt[n]=null;song.used[n]=0}song.armed=labId=cue();sel=null;hist=[];for(const id of ALL())if(!song.get(id).lock&&!song.nxt[id])song.nxt[id]=freshAny(id);
   Stage.words.length=0;Stage.flick=.6;labMode();drawPads();loadAll();tint('idle');if(cur==='Lab')drawLab();paint();idle();const b=v&&ctx&&ctx.state==='running'&&Bank.get('fx|sleigh');if(b)rig.play(b,ctx.currentTime+.02,rig.hit,.6);
   if(was){const go=()=>SEASON===v&&!on&&(loader.ready('intro')?start('intro'):setTimeout(go,120));setTimeout(go,300)}else if(keep)setAuto(false,true)}
 $('xmas').onclick=()=>setSeason(SEASON?null:'xmas');
 function loadAll(){const s=new Seq({},song);if(XM())XCORE.forEach(j=>Bank.need(j));for(const h of HITS){if(h[0]!=='fx')Bank.need(hitJob(h));if(!DARK&&h[0]!=='tone')Bank.need(echoJob(h))}for(const id of ALL())s.load(id);for(const id of ALL())if(song.nxt[id])s.load(id,false,song.nxt[id])}
 openAudio();for(const id of ALL())if(!song.get(id).lock)song.nxt[id]=freshAny(id);
-playIcon();$('bpm').textContent=song.bpm;setSub(song.fat);setBuf(song.audio);dress();labMode();drawPads();tab('Drops');tint('idle');Stage.init($('cv'));Bank.boot(ctx.sampleRate);loader.load(ids()[0]);CORE.forEach(j=>Bank.need(j));loadAll();paint();
+playIcon();$('bpm').textContent=song.bpm;setSub(song.fat);setBuf(song.audio);dress();labMode();drawPads();tab('Drops');tint('idle');Stage.init($('cv'));Bank.boot(ctx.sampleRate);loader.load(song.armed);CORE.forEach(j=>Bank.need(j));loadAll();paint();
 if(document.fonts&&document.fonts.load)document.fonts.load('40px "Dela Gothic One"',Object.values(SOUNDS).map(s=>s[1]).join('')+'ゴドいよぉぉ〜ポンプーカキュッ!').catch(()=>{});
 idle();requestAnimationFrame(frame);
 if(location.hash==='#debug')window.FM={Bank,song,setDark,setSeason,get season(){return SEASON},boss,setAuto,get auto(){return auto},get dark(){return DARK},get seq(){return seq},get ctx(){return ctx},get swp(){return swp},heard,get rig(){return rig},start,stop,launch,hit,fxOn,fxOff,mp3,Slip,get take(){return take}};

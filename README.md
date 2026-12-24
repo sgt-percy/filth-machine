@@ -8,7 +8,7 @@ Use headphones, and start with the volume down.
 
 ## How to play
 
-1. Tap **Breakdown**, then **Build-up**.
+1. Press **Play**. Every set opens differently: an intro or a breakdown, with a new drop cued up. Then tap **Build-up**.
 2. While it's building, tap a drop to pick it. Tap it again to drop early, or tap Build-up again to keep climbing. The build sizes itself so the drop lands on the start of an 8-bar section.
 3. Hold **Stutter**, **Tape stop**, **Crush** or **Drown** to wreck it. They work together. Crush digs deeper on every beat you hold it. Hold Tape stop until it stops dead, and when you let go it spins back up and slams back in on the beat.
 
@@ -23,7 +23,7 @@ From December 1 to January 6 the factory dresses up for Christmas: six new drops
 
 ## Auto DJ
 
-Tap **Auto DJ** at the top left, or say yes when the Foreman offers, and he plays a continuous mix by himself: intros, breakdowns, builds and drops in a sensible order, with switch-ups, fake-out builds, surprise drops and the odd stutter or tape stop. Every change still lands on the 8-bar phrase.
+Tap **Auto DJ** at the top left, or say yes when the Foreman offers, and he plays a continuous mix by himself: intros, breakdowns, builds and drops in a sensible order, with switch-ups, surprise drops and the odd stutter or tape stop. Every change still lands on the 8-bar phrase.
 
 While he has the controls, play Hits, Growl and the effects over the top. Tap any section or drop and he plays your pick, then carries on from there. Tap Auto DJ again to take the controls back.
 
