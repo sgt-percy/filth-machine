@@ -120,7 +120,7 @@ button:disabled{opacity:.4}.lbl{font-size:15px;min-width:48px}
     <div class="row"><span class="lbl">Drums</span><select id="drums" aria-label="Drum pattern"></select><select id="kit" aria-label="Drum kit"></select></div>
     <div class="row"><span class="lbl">Sub</span><button class="chip" id="fat" aria-pressed="true">Fat</button><button class="chip" id="lean" aria-pressed="false">Phone speaker</button></div>
     <div class="row"><span class="lbl">Audio</span><button class="chip" id="smooth" aria-pressed="false">Smooth</button><button class="chip" id="balanced" aria-pressed="true">Balanced</button><button class="chip" id="snappy" aria-pressed="false">Fastest</button></div>
-    <span>Version 1.39</span>
+    <span>Version 1.40</span>
   </div>
 </div>
 <div id="fx" aria-label="Hold effects"></div>
@@ -578,6 +578,10 @@ const DUCKS={
  wall:{k:[.48,.024,.035],s:[.4,.024,.04]}, /* hardly any: a solid wall */
  /* the second mode's: gentler, on the sub and the pads */
  soft:{k:[.5,.034,.06]},breathe:{k:[.16,.06,.15],s:[.34,.05,.13]},sway:{k:[.3,.045,.1],g:['x...x...x...x...',.42,.05,.1]},lurch:{k:[.35,.04,.08],g:['..x...x...x...x.',.34,.045,.075]},still:{k:[.85,.02,.03]}};
+/* how loud each lead is played, so none of them hides behind the drums and none jumps out. stab is the hype lead, which carries most of the tunes */
+const LEVEL={stab:.9,sub:.8,chain:1.22,wob:1.18,gun:1.12,dive:1.12,growl:1.06,screech:.86,krampus:.92,laser:.9};
+/* the leads only go about half as far down as the sub */
+const LEAD_UP=d=>1-(1-d)*.5;
 const LIKES={yoi:['tight','pump','surge','suck','chop','wall'],robot:['chop','surge','tight','suck','chop','wall'],kaiju:['pump','suck','pump','wall','tight'],grind:['pump','surge','suck','pump','tight','wall'],banshee:['suck','chop','tight','pump','wall'],
  deep:['soft','breathe','breathe','still'],midnight:['breathe','soft','sway'],wobbler:['soft','sway','still','breathe'],steppa:['sway','lurch','soft'],ghost:['lurch','soft','still'],dubplate:['soft','breathe','sway','lurch','still']},lastDuck={};
 /* never the same one twice in a row for a drop */
@@ -610,8 +614,8 @@ function gacha(o={}){
   const A=[...half(0,main),...half(8,ans)],B=[...half(16,main),...half(24,main)],C=A.map(e=>[e[0]+32,...e.slice(1)]);
   return {kit:pick(Object.keys(KITS)),drums:pick(['halftime','skippy','heavy','stomp','grind','double','halftime']),ev:[...A,...B,...C,...half(48,main),[56,4,pick([main,'gun']),pick([-2,-4,1]),pick([3,4,6])],[60,4,pick(['dive','dive','gun','vox']),0,pick([2,3,4])]]}}
 function vary(id){if(id==='gacha')return gacha();if(THEME[id].roll)return THEME[id].roll();const T=THEME[id],at=(c,p,m)=>c.map(([o,l,s,n,r])=>{const x=m&&s!=='stab';return [p+o,l,s,x&&chance(.12)?pick([-5,-4,-2,1,3]):n,x&&s!=='dive'&&chance(.25)?rateFor(l):r]});
-  const H=id==='yoi'?[0,1,2].map(()=>[...riff(),[6,2,pick(['yoi','growl','metal','screech','gun']),0,pick([2,4])]]):deal(T.hook,3),A=deal(T.ans,3),f=pick([[0,0,1,1,0,2,1],[0,0,1,1,0,0,2],[0,0,0,1,0,2,1]]);
-  return {kit:pick(T.kits),drums:pick(T.drums),ev:[...at(H[f[0]],0),...at(A[f[1]],8),...at(H[f[2]],16,1),...at(A[f[3]],24,1),...at(H[f[4]],32),...at(A[f[5]],40),...at(H[f[6]],48,1),...at(pick(T.end),56)]}}
+  const H=id==='yoi'?[0,1,2].map(()=>[...riff(),[6,2,pick(['yoi','growl','metal','screech','gun']),0,pick([2,4])]]):deal(T.hook,3),A=deal(T.ans,3),/* one hook, brought back until it sticks: in every bar or all but one */f=pick([[0,0,0,1,0,0,0],[0,0,0,1,0,0,1],[0,0,1,1,0,0,0]]);
+  return {kit:pick(T.kits),drums:pick(T.drums),ev:[...at(H[f[0]],0),...at(A[f[1]],8),...at(H[f[2]],16),...at(A[f[3]],24,1),...at(H[f[4]],32),...at(A[f[5]],40),...at(H[f[6]],48),...at(pick(T.end),56)]}}
 
 /* harmony: chords by name, all in F minor. The first progression is the "royal road" of anime openings */
 const CH={Db:[[49,56,60,65,68],-4],Eb:[[51,58,63,67,70],-2],Cm:[[48,55,63,67,70],-5],Fm:[[53,60,63,68,72],0],Ab:[[56,60,63,67,72],3],Bbm:[[58,61,65,68,73],-7],C:[[48,55,64,67,72],-5]};
@@ -626,6 +630,10 @@ const roll={
   break(){const prog=pick(PROGS),inst=pick(['koto','koto','bell','flute']);return {pumps:chance(.5),feel:pick(['air','half','pump','taiko','arp']),prog,inst,mel:melody(prog,inst==='flute')}},
   build(){const prog=pick(PROGS);return {pumps:chance(.6),prog,inst:pick(['koto','bell']),mel:melody(prog),arp:pick(['koto','bell','koto']),roll:pick(['straight','gallop','triplet','taiko','kick','stutter','clap']),end:pick(['iyo','iyo','demon','clock','horn','scratch','laser']),up:pick([0,1,2,3]),rise:pick(['up','up','siren','rev']),lift:pick([0,0,'growl','yoi'])}}};
 const fresh=id=>roll[id]?roll[id]():vary(id);
+/* the next version of a drop that has just been heard: the same hook with new answers (Ed, 1.38: "disjointed"). A set drop keeps it for four versions, about as long as the Foreman stays on one, then gets a new one. The dice drops always roll everything */
+const KEEPS=4,nextTake=(id,c)=>{const n=freshAny(id);if(!PRESETS[id]||isDice(id)||!c||!c.ev||!c.ev.length||(c.gen||0)>=KEEPS-1)return n;
+  /* in most drops the hook is the first half of each bar. In the second mode, and for drops with their own roll, the tune is bars 1 and 3 */
+  const by=n.dark||THEME[id].roll?4:3,ours=e=>e[0]>>by&1;n.ev=[...c.ev.filter(e=>!ours(e)),...n.ev.filter(ours)].sort((a,b)=>a[0]-b[0]);if(c.top)n.top=c.top;n.gen=(c.gen||0)+1;return n};
 
 /* ----- renderer pool ----- */
 /* sounds cut from another sound's recording */
@@ -665,16 +673,20 @@ const curve=(f,n=2049)=>{const c=new Float32Array(n);for(let i=0;i<n;i++)c[i]=f(
 const CRUSH=[[7400,22],[4000,12],[2500,7]],BITS=lv=>curve(x=>Math.round(Math.tanh(x*1.8)/Math.tanh(1.8)*lv)/lv,8193);
 const CLIP=curve(x=>{const a=Math.abs(x*2);return Math.sign(x)*(a<.7?a:.7+.28*Math.tanh((a-.7)/.28))});
 /* the clipper's oversampling filter rings past its own ceiling, up to 1 dB over full scale on bright drops, and the phone clips that hard. This catches those peaks softly and changes nothing below 0.9 */
+/* the Q of a crossover filter, two each way, that adds back up to flat. The Q of a Web Audio lowpass or highpass is in decibels: .7071 looks right and isn't. From 1.8 to 1.38 it put a hump of 7 dB around 130 Hz on everything in the first mode, which was the mud */
+const FLAT=20*Math.log10(Math.SQRT1_2);
 const SNARL_G=.6,SEMI_HZ=130,SEMI_LV=.72;
 const SAFE=curve(x=>{const a=Math.abs(x);return Math.sign(x)*(a<.9?a:.9+.08*Math.tanh((a-.9)/.08))});
 class Rig{
   constructor(ctx,dark){this.ctx=ctx;this.dark=dark;const G=(v=1)=>{const g=ctx.createGain();g.gain.value=v;return g},B=(t,f,q=.7,g=0)=>{const b=ctx.createBiquadFilter();b.type=t;b.frequency.value=f;b.Q.value=q;b.gain.value=g;return b};
-    this.bass=G(.74);this.pat=G();this.duck=G();this.drum=G(.9);this.tops=G(.9);this.tduck=G();this.music=G(.75);this.mduck=G();this.hit=G(.8);this.mix=G();this.live=G(.8);this.tease=G(.6);
-    this.shelf=B('lowshelf',85,.7,2);this.bite=B('peaking',2300,.6,4.5);this.tilt=B('highpass',20);this.thin=B('highpass',90,.7);
-    this.pat.connect(this.bass);this.live.connect(this.bass);this.bass.connect(this.shelf).connect(this.bite).connect(this.duck).connect(this.mix);this.drum.connect(this.mix);this.tops.connect(this.tduck).connect(this.mix);this.hit.connect(this.mix);this.tease.connect(this.thin).connect(this.mix);
+    this.bass=G(.74);this.pat=G();this.duck=G();this.lows=G();this.highs=G();this.drum=G(dark?.86:.75);this.tops=G(dark?.9:.78);this.tduck=G();this.music=G(.75);this.mduck=G();this.hit=G(dark?.8:.68);this.mix=G();this.live=G(.8);this.tease=G(.6);
+    this.shelf=B('lowshelf',85,.7,2);this.bite=B('peaking',2300,.6,4.5);
+    /* room for the leads (1.39): the boxy part of the basses and the drums is scooped out, the basses get some air on top, and they split at 150 Hz, so the drums can push the sub right down without taking the growl with it */
+    const box=B('peaking',280,.8,-1.5),dbox=B('peaking',330,.8,-1.5),air=B('highshelf',3800,.7,dark?0:2.5),lead=G(dark?1.1:1.3),lr=y=>{const a=B(y,150,FLAT),b=B(y,150,FLAT);a.connect(b);return [a,b]},[lo,lo2]=lr('lowpass'),[hi,hi2]=lr('highpass');this.tilt=B('highpass',20);this.thin=B('highpass',90,.7);
+    this.pat.connect(this.bass);this.live.connect(this.bass);this.bass.connect(this.shelf).connect(box).connect(this.bite).connect(air);air.connect(lo);air.connect(hi);lo2.connect(this.lows).connect(this.duck);hi2.connect(lead).connect(this.highs).connect(this.duck);this.duck.connect(this.mix);this.drum.connect(dbox).connect(this.mix);this.tops.connect(this.tduck).connect(this.mix);this.hit.connect(this.mix);this.tease.connect(this.thin).connect(this.mix);
     this.music.connect(this.tilt).connect(this.mduck).connect(this.mix);
     /* Snarl: the bass's own mids, driven hard and mixed back in under it, so its teeth come through on phone speakers. The second mode stays dark */
-    if(!dark){const sh=ctx.createWaveShaper();sh.curve=curve(x=>Math.tanh(4*x)/Math.tanh(4));sh.oversample='2x';this.bite.connect(B('highpass',320,.7)).connect(G(1.5)).connect(sh).connect(B('lowpass',4800,.7)).connect(G(SNARL_G)).connect(this.duck)}
+    if(!dark){const sh=ctx.createWaveShaper();sh.curve=curve(x=>Math.tanh(4*x)/Math.tanh(4));sh.oversample='2x';hi2.connect(B('highpass',320,.7)).connect(G(1.5)).connect(sh).connect(B('lowpass',4800,.7)).connect(G(SNARL_G)).connect(this.highs)}
     this.ears=ctx.createAnalyser();this.ears.fftSize=1024;this.ears.smoothingTimeConstant=0;this.duck.connect(this.ears);this.hit.connect(this.ears);
     /* hold effects */
     this.lp=B('lowpass',20000,.8);this.crush=G();this.dry=G();this.out=G();this.hpass=B('highpass',10);this.mix.connect(this.hpass).connect(this.lp);if(dark)this.lp.connect(this.crush);this.mid=G();this.back=G();this.tDry=G();this.crush.connect(this.dry).connect(this.mid).connect(this.back).connect(this.tDry).connect(this.out);
@@ -683,14 +695,14 @@ class Rig{
     /* the tape spinning back up runs on its own line, so the wind-down never has to be cut */
     this.tuD=ctx.createDelay(2);this.tuD.delayTime.value=0;this.tuOut=G(0);this.back.connect(this.tuD).connect(B('highpass',25)).connect(this.tuOut).connect(this.out);
     /* crush: the music splits at 130 Hz and only the top half is crushed, so the sub never changes. The top is held to a lower sample rate (a pulse picks one sample in N, a box of N holds it) and rounded to a few levels */
-    if(!dark){const hi=G();this.cDry=G();this.cWet=G(0);this.cIn=G(.55);this.cPost=B('lowpass',9000,.5);this.lp.connect(B('lowpass',130,.7071)).connect(B('lowpass',130,.7071)).connect(this.crush);this.lp.connect(B('highpass',130,.7071)).connect(B('highpass',130,.7071)).connect(hi);hi.connect(this.cDry).connect(this.crush);hi.connect(this.cIn);
+    if(!dark){const hi=G();this.cDry=G();this.cWet=G(0);this.cIn=G(.55);this.cPost=B('lowpass',9000,.5);this.lp.connect(B('lowpass',130,FLAT)).connect(B('lowpass',130,FLAT)).connect(this.crush);this.lp.connect(B('highpass',130,FLAT)).connect(B('highpass',130,FLAT)).connect(hi);hi.connect(this.cDry).connect(this.crush);hi.connect(this.cIn);
       this.cSt=CRUSH.map(([hz,lv])=>{const N=Math.max(2,Math.round(ctx.sampleRate/hz)),pick=G(0),box=ctx.createConvolver(),q=ctx.createWaveShaper(),g=G(0),ir=ctx.createBuffer(1,N,ctx.sampleRate),pl=ctx.createBuffer(1,N*Math.ceil(2048/N),ctx.sampleRate),d=pl.getChannelData(0);
         ir.getChannelData(0).fill(1);for(let i=0;i<d.length;i+=N)d[i]=1;box.normalize=false;box.buffer=ir;q.curve=BITS(lv);this.cIn.connect(pick).connect(box).connect(q).connect(g).connect(this.cPost);return {pick,g,pl}});this.cPost.connect(B('highpass',150,.7)).connect(this.cWet).connect(this.crush)}
     /* glue, then a hard-ish ceiling */
     const c=this.comp=ctx.createDynamicsCompressor();c.threshold.value=-9;c.ratio.value=3.5;c.attack.value=.004;c.release.value=.09;c.knee.value=8;
     if(dark){/* quieter, rounder, with a tape echo to throw things into */this.bite.gain.value=-1;c.threshold.value=-11;c.ratio.value=2.4;c.attack.value=.012;c.release.value=.2;
       this.ecIn=G(0);this.ecD=ctx.createDelay(1);this.ecH=B('highpass',240);this.ecL=B('lowpass',1900);this.ecFb=G(.62);this.mid.connect(this.ecIn).connect(this.ecD).connect(this.ecH).connect(this.ecL).connect(this.out);this.ecL.connect(this.ecFb).connect(this.ecD)}
-    this.pre=G(dark?.54:.6);this.clip=ctx.createWaveShaper();this.clip.curve=CLIP;this.clip.oversample='2x';this.safe=ctx.createWaveShaper();this.safe.curve=SAFE;this.vol=G(.95);
+    this.pre=G(dark?.54:.68);this.clip=ctx.createWaveShaper();this.clip.curve=CLIP;this.clip.oversample='2x';this.safe=ctx.createWaveShaper();this.safe.curve=SAFE;this.vol=G(.95);
     this.out.connect(c).connect(this.pre).connect(this.clip).connect(this.safe).connect(this.vol).connect(ctx.destination)}
   /* a psych-out lifts the low cut until the real drop; this opens it again just before the next bar (or sets it to hz) */
   open(t,hz=10){this.cutUp=hz>10;const a=Math.max(this.ctx.currentTime,t-.012);const p=this.hpass.frequency;p.cancelScheduledValues(a);p.setTargetAtTime(hz,a,.003)}
@@ -699,7 +711,7 @@ class Rig{
   swell(t,dur,g){const c=this.ctx,n=c.sampleRate*2|0;if(!this.air){this.air=c.createBuffer(2,n,c.sampleRate);for(let k=0;k<2;k++){const d=this.air.getChannelData(k);for(let i=0;i<n;i++)d[i]=Math.random()*2-1}}
     const s=c.createBufferSource(),f=c.createBiquadFilter(),v=c.createGain();s.buffer=this.air;s.loop=true;f.type='bandpass';f.Q.value=.9;f.frequency.setValueAtTime(260,t);f.frequency.exponentialRampToValueAtTime(5200,t+dur);v.gain.value=0;v.gain.setTargetAtTime(g*.25,t,dur*.25);v.gain.setTargetAtTime(g,t+dur*.5,dur*.28);s.connect(f);f.connect(v);v.connect(this.music);s.start(t);s.v=v;return s}
   /* every level change is a short slide, never a jump: a jump is a click */
-  pump(t,depth,rel,hold=.034,tops=1){for(const[p,d]of[[this.duck.gain,depth],[this.mduck.gain,depth],[this.tduck.gain,tops]]){if(d===1)continue;p.cancelScheduledValues(t);p.setTargetAtTime(d,t,.0015);p.setTargetAtTime(1,t+hold,rel)}}
+  pump(t,depth,rel,hold=.034,tops=1,hi=depth){for(const[p,d]of[[this.lows.gain,depth],[this.highs.gain,hi],[this.mduck.gain,hi],[this.tduck.gain,tops]]){if(d===1)continue;p.cancelScheduledValues(t);p.setTargetAtTime(d,t,.0015);p.setTargetAtTime(1,t+hold,rel)}}
   gate(t,dur){const p=this.pat.gain;p.cancelScheduledValues(t);p.setTargetAtTime(0,t,.005);p.setTargetAtTime(1,t+dur,.002)}
   cut(s,t,fade=.004){if(s)try{s.v.gain.cancelScheduledValues(t);s.v.gain.setTargetAtTime(0,t,fade);s.stop(t+fade*8)}catch(e){}}
   /* crush in at t, then a step deeper at each time in at */
@@ -721,9 +733,11 @@ class Song{constructor(o={}){this.bpm=140;this.armed='yoi';this.drops={};this.sc
 /* ----- sequencer: works on a live context or an offline one ----- */
 const soft=n=>n==='intro'||n==='break';
 /* the calls that can open a set that starts on a drop. All made from sounds that load first */
+/* how loud a build's own layers are. The climb stops short of the drop, so the drop is always the loudest thing in the tune */
+const CLIMB=.76;
 const LEADS=['iyo','clock','horn','scratch','laser','drums'];let lastLead=null;
 class Seq{
-  constructor(rig,song){this.r=rig;this.song=song;this.bpm=song.bpm;this.step=0;this.bar=0;this.scene=null;this.next=null;this.after=null;this.t=0;this.vis=()=>{};this.gap=false;this.len=4;this.picked=false;this.rz=null;this.sw=null;this.lv=1;this.from=null;this.off=0;this.newLen=0;this.psy=null;this.b0=0;this.rush=0;this.pre=null}
+  constructor(rig,song){this.r=rig;this.song=song;this.bpm=song.bpm;this.step=0;this.bar=0;this.scene=null;this.next=null;this.after=null;this.t=0;this.vis=()=>{};this.gap=false;this.len=4;this.picked=false;this.rz=null;this.sw=null;this.lv=1;this.from=null;this.off=0;this.newLen=0;this.psy=null;this.b0=0;this.rush=0;this.pre=null;this.tune=null;this.newTune=0}
   get s16(){return 15/this.bpm}
   jobsOf(id,c,k=TONIC){const b=this.bpm;if(!c)return [];if(c.ev)return c.ev.map(e=>bassJob(e,b,k));const more=id==='build'?[riserJob(b,k,c.rise),...(ENDS[c.end]||[]).map(e=>bassJob(e,b,k)),...(c.lift?liftEv(c.lift).flat().map(e=>bassJob(e,b,k)):[])]:[];
     return [...new Set(c.prog)].flatMap(n=>[chordJob(n,b,k),bassJob(subEv(CH[n][1]),b,k)]).concat(bassJob(subEv(0),b,k),more)}
@@ -733,8 +747,12 @@ class Seq{
   turn(id){const S=this.song,n=S.nxt[id];return S.used[id]&&!(S.get(id)||{}).lock&&n&&this.has(id,n)?n:null}
   ready(id){return id==='lead'||this.has(id,this.song.get(id))||!!this.turn(id)}
   load(id,first,c){const J=this.jobsOf(id,c||this.song.get(id));(first?J.slice().reverse():J).forEach(j=>Bank.need(j,first))}
-  /* keep: the 8-bar change inside a drop that is playing. Only the riff changes; the kit and the beat stay until the next drop (Ed: smoother flow) */
-  swap(id,keep){const S=this.song,n=this.turn(id);if(n){const D=keep&&PRESETS[id]&&S.get(id);if(D)Object.assign(n,{kit:D.kit,drums:D.drums});S.put(id,n);S.nxt[id]=null}S.used[id]=1;if(S.onuse)S.onuse(id,!!n)}
+  /* keep: the 8-bar change inside a section that is playing. In a drop only the answers to its hook change; the kit, the beat and the side-chain stay until the next drop. An intro or breakdown keeps its tune and changes how it's played (Ed: smoother flow) */
+  swap(id,keep){const S=this.song,n=this.turn(id),was=S.get(id);if(n){if(keep&&PRESETS[id])Object.assign(n,{kit:was.kit,drums:was.drums,duck:was.duck});S.put(id,n);S.nxt[id]=null}if(!PRESETS[id])this.carry(id);S.used[id]=1;if(S.onuse)S.onuse(id,!!n)}
+  /* one tune per track: the intro or breakdown that opens it sets the chords and the melody, and every intro, breakdown and build after it plays them, until the next intro or change of key */
+  carry(id){const C=this.song.sc[id],T=this.tune;if(!C||C.dark||!C.prog)return;
+    if(T&&!this.newTune&&!!T.xmas===!!C.xmas&&this.has(id,{...C,prog:T.prog}))Object.assign(C,T,{inst:C.inst==='flute'||T.inst==='flute'?T.inst:C.inst});
+    else{this.tune={prog:C.prog,mel:C.mel,inst:C.inst,tune:C.tune,xmas:C.xmas};this.newTune=0}}
   fx(s,t,g=1,rate=1,bus){return this.r.play(Bank.get('fx|'+kitSound(this.kit,s)),t,bus||this.r.drum,g*this.lv,rate)}
   kitOf(id){const D=this.song.get(PRESETS[id]?id:this.song.armed);return D&&!D.dark&&(D.kit||HOME_KIT[PRESETS[id]?id:this.song.armed])||'punch'}
   tone(i,m,t,g=.6){m+=TONIC;let k=KB[i][0];for(const x of KB[i])if(Math.abs(x-m)<Math.abs(k-m))k=x;this.r.play(Bank.get(i+'|'+k),t,this.r.music,this.lv*g*(TONE_G[i]||1),Math.pow(2,(m-k)/12))}
@@ -742,16 +760,16 @@ class Seq{
   low(n,t,g){this.r.play(Bank.get(bassJob(subEv(n),this.bpm).k),t,this.r.pat,g*.75*this.lv)}
   /* the side-chain of the drop that's playing (DUCKS); everywhere else, the tight one */
   chain(){const D=PRESETS[this.scene]&&this.song.get(this.scene);return D&&DUCKS[D.duck]||(D&&D.dark?DUCKS.soft:DUCKS.tight)}
-  ducks(t,x,C){if(x)this.r.pump(t,x[0],x[2],x[1],C.tops||1)}
+  ducks(t,x,C){if(x)this.r.pump(t,x[0],x[2],x[1],C.tops||1,LEAD_UP(x[0]))}
   /* the beats nobody hears. Skipped where a real kick or snare is ducking already */
-  ghost(s,t,hit){const C=this.chain(),g=C.g;if(g&&!hit&&g[0][s]==='x')this.r.pump(t,g[1],g[3],g[2],C.tops?.5+C.tops/2:1)}
+  ghost(s,t,hit){const C=this.chain(),g=C.g;if(g&&!hit&&g[0][s]==='x')this.r.pump(t,g[1],g[3],g[2],C.tops?.5+C.tops/2:1,LEAD_UP(g[1]))}
   kick(t,g=1){const C=this.chain();this.fx('kick',t,g);this.ducks(t,C.k,C);this.vis(t,'kick')}
   snare(t,g=1,fill){const C=this.chain();this.fx('snare',t,g);if(!fill){this.fx('clap',t,g*.5);this.ducks(t,C.s,C);this.vis(t,'snare')}else this.vis(t,'roll')}
-  bassEv(e,t,bus,g=1){const b=Bank.get(bassJob(e,this.bpm).k);if(!b)return;this.r.play(b,t,bus||this.r.pat,this.lv*g*(e[2]==='stab'?.7:e[2]==='sub'?.8:1));if(!bus)this.vis(t,'bass',e[2],e[1]*this.s16)}
+  bassEv(e,t,bus,g=1){const b=Bank.get(bassJob(e,this.bpm).k);if(!b)return;this.r.play(b,t,bus||this.r.pat,this.lv*g*(LEVEL[e[2]]||1));if(!bus)this.vis(t,'bass',e[2],e[1]*this.s16)}
   /* a new tune gets a new key: a fresh start, every intro, and a breakdown after two drops in this key. The Foreman asks for one with each new track */
   turns(id,was){return NEXT_TONIC!=null&&id!=='lead'&&(!was||(this.auto?!!this.newKey:id==='intro'||id==='break'&&this.dn>=2))&&tonicReady(this.bpm)}
   go(id){ /* called at a bar line */
-    const was=this.scene,n=this.bar;if(this.pre===id?this.kt:this.turns(id,was)){TONIC=NEXT_TONIC;NEXT_TONIC=null;this.dn=0;this.vis(this.t,'key',TONIC)}this.kt=0;this.newKey=0;if(PRESETS[id]&&!PRESETS[was])this.dn=(this.dn||0)+1;const flow=id==='build'&&(was==='intro'||was==='break');if(id!=='lead'&&this.pre!==id)this.swap(id);this.pre=null;this.kit=this.kitOf(id);this.rush=0;this.scene=id;this.bar=0;this.gap=false;this.len=4;this.off=0;this.newLen=0;this.psy=null;this.b0=0;this.from=flow?{id:was,bar:n}:soft(id)&&PRESETS[was]?{id:was,bar:n,out:1}:null;
+    const was=this.scene,n=this.bar;if(this.pre===id?this.kt:this.turns(id,was)){TONIC=NEXT_TONIC;NEXT_TONIC=null;this.dn=0;if(this.pre!==id)this.newTune=1;this.vis(this.t,'key',TONIC)}if(this.pre!==id&&(id==='intro'||this.newKey))this.newTune=1;this.kt=0;this.newKey=0;if(PRESETS[id]&&!PRESETS[was])this.dn=(this.dn||0)+1;const flow=id==='build'&&(was==='intro'||was==='break');if(id!=='lead'&&this.pre!==id)this.swap(id);this.pre=null;this.kit=this.kitOf(id);this.rush=0;this.scene=id;this.bar=0;this.gap=false;this.len=4;this.off=0;this.newLen=0;this.psy=null;this.b0=0;this.from=flow?{id:was,bar:n}:soft(id)&&PRESETS[was]?{id:was,bar:n,out:1}:null;
     /* the drop belongs on the first beat of the next 8-bar section, so the build is however long that takes (3 bars at least) */
     if(id==='build'&&was&&was!=='lead'){const rest=8-n%8;this.off=n%8;this.len=rest<3?rest+8:rest}if(id!=='build'&&was!=='build')this.picked=false;const t=this.t,drop=!!PRESETS[id];if(drop)this.picked=false;
     const tl=this.r.tilt.frequency;tl.cancelScheduledValues(t);tl.setTargetAtTime(20,t,.004);this.quiet(t);
@@ -762,7 +780,7 @@ class Seq{
   due(){return !soft(this.next)||!this.scene||this.scene==='lead'||(this.off+this.bar)%(this.rush?4:8)===0||this.scene==='build'&&this.bar>=this.len}
   sooner(){if(this.rush||!soft(this.next)||4-(this.off+this.bar)%4>=this.togo())return false;this.rush=1;return true}
   /* the last two bars before a breakdown: its chords fade up behind the drop while the drop lets go */
-  fadeIn(s,t,left){const id=this.next;if(s===0&&this.pre!==id){this.kt=this.turns(id,this.scene);this.swap(id);this.pre=id;if(!this.sw)this.sw=this.r.swell(t,this.s16*16*left,DARK?.05:.12);const C=this.song.get(id),p=C.dark&&C.top.find(x=>x[1]==='pad'||x[1]==='mist'||x[1]==='haze');if(p&&!this.kt)this.d(p[1],p[2],t,left===2?.34:.24,this.r.music)}
+  fadeIn(s,t,left){const id=this.next;if(s===0&&this.pre!==id){this.kt=this.turns(id,this.scene);if(this.kt||this.newKey||id==='intro')this.newTune=1;this.swap(id);this.pre=id;if(!this.sw)this.sw=this.r.swell(t,this.s16*16*left,DARK?.05:.12);const C=this.song.get(id),p=C.dark&&C.top.find(x=>x[1]==='pad'||x[1]==='mist'||x[1]==='haze');if(p&&!this.kt)this.d(p[1],p[2],t,left===2?.34:.24,this.r.music)}
     /* when it comes in a new key, its chords would clash with the drop, so only the wind and the hats cross over */
     const C=this.song.get(id);if(this.pre===id&&s===0&&C.prog&&!this.kt)this.chord(C.prog[4-left],t,left===2?.15:.3);if(left===1&&s===12)C.dark?this.d('rimx',0,t,.4):this.fx('suck',t,.4,.85/(this.s16*4))}
   /* the first two bars after: the drop's hats and percussion walk out of the room */
@@ -790,7 +808,7 @@ class Seq{
       if(this.scene==='lead'&&this.after&&this.bar>0&&this.ready(this.after)){this.next=this.after;this.after=null}
       if(this.next&&this.due()&&(this.ready(this.next)||!this.scene)){const n=this.next;this.next=null;this.go(n)}
       else if(this.scene==='build'&&this.bar>=this.len){const d=this.song.armed;if(this.ready(d))this.go(d);else this.len=this.bar+4}
-      else if(this.bar&&this.bar%8===0&&!isDice(this.scene)&&this.song.get(this.scene)&&this.scene!=='build'){this.swap(this.scene,true);this.kit=this.kitOf(this.scene)}
+      else if(this.bar&&this.bar%8===0&&!isDice(this.scene)&&this.song.get(this.scene)&&this.scene!=='build'&&!(DARK&&soft(this.scene))){this.swap(this.scene,true);this.kit=this.kitOf(this.scene)}
       if(r.cutUp&&!(this.scene==='build'&&this.b0))r.open(t);
       this.vis(t,'bar',this.scene==='build'?Math.min(3,3*this.climb(0)|0):this.bar)}
     this.vis(t,'step',s);if(this.scene==='build')this.vis(t,'lift',this.climb(s));
@@ -811,7 +829,7 @@ class Seq{
     const k=d[1][h],c=d[2][h];if(late)this.snare(t,.45+.13*(s-12),1);else{if(k==='K')this.kick(t);if(k==='S')this.snare(t);this.ghost(s,t,k!=='.')}
     if(c==='h')this.fx('hat',t,s%4===0?.5:.34,1,this.r.tops);if(c==='o')this.fx('open',t,.5,1,this.r.tops);
     for(const e of D.ev)if(e[0]===pos)this.bassEv(e,t)}
-  line(C,s,t,g){for(const[q,m]of C.mel[this.bar%8])if(q===s)this.tone(C.inst,m,t,g),this.vis(t,'koto')}
+  line(C,s,t,g){for(const[q,m]of C.mel[this.bar%8])if(q===s)this.tone(C.inst,m,t,g*1.4),this.vis(t,'koto')}
   arp(C,c,s,t,g){const n=CH[c][0];this.tone('bell',n[(s*2+(s>>2))%5]+(s%8<4?12:24),t,g)}
   intro(s,t){const C=this.song.sc.intro,b=this.bar%4,c=C.prog[b],y=C.style;
     if(y==='war'){if(C.tk.includes(s)||b===3&&s>11)this.fx('taiko',t,s%4?.27:.4,s===C.tk[C.tk.length-1]?1.2:1),this.vis(t,'kick');if(s===8)this.fx('clap',t,.5);if(s%2===0)this.fx('hat',t,.2);if(s===0&&b%2===0)this.low(0,t,.3);if(s===0&&b===0)this.chord(c,t,.24)}
@@ -835,10 +853,10 @@ class Seq{
   sweep(t,bars,to){const f=this.r.tilt.frequency;f.cancelScheduledValues(t);f.setTargetAtTime(20,t,.004);f.setValueAtTime(20,t+.03);f.exponentialRampToValueAtTime(to,t+this.s16*16*bars)}
   build(s,t){const C=this.song.sc.build,F=this.from,left=this.end()-this.bar,b=Math.max(0,4-left),u=this.climb(s),f1=this.first(),re=this.b0>0;if(left<=1)return this.hush(C.end,s,t);
     const P=F?this.song.sc[F.id]:C,c=P.prog[((F?F.bar:this.off)+this.bar)%4];
-    if(s===0){if(!this.sw)this.sw=this.r.swell(t,this.s16*16*(left-1),.3);
-      if(left<=4&&!this.rz){this.rz=this.r.play(Bank.get(riserJob(this.bpm,TONIC,C.rise).k),t,this.r.music,C.rise==='siren'?.6:.95,1,0,this.s16*16*b);this.sweep(t,left-1,420)}}
+    if(s===0){if(!this.sw)this.sw=this.r.swell(t,this.s16*16*(left-1),.3*CLIMB);
+      if(left<=4&&!this.rz){this.rz=this.r.play(Bank.get(riserJob(this.bpm,TONIC,C.rise).k),t,this.r.music,(C.rise==='siren'?.6:.95)*CLIMB,1,0,this.s16*16*b);this.sweep(t,left-1,420)}}
     /* 1: what was already playing, stepping back only once the roll takes over, and gliding there across the bar instead of stepping. After a psych-out the drop that was due plays there instead, without its sub (semi()) */
-    const L=l=>l>4?re?SEMI_LV:1-.12*u:[0,0,.26,.5,.8][l],was=f1&&!re?1:L(left+1);this.lv=was+(L(left)-was)*s/16;if(re)this.semi(s,t);else this.under(s,t,C);this.lv=1;
+    const L=l=>l>4?re?SEMI_LV:1-.12*u:[0,0,.26,.5,.8][l],was=f1&&!re?1:L(left+1);this.lv=was+(L(left)-was)*s/16;if(re)this.semi(s,t);else this.under(s,t,C);this.lv=CLIMB;
     /* every new layer fades in over its first bar: the climb's first bar, and the bar the roll takes over */
     const e=f1||left===4?.4+.6*Math.min(1,s/12):1;
     /* 2: a slow lift while there is time for one */
@@ -859,8 +877,8 @@ class Seq{
     else{if(s%[4,2,1][B]===0)this.snare(t,g,1);if(hi)this.fx('snare',t+this.s16/2,g)}}
   /* the held breath: one bar, then the drop */
   hush(k,s,t){if(s===0){this.quiet(t);this.vis(t,'iyo',k);this.fx('taiko',t,.6)}
-    if(ENDS[k]){for(const e of ENDS[k])if(e[0]===s)this.bassEv(e,t,this.r.hit,.92)}else if(k==='horn'){if(s===0)this.fx('horn',t,.55,1,this.r.hit);if(s===12)this.fx('taiko',t,.25),this.vis(t,'kick')}else if(k==='scratch'){if([0,3,6,8,10,12].includes(s)){this.fx('chirp',t,.95,s%4?1.25:.9);this.vis(t,'kick')}}else if(k==='laser'){if([0,2,4,6,8,9,10,11,12,13].includes(s))this.fx('zap',t,.5,.8+.05*s)}else if(k==='hoho'){if(s===0)this.fx('ho',t,.95)}else if(k==='drums'){const i=[4,6,8,10,11,12,13].indexOf(s);if(i>=0){this.fx('taiko',t,.14+.035*i,1+.05*i);this.vis(t,'kick')}}else if(k==='clock'){if([0,4,8,10,12,13].includes(s)){this.fx('pon',t,.75,s%8===0?.8:1.2);this.vis(t,'kick')}if(s===8)this.fx('suck',t,.7,.85/(this.s16*8))}else if(s===0)this.fx('iyo',t,.84,1.5/(this.s16*14));
-    if(s===14){this.fx('pon',t,1);this.vis(t,'pon')}}
+    if(ENDS[k]){for(const e of ENDS[k])if(e[0]===s)this.bassEv(e,t,this.r.hit,.92)}else if(k==='horn'){if(s===0)this.fx('horn',t,.5,1,this.r.hit);if(s===12)this.fx('taiko',t,.25),this.vis(t,'kick')}else if(k==='scratch'){if([0,3,6,8,10,12].includes(s)){this.fx('chirp',t,.72,s%4?1.25:.9);this.vis(t,'kick')}}else if(k==='laser'){if([0,2,4,6,8,9,10,11,12,13].includes(s))this.fx('zap',t,.3,.8+.05*s)}else if(k==='hoho'){if(s===0)this.fx('ho',t,.95)}else if(k==='drums'){const i=[4,6,8,10,11,12,13].indexOf(s);if(i>=0){this.fx('taiko',t,.14+.035*i,1+.05*i);this.vis(t,'kick')}}else if(k==='clock'){if([0,4,8,10,12,13].includes(s)){this.fx('pon',t,.56,s%8===0?.8:1.2);this.vis(t,'kick')}if(s===8)this.fx('suck',t,.7,.85/(this.s16*8))}else if(s===0)this.fx('iyo',t,.84,1.5/(this.s16*14));
+    if(s===14){this.fx('pon',t,.72);this.vis(t,'pon')}}
   /* starting cold on a drop: one bar with a call in it, a different one each time */
   lead(s,t,L=LEADS){if(s===0)lastLead=pick(L.filter(k=>k!==lastLead));this.hush(lastLead,s,t)}
 }
@@ -979,11 +997,11 @@ Object.assign(Seq.prototype,{
     /* after a psych-out, the drop that was due plays on without its sub (semi()) */
     this.lv=left>4?re?SEMI_LV:1:[0,0,.62,.84,.96][left];
     if(re)this.semi(s,t);else if(F){const k=this.bar;this.bar=F.bar+k;this[F.id](s,t);this.bar=k}else{this.beat(C,s,t,0,.6);if(s===0){if(this.bar%2===0)this.d('pad',C.pad,t,.6,this.r.music);this.surf(t)}}
-    this.lv=1;if(left>4){if(re)return;if(s%4===2)this.d('shk',0,t,.1+.25*u);if(left<7&&s===12)this.d('rimx',0,t,.2+.2*u);return}
+    this.lv=CLIMB;if(left>4){if(re)return;if(s%4===2)this.d('shk',0,t,.1+.25*u);if(left<7&&s===12)this.d('rimx',0,t,.2+.2*u);return}
     if(s%(b===2?1:2)===0)this.d('shk',0,t,.22+.12*b+.012*s);if(s%[8,4,2][b]===0)this.d('rim',0,t,.2+.11*b);if(s%4===0&&b)this.d('dkick',0,t,.26+.14*b),this.vis(t,'kick');
     if(s===8&&b&&C.lead==='siren')this.d('siren',0,t,.36+.1*b,this.r.music);if(C.lead==='arp'&&b&&s%2===0)this.d('pluck',DNOTE[(s/2+b*3)%8],t,.24+.08*b,this.r.music);if(b===2&&s>11)this.d('conga',s&1,t,.5+.05*s)},
   /* a bar of almost nothing: crackle, one bowl, a boom, air being drawn in, then the weight */
-  dHush(s,t){if(s===0){this.tl=0;this.quiet(t,.05);this.vis(t,'iyo','dark');this.d('bowl',0,t,.8,this.r.hit);this.d('thud',0,t,.85,this.r.hit);this.d('gust',0,t,1.5,this.r.hit);this.surf(t,1)}if(s===6)this.d('drip',0,t,.5,this.r.hit);if(s===8)this.d('thud',0,t,.5,this.r.hit);if(s===12||s===14)this.d('rim',0,t,.8),this.vis(t,'kick')},
+  dHush(s,t){if(s===0){this.tl=0;this.quiet(t,.05);this.vis(t,'iyo','dark');this.d('bowl',0,t,.6,this.r.hit);this.d('thud',0,t,.5,this.r.hit);this.d('gust',0,t,.6,this.r.hit);this.surf(t,1)}if(s===6)this.d('drip',0,t,.45,this.r.hit);if(s===8)this.d('thud',0,t,.3,this.r.hit);if(s===12||s===14)this.d('rim',0,t,.45),this.vis(t,'kick')},
   /* pull it back, selecta: silence, spinback, same tune from the top */
   wheel(now){if(!this.song.get(this.scene)||this.wh)return false;const w=this.wh=this.step>9?2:1,r=this.r;for(const b of[r.drum,r.music,r.pat]){b.gain.cancelScheduledValues(now);b.gain.setTargetAtTime(0,now,.02)}this.back=[.9,.75,1];r.play(Bank.get(dj('spin',0).k),now,r.hit,1.1);this.vis(now,'wheel',w);return true}
 });
@@ -1117,7 +1135,7 @@ const TAPS='..x.xxxxP..x.xxr..xxxxxxP..xxrrr';
  P.snare=function(t,g=1,fill){snare.call(this,t,g,fill);if(XM()&&!fill)fx.call(this,'shake',t,g*.65)};
  /* and on top of each eight bars of a drop, something different from the eight before: sleigh bells on every sixteenth, a choir, a carol on the glockenspiel, church bells, reindeer hooves, a whip on the snare, or HO HO HO */
  P.drop=function(s,t){drop.call(this,s,t);if(!XM())return;const D=this.song.get(this.scene),h=this.bar%2*16+s,dr=DRUMS[D.drums],c=dr[2][h],p=this.bar%8,boy=D.drums==='drumstep';
-  if(s===0&&(p===0||!this.xt)){const was=this.xt;/* his taps already fill the gaps, so no hooves or extra sleigh bells on top. He opens with bells ringing out his tune */this.xt=boy&&!was?'carol':pick(XTOPS.filter(x=>x!==was&&!(boy&&(x==='sleigh'||x==='hooves'))));if(this.xt==='carol')this.xmel=boy?0:carolOf().mel}const X=this.xt;
+  if(s===0&&(p===0||!this.xt)){const was=this.xt;/* his taps already fill the gaps, so no hooves or extra sleigh bells on top. He opens with bells ringing out his tune */this.xt=boy&&!was?'carol':pick(XTOPS.filter(x=>x!==was&&!(boy&&(x==='sleigh'||x==='hooves'))));if(this.xt==='carol')this.xmel=boy?0:(this.tune&&this.tune.xmas?this.tune:carolOf()).mel}const X=this.xt;
   if(boy&&TAPS[h]!=='.'){const x=TAPS[h],g=x==='P'?.34:s%4===0?.24:s>11?.2:.17;fx.call(this,'march',t,g);if(x!=='x')fx.call(this,'march',t+this.s16/2,g*.7)}
   if(X==='sleigh')fx.call(this,'jingle',t,s%4===0?.3:s%2?.17:.24);else if(!(s%2)&&c!=='h'&&c!=='o')fx.call(this,'jingle',t,s%4?.32:.22);
   if(X==='choir'&&s===0&&p%2===0)for(const m of CH[['Fm','Fm','Db','Eb'][p>>1]][0].slice(1,4))this.tone('choir',m,t,.3);
@@ -1142,10 +1160,10 @@ const TAPS='..x.xxxxP..x.xxr..xxxxxxP..xxrrr';
  P.build=function(s,t){const C=this.song.sc.build;if(!XM()||!C.xmas)return build.call(this,s,t);
   const F=this.from,left=this.end()-this.bar,b=Math.max(0,4-left),u=this.climb(s),f1=this.first(),re=this.b0>0,q=this.s16;if(left<=1)return this.hush(C.end,s,t);
   const Pr=F?this.song.sc[F.id]:C,c=Pr.prog[((F?F.bar:this.off)+this.bar)%4];
-  if(s===0){if(!this.sw)this.sw=this.r.swell(t,q*16*(left-1),.22);
-   if(left<=4&&!this.rz){this.rz=this.r.play(Bank.get(riserJob(this.bpm,TONIC,C.rise).k),t,this.r.music,.9,1,0,q*16*b);this.sweep(t,left-1,420)}}
+  if(s===0){if(!this.sw)this.sw=this.r.swell(t,q*16*(left-1),.22*CLIMB);
+   if(left<=4&&!this.rz){this.rz=this.r.play(Bank.get(riserJob(this.bpm,TONIC,C.rise).k),t,this.r.music,.9*CLIMB,1,0,q*16*b);this.sweep(t,left-1,420)}}
   /* what was already playing glides back (after a psych-out, the drop without its sub), and every new layer fades in over its first bar, as in the usual build */
-  const L=l=>l>4?re?SEMI_LV:1-.12*u:[0,0,.26,.5,.8][l],was=f1&&!re?1:L(left+1);this.lv=was+(L(left)-was)*s/16;if(re)this.semi(s,t);else this.under(s,t,C);this.lv=1;const e=f1||left===4?.4+.6*Math.min(1,s/12):1;
+  const L=l=>l>4?re?SEMI_LV:1-.12*u:[0,0,.26,.5,.8][l],was=f1&&!re?1:L(left+1);this.lv=was+(L(left)-was)*s/16;if(re)this.semi(s,t);else this.under(s,t,C);this.lv=CLIMB;const e=f1||left===4?.4+.6*Math.min(1,s/12):1;
   /* far off: hooves on the snow and a sleigh coming over the hill */
   if(left>4){if(re)return;if(s%2===0)this.fx('jingle',t,(.05+.2*u)*e);if(left<7&&s%4===0)this.fx('hoof',t,(.12+.3*u)*e);if(left<7&&s===0&&!f1)this.tone('timp',41,t,.25+.2*u);if(left===5&&!f1&&s>7&&s%2===0)this.fx('shake',t,(.12+.015*s)*e);return}
   /* the last three bars */
@@ -1211,7 +1229,7 @@ class Foreman{
       const fresh=!T||id!==T.drop&&id!==T.alt;
       if(fresh){T=this.track(q,id);if(T.n&&planned)this.tell(q,'track')}else if(planned&&old.surprise)this.tell(q,'surprise');
       T.phase=fresh?1:PRESETS[was]?T.phase||1:Math.min(2,T.phase+1);
-      const E=id===T.drop?T.alt:T.drop,runs=(T.phase<2?pick([[16],[16],[16],[24],[8,8],[8,8,8]]):pick([[16],[16],[24],[32],[16,8],[8,8,8],[8,16]])).map((n,i)=>[i%2?E:id,n]);
+      const E=id===T.drop?T.alt:T.drop,runs=(T.phase<2?pick([[16],[16],[24],[16,16]]):pick([[16],[24],[32],[16,16],[16,8]])).map((n,i)=>[i%2?E:id,n]);
       let exit='break';if(T.phase>1){T.up=this.draw(T.drop);q.load(T.up,true);exit=pick(['break','break','intro',T.up,T.up])}
       const r=runs.shift();this.block={runs,exit};P.to=runs.length?runs[0][0]:exit;P.len=fit(r[1],soft(P.to)?4:1);
       if(DARK&&!join&&T.phase===1&&!T.rw&&!PRESETS[was]&&chance(.3)){T.rw=1;P.moves.push([1,8,'rewind'])}}
@@ -1604,7 +1622,7 @@ function launch(id){if(!on)return start(id);
   seq.rush=0;if(soft(id)&&hints++<2)shout('Coming in at the end of the phrase. Tap again to go sooner.',3200);seq.next=seq.next===id?null:id;paint()}
 let hints=0;
 /* after a section starts, roll its next version and render it quietly in the background */
-song.onuse=(id,turned)=>{if(id==='intro'&&song.sc.intro.style)past.style=song.sc.intro.style;song.nxt[id]=song.get(id).lock?null:freshAny(id);if(song.nxt[id])(seq||loader).load(id,false,song.nxt[id]);if(turned&&cur==='Lab'&&labId===id){sel=null;drawLab()}if(PRESETS[id]||id==='intro')store();tidy()};
+song.onuse=(id,turned)=>{if(id==='intro'&&song.sc.intro.style)past.style=song.sc.intro.style;song.nxt[id]=song.get(id).lock?null:nextTake(id,song.get(id));if(song.nxt[id])(seq||loader).load(id,false,song.nxt[id]);if(turned&&cur==='Lab'&&labId===id){sel=null;drawLab()}if(PRESETS[id]||id==='intro')store();tidy()};
 /* the next key: picked at random, then rendered a few sounds at a time whenever the renderers are idle. Seq.go() moves to it when a new tune starts and all of this is ready */
 const nextJobs=bpm=>{const s=new Seq({},song);s.bpm=bpm;return ALL().flatMap(id=>s.jobsOf(id,song.get(id),NEXT_TONIC)).concat(HITS.filter(h=>h[0]!=='fx').flatMap(h=>DARK||h[0]==='tone'?[hitJob(h,NEXT_TONIC)]:[hitJob(h,NEXT_TONIC),echoJob(h,NEXT_TONIC)]))};
 tonicReady=bpm=>nextJobs(bpm).every(j=>Bank.map.has(j.k));
