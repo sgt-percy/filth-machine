@@ -118,7 +118,7 @@ button:disabled{opacity:.4}.lbl{font-size:15px;min-width:48px}
     <div class="row"><span class="lbl">Drums</span><select id="drums" aria-label="Drum pattern"></select><select id="kit" aria-label="Drum kit"></select></div>
     <div class="row"><span class="lbl">Sub</span><button class="chip" id="fat" aria-pressed="true">Fat</button><button class="chip" id="lean" aria-pressed="false">Phone speaker</button></div>
     <div class="row"><span class="lbl">Audio</span><button class="chip" id="smooth" aria-pressed="false">Smooth</button><button class="chip" id="balanced" aria-pressed="true">Balanced</button><button class="chip" id="snappy" aria-pressed="false">Fastest</button></div>
-    <span>Version 1.42</span>
+    <span>Version 1.43</span>
   </div>
 </div>
 <div id="fx" aria-label="Hold effects"></div>
@@ -423,15 +423,15 @@ Object.assign(FXS,{
  shake(){return norm(sleighBells(.48,[[0,1,.02],[.085,.7,.025]]),.5)},
  /* a long shake, for the hit pad and the drops */
  sleigh(){const S=[];for(let k=0;k<18;k++)S.push([k*.06,(k%2?.55:.85)*Math.min(1,.4+k*.15),.02]);S.push([1.12,1,.02]);return norm(sleighBells(1.55,S),.7)},
- /* HO HO HO: a big low voice, an "h" of breath, then an "o" closing to "oo", three times */
- ho(){return norm(st(SR*1.5|0,(L,R,n)=>{const mk=()=>[F1(460,5),F1(900,7),F1(2600,8)],A=mk(),B=mk(),body=F1(220,.7),S=[[0,.24,124,102],[.29,.24,118,98],[.58,.72,130,82]];let p=0,q=.37;
-   for(let i=0;i<n;i++){const t=i/SR;let on=null;for(const x of S)if(t>=x[0]&&t<x[0]+x[1]+.09)on=x;if(!on)continue;
-    const tau=t-on[0],u=Math.min(1,tau/on[1]),f=on[2]+(on[3]-on[2])*Math.pow(u,.7)+(on[1]>.5?2.5*sn(tau*5.5)*u:0);
+ /* HO HO HO: a big low voice, an "h" of breath, then an "o" closing to "oo". One sound for each HO, so the sequencer can put all three on the beat. The breath comes first and the voice lands about .05 s in (EARLY in xmas.js) */
+ ho1(){return hoo(.3,124,102)},ho2(){return hoo(.3,118,98)},ho3(){return hoo(.72,130,82,2.5)}});
+function hoo(d,f0,f1,vib=0){return norm(st(SR*(d+.14)|0,(L,R,n)=>{const mk=()=>[F1(460,5),F1(900,7),F1(2600,8)],A=mk(),B=mk(),body=F1(220,.7);let p=0,q=.37;
+   for(let i=0;i<n;i++){const t=i/SR,w=t-.045,u=Math.min(1,Math.max(0,w/d)),f=f0+(f1-f0)*Math.pow(u,.7)+vib*sn(t*5.5)*u;
     if(i%16===0){const v=vowel(['o','o','u'],u);for(let k=0;k<3;k++){A[k].set(v[k],[5,7,8][k]);B[k].set(v[k]*1.02,[5,7,8][k])}}
-    const d=f/SR;p+=d;p-=p|0;q+=d*1.004;q-=q|0;const h=Math.exp(-Math.pow((tau-.025)/.03,2)),v=Math.min(1,Math.max(0,(tau-.02)*30))*Math.min(1,Math.max(0,(on[1]+.09-tau)/.09)),z=nz()*(h*1.6+.05*v);
-    const sl=saw(p,d)*v+z,sr=saw(q,d)*v+z;let l=0,r=0;for(let k=0;k<3;k++){A[k].run(sl);B[k].run(sr);const g=[1.4,1,.45][k];l+=A[k].bp*g;r+=B[k].bp*g}body.run(sl);
-    L[i]=tanh((l+body.lp*.35*v)*2.2);R[i]=tanh((r+body.lp*.35*v)*2.2)}}),.85)}});
-Object.assign(WET,{ho:[.28,.6],sleigh:[.2,.5],glock:[.4,.9],toll:[.3,1.2]});
+    const c=f/SR;p+=c;p-=p|0;q+=c*1.004;q-=q|0;const h=Math.exp(-Math.pow((t-.022)/.02,2)),v=Math.min(1,Math.max(0,(w+.008)/.012))*Math.min(1,Math.max(0,(d+.09-w)/.09))*(1+.5*Math.exp(-Math.max(0,w)/.05)),z=nz()*(h*.55+.05*v);
+    const sl=saw(p,c)*v+z,sr=saw(q,c)*v+z;let l=0,r=0;for(let k=0;k<3;k++){A[k].run(sl);B[k].run(sr);const g=[1.4,1,.45][k];l+=A[k].bp*g;r+=B[k].bp*g}body.run(sl);
+    L[i]=tanh((l+body.lp*.35*v)*2.2);R[i]=tanh((r+body.lp*.35*v)*2.2)}}),.85)}
+Object.assign(WET,{ho1:[.28,.6],ho2:[.28,.6],ho3:[.28,.6],sleigh:[.2,.5],glock:[.4,.9],toll:[.3,1.2]});
 /* church bell: hum an octave down, a minor third inside it, and a slow shimmer between the ears */
 function toll(m){const f=440*semi(m-69),n=SR*4.2|0,P=[[.5,.5,.55],[1,.8,.9],[1.19,.65,1.2],[1.5,.35,1.5],[2,.7,1.7],[2.51,.28,2.4],[2.66,.22,2.9],[3.01,.22,3.3],[4.1,.14,4.6],[5.4,.08,6]];
   return norm(st(n,(L,R)=>{const h=F1(2400,1.1);for(let i=0;i<n;i++){const t=i/SR;let l=0,r=0;for(const[k,a,dk]of P){const e=a*Math.exp(-t*dk);if(e<1e-4)continue;l+=e*sn(f*k*t);r+=e*sn(f*k*1.0012*t+.25*k)}h.run(nz());const s=h.bp*Math.exp(-t*45)*.6,at=Math.min(1,t*900);L[i]=l*at+s;R[i]=r*at+s}}),.7)}
@@ -869,7 +869,7 @@ class Seq{
     else{if(s%[4,2,1][B]===0)this.snare(t,g,1);if(hi)this.fx('snare',t+this.s16/2,g)}}
   /* the held breath: one bar, then the drop */
   hush(k,s,t){if(s===0){this.quiet(t);this.vis(t,'iyo',k);this.fx('taiko',t,.6)}
-    if(ENDS[k]){for(const e of ENDS[k])if(e[0]===s)this.bassEv(e,t,this.r.hit,.92)}else if(k==='horn'){if(s===0)this.fx('horn',t,.5,1,this.r.hit);if(s===12)this.fx('taiko',t,.25),this.vis(t,'kick')}else if(k==='scratch'){if([0,3,6,8,10,12].includes(s)){this.fx('chirp',t,.72,s%4?1.25:.9);this.vis(t,'kick')}}else if(k==='laser'){if([0,2,4,6,8,9,10,11,12,13].includes(s))this.fx('zap',t,.3,.8+.05*s)}else if(k==='hoho'){if(s===0)this.fx('ho',t,.95)}else if(k==='drums'){const i=[4,6,8,10,11,12,13].indexOf(s);if(i>=0){this.fx('taiko',t,.14+.035*i,1+.05*i);this.vis(t,'kick')}}else if(k==='clock'){if([0,4,8,10,12,13].includes(s)){this.fx('pon',t,.56,s%8===0?.8:1.2);this.vis(t,'kick')}if(s===8)this.fx('suck',t,.7,.85/(this.s16*8))}else if(s===0)this.fx('iyo',t,.84,1.5/(this.s16*14));
+    if(ENDS[k]){for(const e of ENDS[k])if(e[0]===s)this.bassEv(e,t,this.r.hit,.92)}else if(k==='horn'){if(s===0)this.fx('horn',t,.5,1,this.r.hit);if(s===12)this.fx('taiko',t,.25),this.vis(t,'kick')}else if(k==='scratch'){if([0,3,6,8,10,12].includes(s)){this.fx('chirp',t,.72,s%4?1.25:.9);this.vis(t,'kick')}}else if(k==='laser'){if([0,2,4,6,8,9,10,11,12,13].includes(s))this.fx('zap',t,.3,.8+.05*s)}else if(k==='hoho'){if(s%4===0&&s<12)this.ho(s/4,t,this.r.drum,.95)}else if(k==='drums'){const i=[4,6,8,10,11,12,13].indexOf(s);if(i>=0){this.fx('taiko',t,.14+.035*i,1+.05*i);this.vis(t,'kick')}}else if(k==='clock'){if([0,4,8,10,12,13].includes(s)){this.fx('pon',t,.56,s%8===0?.8:1.2);this.vis(t,'kick')}if(s===8)this.fx('suck',t,.7,.85/(this.s16*8))}else if(s===0)this.fx('iyo',t,.84,1.5/(this.s16*14));
     if(s===14){this.fx('pon',t,.72);this.vis(t,'pon')}}
   /* starting cold on a drop: one bar with a call in it, a different one each time */
   lead(s,t,L=LEADS){if(s===0)lastLead=pick(L.filter(k=>k!==lastLead));this.hush(lastLead,s,t)}
@@ -1016,7 +1016,7 @@ Object.assign(SOUNDS,{krampus:['Krampus','ガルルァ'],jingle:['Jingle','リ�
 const XSOUNDS=['krampus','jingle','xjoy'];
 /* the glockenspiel plays the carols, the church bell rings in breakdowns and drops. Both are rendered once and pitched to the key as they play */
 Object.assign(KB,{glock:[65,72,79,86],toll:[53,65],timp:[38,44],choir:[55,62,69]});Object.assign(TONE_G,{glock:.55,toll:.6,timp:.8,choir:.5});
-const XCORE=['jingle','shake','sleigh','ho','whip','hoof','tree'].map(fx).concat(['glock','toll','timp','choir'].flatMap(i=>KB[i].map(m=>toneJob(i,m))));
+const XCORE=['jingle','shake','sleigh','ho1','ho2','ho3','whip','hoof','tree'].map(fx).concat(['glock','toll','timp','choir'].flatMap(i=>KB[i].map(m=>toneJob(i,m))));
 /* "Jingle bells" in a minor key: Ab Ab Ab, Ab Ab Ab, Ab C F G Ab, then "oh what fun" on Bb. On the hype lead those are 15, 19, 12, 14 and 17 */
 Object.assign(PRESETS,{
  sleigh:{name:'Sleighed',jp:'シャン',drums:'double',ev:[
@@ -1111,17 +1111,25 @@ const CAROLS={
  kings:{prog:['Fm','Cm','Db','Eb'],mel(){const a=[[0,72],[6,70],[8,68],[14,65]],b=[[0,67],[4,68],[6,67],[8,65]],A=[a,b,a,b];return [...A,...A.map(up12)]}},
  jingle:{prog:['Fm','Db','C','Fm'],mel(){return [[[0,68],[4,68],[8,68]],[[0,68],[4,68],[8,68]],[[0,68],[4,72],[8,65],[14,67]],[[0,68]],[[0,70],[4,70],[8,70],[14,70]],[[0,70],[4,68],[8,68],[12,68],[14,68]],[[0,68],[4,67],[8,67],[12,68]],[[0,67],[8,72]]]}}};
 const carolOf=()=>{const k=pick(['carol','ring','god','jingle','sugar','kings']),C=CAROLS[k];return {tune:k,prog:C.prog,mel:C.mel()}};
+/* five endings to a build, never the same one twice running (HO HO HO used to be most of them, and Ed got tired of it) */
+let lastEnd=null;
 const xmasSet={
  intro(){const c=carolOf();return {xmas:1,style:pick(['solo','march','solo','tease']),prog:c.prog,inst:pick(['glock','glock','bell']),mel:c.mel,tune:c.tune,tk:[0,3,6,10,14]}},
  break(){const c=carolOf();return {xmas:1,feel:pick(['air','half','pump','arp','air']),prog:c.prog,inst:pick(['glock','bell','glock']),mel:c.mel,tune:c.tune}},
- build(){const c=chance(.6)?carolOf():null,prog=c?c.prog:pick(PROGS);return {xmas:1,prog,inst:'glock',mel:c?c.mel:melody(prog),arp:pick(['glock','bell','glock']),roll:pick(['sleigh','hooves','timp','bells']),top:pick(['choir','carol','choir','arp']),end:pick(['hoho','hoho','hoho','whip','peal','krampus','tree']),up:pick([0,1,2,3]),rise:'x',lift:pick([0,0,'jingle','krampus'])}}};
+ build(){const c=chance(.6)?carolOf():null,prog=c?c.prog:pick(PROGS);return {xmas:1,prog,inst:'glock',mel:c?c.mel:melody(prog),arp:pick(['glock','bell','glock']),roll:pick(['sleigh','hooves','timp','bells']),top:pick(['choir','carol','choir','arp']),end:lastEnd=pick(['hoho',...XENDS].filter(x=>x!==lastEnd)),up:pick([0,1,2,3]),rise:'x',lift:pick([0,0,'jingle','krampus'])}}};
 for(const n of['intro','break','build']){const prev=roll[n];roll[n]=()=>XM()?xmasSet[n]():prev()}
 
 /* the endings of a Christmas build, and what goes on top of each eight bars of a Christmas drop */
 const KRAMPUS_END=[[0,6,'krampus',-5,.667],[6,4,'krampus',0,1],[10,2,'krampus',3,2],[12,2,'krampus',7,2]],XENDS=['whip','peal','krampus','tree'],PEAL=[65,63,61,60,58,56,55,53],XTOPS=['sleigh','choir','carol','bells','hooves','whip','hoho'];ENDS.krampus=KRAMPUS_END;
+/* some sounds wind up before they hit: the breath before a HO, the swing before the whip cracks. EARLY is how long, and they start that much sooner, so the hit itself lands on the beat. With no time left, the wind-up is skipped, not the beat */
+const EARLY={ho1:.05,ho2:.05,ho3:.05,whip:.11};
+function early(r,s,t,bus,g,dur){const at=t-EARLY[s],late=Math.max(0,r.ctx.currentTime-at);return r.play(Bank.get('fx|'+s),at+late,bus,g,1,dur&&dur-late,late)}
+/* HO HO HO, one a beat (i is 0 to 2, q a sixteenth). Each stops for breath before the next, however fast the song, and the long one is over by the next bar line */
+function hoho(r,i,t,q,bus,g){early(r,'ho'+(i+1),t,bus,g,q*(i===2?8:3.4)+EARLY.ho3)}
 /* ---- the sleigh: every hat is a sleigh bell, every open hat and snare a shake, and a steady jingle on the eighths wherever the drums leave a gap ---- */
 {const P=Seq.prototype,fx=P.fx,snare=P.snare,drop=P.drop,brk=P.break,intro=P.intro,go=P.go,lead=P.lead,build=P.build,hush=P.hush,gapFill=P.gapFill,fake=P.fake;
- P.fx=function(s,t,g=1,rate=1,bus){if(XM()){if(s==='hat'){s='jingle';g*=1.15}else if(s==='open')s='shake'}return fx.call(this,s,t,g,rate,bus)};
+ P.ho=function(i,t,bus,g){hoho(this.r,i,t,this.s16,bus,g*this.lv)};
+ P.fx=function(s,t,g=1,rate=1,bus){if(EARLY[s])return early(this.r,s,t,bus||this.r.drum,g*this.lv);if(XM()){if(s==='hat'){s='jingle';g*=1.15}else if(s==='open')s='shake'}return fx.call(this,s,t,g,rate,bus)};
  P.snare=function(t,g=1,fill){snare.call(this,t,g,fill);if(XM()&&!fill)fx.call(this,'shake',t,g*.65)};
  /* and on top of each eight bars of a drop, something different from the eight before: sleigh bells on every sixteenth, a choir, a carol on the glockenspiel, church bells, reindeer hooves, a whip on the snare, or HO HO HO */
  P.drop=function(s,t){drop.call(this,s,t);if(!XM())return;const D=this.song.get(this.scene),h=this.bar%2*16+s,dr=DRUMS[D.drums],c=dr[2][h],p=this.bar%8;
@@ -1131,8 +1139,8 @@ const KRAMPUS_END=[[0,6,'krampus',-5,.667],[6,4,'krampus',0,1],[10,2,'krampus',3
   if(X==='carol')for(const[o,m]of this.xmel[p])if(o===s)this.tone('glock',m+12,t,.36);
   if(X==='bells'){if(s===0)this.tone('toll',p%2?60:53,t,.32);if(s===8&&p%4===3)this.tone('toll',48,t,.26)}
   if(X==='hooves'&&s%4!==2)fx.call(this,'hoof',t,s%4===0?.32:.22);
-  if(X==='whip'&&dr[1][h]==='S')fx.call(this,'whip',t,.5);
-  if(X==='hoho'&&s===0&&p%4===3)this.r.play(Bank.get('fx|ho'),t,this.r.hit,.5);
+  if(X==='whip'&&dr[1][h]==='S')this.fx('whip',t,.5);
+  if(X==='hoho'&&s%4===0&&s<12&&p%4===3)this.ho(s/4,t,this.r.hit,.5);
   /* and half the time a bell tree climbs into the next eight */
   if(p===7&&s===8&&chance(.5))fx.call(this,'tree',t,.45)};
  /* the beat of nothing before a drop: a whip, two whips, a shake, a bell tree or the timpani. Never a HO: one beat only has room for part of HO HO HO, which sounds cut off */
@@ -1141,7 +1149,7 @@ const KRAMPUS_END=[[0,6,'krampus',-5,.667],[6,4,'krampus',0,1],[10,2,'krampus',3
  P.hush=function(k,s,t){if(!XM()||!XENDS.includes(k))return hush.call(this,k,s,t);const q=this.s16;
   if(s===0){this.quiet(t);this.vis(t,'iyo',k);/* the build's low cut is still on the music here, which left the bells and the tree with no body */const tl=this.r.tilt.frequency;tl.cancelScheduledValues(t);tl.setTargetAtTime(20,t,.01);this.tone('timp',41,t,.6)}
   if(k==='krampus'){for(const e of KRAMPUS_END)if(e[0]===s)this.bassEv(e,t,this.r.hit,.8)}
-  else if(k==='whip'){if(s===0){this.fx('sleigh',t,.5);this.fx('whip',t,.7)}if(s===2)this.r.play(Bank.get('fx|ho'),t,this.r.hit,.9)}
+  else if(k==='whip'){if(s===0)this.fx('sleigh',t,.5);const i=[0,4,8,10,12].indexOf(s);if(i>=0)this.fx('whip',t,.5+.05*i)}
   else if(k==='peal'){if(s%2===0&&s<14){this.tone('toll',PEAL[s>>1],t,.55);this.tone('timp',41,t,.4+.04*s)}}
   else if(k==='tree'){if(s===0)this.fx('shake',t,.6);if(s===2)this.fx('tree',t,1.2);if(s===8)this.fx('whip',t,.7);if(s>3&&s<14)this.tone('timp',41,t,.3+.06*s)}
   if(s===14){this.fx('whip',t,.95);this.vis(t,'pon','whip')}};
@@ -1642,7 +1650,7 @@ onPress($('scenes'),'.pad',b=>{launch(b.dataset.id);b.classList.add('hit');setTi
 let HITS,LIGHT_HITS=[['yoi',4,0,2],['growl',4,0,1],['screech',4,0,1],['chain',4,0,3],['gun',4,0,4],['metal',4,0,2],['laser',4,0,2],['dive',4,0,2],['fx','horn','Air horn','プァーン'],['fx','scratch','Scratch','キュッ'],['fx','iyo','Iyooo','いよぉ'],['fx','impact','Boom','ドカン']];
 const DARK_HITS=[['lfo',4,0,2],['reese',4,0,1],['hollow',4,0,1],['slide',8,-2,1],['dub','siren',0,'Siren','ウゥゥ'],['dub','melo',67,'Melodica','ピィ'],['dub','skank','Fm','Skank','チャッ'],['dub','pluck',72,'Pluck','ポロン'],['dub','rimx',0,'Rimshot','カッ'],['dub','conga',1,'Conga','ポコ'],['dub','drip',0,'Drip','ポチャ'],['dub','spin',0,'Rewind','巻戻']];HITS=LIGHT_HITS;
 /* Filthmas hits: the two new monsters, sleigh bells, HO HO HO and a church bell in the key of the tune */
-const XMAS_HITS=[['krampus',4,0,2],['jingle',4,0,1],['xjoy',4,0,2],['growl',4,0,1],['screech',4,0,1],['chain',4,0,3],['gun',4,0,4],['dive',4,0,2],['fx','sleigh','Sleigh','シャン'],['fx','ho','Ho ho ho','ホー'],['tone','toll',53,'Bell','ゴーン'],['fx','impact','Boom','ドカン']],lightHits=()=>XM()?XMAS_HITS:LIGHT_HITS;HITS=lightHits();
+const XMAS_HITS=[['krampus',4,0,2],['jingle',4,0,1],['xjoy',4,0,2],['growl',4,0,1],['screech',4,0,1],['chain',4,0,3],['gun',4,0,4],['dive',4,0,2],['fx','sleigh','Sleigh','シャン'],['fx','ho3','Ho ho ho','ホー'],['tone','toll',53,'Bell','ゴーン'],['fx','impact','Boom','ドカン']],lightHits=()=>XM()?XMAS_HITS:LIGHT_HITS;HITS=lightHits();
 /* a pitched one-shot plays the rendered note nearest the key, sped up or slowed to fit */
 const nearest=(i,m)=>KB[i].reduce((k,x)=>Math.abs(x-m)<Math.abs(k-m)?x:k);
 const hitJob=(h,key=TONIC)=>{if(h[0]==='fx')return fx(h[1]);if(h[0]==='tone')return toneJob(h[1],nearest(h[1],h[2]+key));if(h[0]==='dub')return dj(h[1],h[2],['conga','spin'].includes(h[1])?0:song.bpm,key);if(DARK)return bassJob([0,h[1],h[0],h[2],h[3]],song.bpm,key);const j=bassJob([0,h[1],h[0],h[2],h[3]],song.bpm,key);return {...j,k:'pad'+j.k,pad:1}};
@@ -1653,7 +1661,7 @@ $('hits').addEventListener('click',e=>{const b=e.target.closest('.pad');if(!b)re
 /* pads land on the next thirty-second, unless you were only just late */
 function grid(){const n=ctx.currentTime+.004;if(!on)return n;const s=seq.s16/2;let t=seq.t;while(t-s>=n)t-=s;return n-(t-s)<.022?n:t}
 function hit(i){wake();const h=HITS[i],t=grid();if(!h)return;
-  if(h[0]==='dub'){if(h[1]==='spin'&&on){shout(seq.wheel(ctx.currentTime+.01)?'REWIND! Come again, selecta!':'One at a time.',2000);return}const j=hitJob(h);if(!Bank.need(j,true))return;rig.play(Bank.get(j.k),t,rig.hit,.9);Q.push([t,['hitfx',h[4]]]);return}if(h[0]==='tone'){const m=h[2]+TONIC,k=nearest(h[1],m),j=toneJob(h[1],k);if(!Bank.need(j,true))return;rig.play(Bank.get(j.k),t,rig.hit,.8,Math.pow(2,(m-k)/12));Q.push([t,['hitfx',h[4]]]);return}if(h[0]==='fx'){const b=Bank.get('fx|'+h[1]);rig.play(b,t,rig.hit,h[1]==='horn'?.7:1);rig.play(Bank.get(echoJob(h).k),t,rig.hit,1);if(h[1]==='impact')rig.pump(t,.2,.12);Q.push([t,['hitfx',h[3]]]);return}
+  if(h[0]==='dub'){if(h[1]==='spin'&&on){shout(seq.wheel(ctx.currentTime+.01)?'REWIND! Come again, selecta!':'One at a time.',2000);return}const j=hitJob(h);if(!Bank.need(j,true))return;rig.play(Bank.get(j.k),t,rig.hit,.9);Q.push([t,['hitfx',h[4]]]);return}if(h[0]==='tone'){const m=h[2]+TONIC,k=nearest(h[1],m),j=toneJob(h[1],k);if(!Bank.need(j,true))return;rig.play(Bank.get(j.k),t,rig.hit,.8,Math.pow(2,(m-k)/12));Q.push([t,['hitfx',h[4]]]);return}if(h[1]==='ho3'){const q=15/song.bpm;for(const i of[0,1,2])hoho(rig,i,t+i*4*q,q,rig.hit,1);rig.play(Bank.get(echoJob(h).k),t+8*q-EARLY.ho3,rig.hit,1);Q.push([t,['hitfx',h[3]]]);return}if(h[0]==='fx'){const b=Bank.get('fx|'+h[1]);rig.play(b,t,rig.hit,h[1]==='horn'?.7:1);rig.play(Bank.get(echoJob(h).k),t,rig.hit,1);if(h[1]==='impact')rig.pump(t,.2,.12);Q.push([t,['hitfx',h[3]]]);return}
   const j=hitJob(h);if(!Bank.need(j,true))return;fire(Bank.get(j.k),t,h[0],h[1],i);if(!DARK)rig.play(Bank.get(echoJob(h).k),t,rig.hit,1)}
 /* one bass pad replaces the last, unless you are still holding it or hit them together: then they stack */
 let shots=[];function fire(b,t,s,len,i=-1){const d=len*15/song.bpm,still=new Set(padDown.values());shots=shots.filter(x=>{if(t>x.end)return false;if(x.i!==i&&(still.has(x.i)||t-x.t<.07))return true;rig.cut(x.src,t);return false});
