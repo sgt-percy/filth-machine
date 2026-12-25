@@ -19,7 +19,7 @@ Use headphones, and start with the volume down.
 
 ## Filthmas
 
-From December 1 to January 6 the factory dresses up for Christmas: six new drops (Sleighed, Krampus, Naughty, Carol, Coal and a Gift box that's different every time), sleigh bells on everything, carols on the glockenspiel, timpani, a choir and church bells in the build-ups, reindeer hooves and a whip crack, a HO HO HO before the drop, a choir singing Joy, its own Growl voices (Krampus, Jingle and Choir), and a Santa hat on the DJ. Tap **Xmas** at the top left to switch it off or back on, any time of year.
+From December 1 to January 6 the factory dresses up for Christmas: seven new drops (Sleighed, Krampus, Naughty, Carol, Coal, Drumstep boy and a Gift box that's different every time), sleigh bells on everything, carols on the glockenspiel, timpani, a choir and church bells in the build-ups, reindeer hooves and a whip crack, a HO HO HO before the drop, a choir singing Joy, its own Growl voices (Krampus, Jingle and Choir), and a Santa hat on the DJ. Tap **Xmas** at the top left to switch it off or back on, any time of year.
 
 ## Auto DJ
 
