@@ -118,7 +118,7 @@ button:disabled{opacity:.4}.lbl{font-size:15px;min-width:48px}
     <div class="row"><span class="lbl">Drums</span><select id="drums" aria-label="Drum pattern"></select><select id="kit" aria-label="Drum kit"></select></div>
     <div class="row"><span class="lbl">Sub</span><button class="chip" id="fat" aria-pressed="true">Fat</button><button class="chip" id="lean" aria-pressed="false">Phone speaker</button></div>
     <div class="row"><span class="lbl">Audio</span><button class="chip" id="smooth" aria-pressed="false">Smooth</button><button class="chip" id="balanced" aria-pressed="true">Balanced</button><button class="chip" id="snappy" aria-pressed="false">Fastest</button></div>
-    <span>Version 1.41</span>
+    <span>Version 1.42</span>
   </div>
 </div>
 <div id="fx" aria-label="Hold effects"></div>
@@ -603,8 +603,8 @@ function gacha(o={}){
   const A=[...half(0,main),...half(8,ans)],B=[...half(16,main),...half(24,main)],C=A.map(e=>[e[0]+32,...e.slice(1)]);
   return {kit:pick(Object.keys(KITS)),drums:pick(['halftime','skippy','heavy','stomp','grind','double','halftime']),ev:[...A,...B,...C,...half(48,main),[56,4,pick([main,'gun']),pick([-2,-4,1]),pick([3,4,6])],[60,4,pick(['dive','dive','gun','vox']),0,pick([2,3,4])]]}}
 function vary(id){if(id==='gacha')return gacha();if(THEME[id].roll)return THEME[id].roll();const T=THEME[id],at=(c,p,m)=>c.map(([o,l,s,n,r])=>{const x=m&&s!=='stab';return [p+o,l,s,x&&chance(.12)?pick([-5,-4,-2,1,3]):n,x&&s!=='dive'&&chance(.25)?rateFor(l):r]});
-  const H=id==='yoi'?[0,1,2].map(()=>[...riff(),[6,2,pick(['yoi','growl','metal','screech','gun']),0,pick([2,4])]]):deal(T.hook,3),A=deal(T.ans,3),/* one hook, brought back until it sticks: in every bar or all but one */f=pick([[0,0,0,1,0,0,0],[0,0,0,1,0,0,1],[0,0,1,1,0,0,0]]);
-  return {kit:pick(T.kits),drums:pick(T.drums),ev:[...at(H[f[0]],0),...at(A[f[1]],8),...at(H[f[2]],16),...at(A[f[3]],24,1),...at(H[f[4]],32),...at(A[f[5]],40),...at(H[f[6]],48),...at(pick(T.end),56)]}}
+  const H=id==='yoi'?[0,1,2].map(()=>[...riff(),[6,2,pick(['yoi','growl','metal','screech','gun']),0,pick([2,4])]]):deal(T.hook,3),A=deal(T.ans,3),/* one hook, brought back until it sticks: in every bar or all but one */f=pick([[0,0,0,1,0,0,0],[0,0,0,1,0,0,1],[0,0,1,1,0,0,0]]),/* a hook with a tail is a tune: the tail finishes it in bars 1 and 3, and bars 2 and 4 answer it */tail=H[0].tail;if(tail)A[0]=tail;
+  return {kit:pick(T.kits),drums:pick(T.drums),tail:tail?1:0,ev:[...at(H[f[0]],0),...at(A[f[1]],8),...at(H[f[2]],16),...at(A[f[3]],24,1),...at(H[f[4]],32),...at(A[f[5]],40),...at(H[f[6]],48),...at(pick(T.end),56)]}}
 
 /* harmony: chords by name, all in F minor. The first progression is the "royal road" of anime openings */
 const CH={Db:[[49,56,60,65,68],-4],Eb:[[51,58,63,67,70],-2],Cm:[[48,55,63,67,70],-5],Fm:[[53,60,63,68,72],0],Ab:[[56,60,63,67,72],3],Bbm:[[58,61,65,68,73],-7],C:[[48,55,64,67,72],-5]};
@@ -622,7 +622,10 @@ const fresh=id=>roll[id]?roll[id]():vary(id);
 /* the next version of a drop that has just been heard: the same hook with new answers (Ed, 1.38: "disjointed"). A set drop keeps it for four versions, about as long as the Foreman stays on one, then gets a new one. The dice drops always roll everything */
 const KEEPS=4,nextTake=(id,c)=>{const n=freshAny(id);if(!PRESETS[id]||isDice(id)||!c||!c.ev||!c.ev.length||(c.gen||0)>=KEEPS-1)return n;
   /* in most drops the hook is the first half of each bar. In the second mode, and for drops with their own roll, the tune is bars 1 and 3 */
-  const by=n.dark||THEME[id].roll?4:3,ours=e=>e[0]>>by&1;n.ev=[...c.ev.filter(e=>!ours(e)),...n.ev.filter(ours)].sort((a,b)=>a[0]-b[0]);if(c.top)n.top=c.top;n.gen=(c.gen||0)+1;return n};
+  const by=n.dark||THEME[id].roll?4:3,half=e=>e[0]>>by&1,odd=e=>!(e[0]>>4&1),ours=e=>half(e)&&!(c.tail&&odd(e));
+  /* a tune keeps its tail as well, and never lends it to another hook: that one gets bar 2's answer instead */
+  if(n.tail&&!c.tail){const B=n.ev.filter(e=>half(e)&&e[0]>>4===1);n.ev=[...n.ev.filter(e=>!(half(e)&&odd(e))),...[-16,16].flatMap(d=>B.map(e=>[e[0]+d,...e.slice(1)]))]}
+  n.tail=c.tail;n.ev=[...c.ev.filter(e=>!ours(e)),...n.ev.filter(ours)].sort((a,b)=>a[0]-b[0]);if(c.top)n.top=c.top;n.gen=(c.gen||0)+1;return n};
 
 /* ----- renderer pool ----- */
 /* sounds cut from another sound's recording */
@@ -1005,7 +1008,7 @@ Object.assign(Seq.prototype,{
  P.land=function(t){this.d('dkick',0,t,1);this.d('bowl',0,t,.45);this.d('dopen',0,t,.5);this.fx('impact',t,.4)}}
 /* ---------- FILTHMAS: the Christmas season. Six drops, sleigh bells on everything, carols on the glockenspiel, a HO HO HO before the drop ---------- */
 /* The first season pack. It swaps the first mode's drops, hits, setup sections, look and lines, and changes nothing in the second mode.
-   The look is in xmas_look.js, the switch in ui.js. Every carol here is centuries old and free to use. */
+   The look is in xmas_look.js, the switch in ui.js. Every tune here is old enough to be free to use. */
 const XMAS_IDS=['sleigh','krampus','naughty','carol','coal','gift'];SEASONS.xmas={ids:XMAS_IDS};ALL_DROPS.push(...XMAS_IDS);
 const XM=()=>SEASON==='xmas'&&!DARK;
 /* Joy is its own sound at Christmas (xjoy): a choir singing JOY over the growl, with a bell on the J. It keeps the name */
@@ -1047,7 +1050,7 @@ Object.assign(PRESETS,{
 Object.assign(HOME_KIT,{sleigh:'snap',krampus:'tank',naughty:'snap',carol:'punch',coal:'tank',gift:'punch'});for(const id of XMAS_IDS)PRESETS[id].kit=HOME_KIT[id];
 /* the gift box: a dice drop with the season's monsters in it, and half the time a "jingle bells" on the hype lead to open */
 const CHOP=[[0,1,'stab',15,1],[1,1,'stab',15,1],[2,2,'stab',15,1]];
-function giftBox(){const d=gacha({main:['krampus','jingle','krampus','xjoy','tear'],ans:['screech','gun','metal','vox','jingle','growl','chain']});if(chance(.65)){const m=d.ev.find(e=>e[0]>=8)||[0,4,'krampus',0,2],O=pick([CHOP,CHOP,WISH,JOY,JBELL]),z=O[O.length-1],at=z[0]+z[1];d.ev=[...O,...(at<8?[[at,8-at,m[2]==='stab'?'krampus':m[2],0,2]]:[]),...d.ev.filter(e=>e[0]>=8)]}d.kit=pick(['punch','tank','snap','factory']);return d}
+function giftBox(){const d=gacha({main:['krampus','jingle','krampus','xjoy','tear'],ans:['screech','gun','metal','vox','jingle','growl','chain']});if(chance(.65)){const m=d.ev.find(e=>e[0]>=8)||[0,4,'krampus',0,2],O=pick([CHOP,CHOP,WISH,JOY,JBELL,fill(SUGAR,'krampus'),fill(HALLE,'jingle')]),z=O[O.length-1],at=z[0]+z[1];d.ev=[...O,...(at<8?[[at,8-at,m[2]==='stab'?'krampus':m[2],0,2]]:[]),...d.ev.filter(e=>e[0]>=8)]}d.kit=pick(['punch','tank','snap','factory']);return d}
 /* half-bar cells for new versions, as THEME in engine.js. Carol hooks stop short of the last note, and every answer starts on it */
 Object.assign(THEME,{
  sleigh:{kits:['snap','punch','punch','tank'],drums:['double','skippy','halftime','double'],
@@ -1076,12 +1079,24 @@ const WISH=[[0,2,'stab',7,1],[2,2,'stab',12,1],[4,1,'stab',12,1],[5,1,'stab',14,
  JOY=[[0,3,'stab',12,1],[3,1,'stab',11,1],[4,3,'stab',8,1],[7,1,'stab',7,1]],JOY2=[[0,3,'stab',5,1],[3,1,'stab',3,1],[4,2,'stab',2,1],[6,2,'krampus',0,4]],
  DECK=[[0,3,'chain',7,4],[3,1,'chain',5,4],[4,2,'chain',3,4],[6,2,'chain',2,4]],DECK2=[[0,2,'chain',0,4],[2,2,'chain',2,4],[4,2,'chain',3,4],[6,2,'screech',0,2]],
  JBELL=[[0,1,'krampus',0,4],[1,1,'krampus',0,4],[2,2,'krampus',0,4],[4,1,'krampus',0,4],[5,1,'krampus',0,4],[6,2,'krampus',0,4]],
- on=(c,snd,r)=>c.map(e=>[e[0],e[1],snd,e[3],r||e[4]]);
+ on=(c,snd,r)=>c.map(e=>[e[0],e[1],snd,e[3],r||e[4]]),
+ /* four more, each a whole phrase over one bar: the hook, then its tail. The hype lead sings them, because the growls are too rough to carry a tune, and the drop's own monster (0 here) barks in every gap.
+    The Dance of the Sugar Plum Fairy (Tchaikovsky, 1892), Handel's Hallelujah (1741), "We three kings" (Hopkins, 1857) and "Good King Wenceslas" (a tune from 1582). Only the old notes, no one's arrangement */
+ SUGAR=[[0,2,0,0,4],[2,1,'stab',15,1],[3,1,'stab',12,1],[4,2,'stab',15,1],[6,2,'stab',14,1]],SUGAR2=[[0,2,'stab',11,1],[2,2,'stab',12,1],[4,1,'stab',10,1],[5,1,'stab',10,1],[6,2,'stab',10,1]],
+ HALLE=[[0,2,'stab',12,1],[2,1,0,0,4],[3,1,'stab',7,1],[4,1,'stab',9,1],[5,1,'stab',7,1],[6,2,0,0,4]],HALLE2=[[0,2,'stab',12,1],[2,1,0,0,4],[3,1,'stab',7,1],[4,1,'stab',9,1],[5,1,'stab',7,1],[6,2,0,0,6]],
+ KINGS=[[0,2,'stab',19,1],[2,1,0,0,4],[3,1,'stab',17,1],[4,2,'stab',15,1],[6,1,0,0,4],[7,1,'stab',12,1]],KINGS2=[[0,2,'stab',14,1],[2,1,'stab',15,1],[3,1,'stab',14,1],[4,1,'stab',12,1],[5,3,0,0,4]],
+ WENCE=[[0,1,'stab',12,1],[1,1,0,0,4],[2,1,'stab',12,1],[3,1,0,0,4],[4,1,'stab',12,1],[5,1,0,0,4],[6,1,'stab',14,1],[7,1,0,0,4]],WENCE2=[[0,1,'stab',12,1],[1,1,0,0,4],[2,1,'stab',12,1],[3,1,0,0,4],[4,2,'stab',7,1],[6,2,0,0,6]],
+ fill=(c,snd)=>c.map(e=>e[2]?e:[e[0],e[1],snd,e[3],e[4]]),tune=(h,t,snd)=>Object.assign(fill(h,snd),{tail:fill(t,snd)});
 THEME.sleigh.hook.push(WISH,JOY,JBELL);THEME.sleigh.ans.push(WISH2,JOY2);
 THEME.krampus.hook.push(on(JOY,'krampus',2),JBELL);THEME.krampus.ans.push(on(JOY2,'krampus',2));
 THEME.naughty.hook.push(DECK,on(WISH,'chain',4));THEME.naughty.ans.push(DECK2,on(WISH2,'chain',4));
 THEME.carol.hook.push(on(JOY,'jingle',2),WISH);THEME.carol.ans.push(on(JOY2,'jingle',2),WISH2);
 THEME.coal.hook.push(JBELL,on(JOY,'krampus',4));THEME.coal.ans.push(on(JOY2,'tear',2));
+THEME.sleigh.hook.push(tune(HALLE,HALLE2,'growl'),tune(SUGAR,SUGAR2,'jingle'));
+THEME.krampus.hook.push(tune(SUGAR,SUGAR2,'krampus'),tune(WENCE,WENCE2,'krampus'));
+THEME.naughty.hook.push(tune(KINGS,KINGS2,'chain'),tune(WENCE,WENCE2,'gun'));
+THEME.carol.hook.push(tune(SUGAR,SUGAR2,'growl'),tune(KINGS,KINGS2,'jingle'));
+THEME.coal.hook.push(tune(KINGS,KINGS2,'krampus'),tune(HALLE,HALLE2,'tear'));
 
 /* ---- carols for the intro, breakdown and build: eight bars of [step, note], with the chords that go under them ---- */
 const up12=b=>b.map(([s,m])=>[s,m+12]);
@@ -1091,8 +1106,11 @@ const CAROLS={
  /* the same figure in threes against the beat, the way the carol really runs. Three bars and it comes back round */
  ring:{prog:['Fm','Eb','Db','C'],mel(){const B=[[],[],[]];for(let c=0;c<8;c++)for(const[o,m]of[[0,68],[2,67],[3,68],[4,65]]){const p=c*6+o;B[p>>4].push([p%16,m])}const A=[...B,B[0]];return [...A,...A.map(up12)]}},
  god:{prog:['Fm','Eb','Cm','C'],mel(){const A=[[[0,65],[4,65],[8,72],[12,72]],[[0,70],[4,68],[8,67],[12,65]],[[0,63],[4,65],[8,67],[12,68]],[[0,70],[4,72]]];return [...A,...A.map(up12)]}},
+ /* the Sugar Plum Fairy tiptoeing down the scale, and "We three kings" */
+ sugar:{prog:['Fm','Ab','Eb','C'],mel(){const A=[[[4,68],[6,65],[8,68],[12,67]],[[0,64],[4,65],[8,63],[10,63],[12,63]],[[0,62],[2,62],[4,62],[8,61],[10,61],[12,61]],[[0,60],[2,65],[4,61],[6,65],[8,60]]];return [...A,...A.map(up12)]}},
+ kings:{prog:['Fm','Cm','Db','Eb'],mel(){const a=[[0,72],[6,70],[8,68],[14,65]],b=[[0,67],[4,68],[6,67],[8,65]],A=[a,b,a,b];return [...A,...A.map(up12)]}},
  jingle:{prog:['Fm','Db','C','Fm'],mel(){return [[[0,68],[4,68],[8,68]],[[0,68],[4,68],[8,68]],[[0,68],[4,72],[8,65],[14,67]],[[0,68]],[[0,70],[4,70],[8,70],[14,70]],[[0,70],[4,68],[8,68],[12,68],[14,68]],[[0,68],[4,67],[8,67],[12,68]],[[0,67],[8,72]]]}}};
-const carolOf=()=>{const k=pick(['carol','ring','god','jingle','carol','ring']),C=CAROLS[k];return {tune:k,prog:C.prog,mel:C.mel()}};
+const carolOf=()=>{const k=pick(['carol','ring','god','jingle','sugar','kings']),C=CAROLS[k];return {tune:k,prog:C.prog,mel:C.mel()}};
 const xmasSet={
  intro(){const c=carolOf();return {xmas:1,style:pick(['solo','march','solo','tease']),prog:c.prog,inst:pick(['glock','glock','bell']),mel:c.mel,tune:c.tune,tk:[0,3,6,10,14]}},
  break(){const c=carolOf();return {xmas:1,feel:pick(['air','half','pump','arp','air']),prog:c.prog,inst:pick(['glock','bell','glock']),mel:c.mel,tune:c.tune}},
