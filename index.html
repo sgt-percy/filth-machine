@@ -72,8 +72,6 @@ nav{display:grid;grid-template-columns:repeat(4,1fr);background:var(--ink);gap:4
 .pad.load .n{opacity:.8}.pad .p{position:absolute;left:0;bottom:0;height:5px;background:#fff;width:var(--p,0%);transform:none}.pad:not(.load) .p{display:none}
 @keyframes blink{50%{box-shadow:inset 0 0 0 5px var(--ink)}}@keyframes spin{to{transform:rotate(360deg)}}
 #tDrops .pads{grid-template-columns:repeat(6,1fr);grid-template-rows:minmax(46px,.62fr) 1fr 1fr}#tDrops .pad{grid-column:span 2}#tDrops .scene .j{font-size:24px;top:1px}#tDrops .pad:nth-child(3n) .j{right:16px}#tDrops .pad:nth-child(3n+1) .n{left:19px}#tDrops [data-id=yoi] .j{font-size:clamp(20px,6.4vw,34px)}
-/* a seventh drop gets a wide pad of its own */
-#scenes.more{grid-template-rows:minmax(46px,.62fr) 1fr 1fr minmax(44px,.66fr)}#scenes.more .scene .j{font-size:20px}#scenes.more .pad:nth-child(10){grid-column:1/-1}#scenes.more .pad:nth-child(10) .j{right:26px;font-size:clamp(20px,6.4vw,30px)}
 #tHits .pads{grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,1fr)}#tHits .n{font-size:14px;left:10px}#tHits .j{font-size:clamp(16px,5vw,27px);top:3px}#tHits .pad:nth-child(4n) .j{right:14px}#tHits .pad:nth-child(4n+1) .n{left:17px}
 </style>
 <div id="clock" aria-hidden="true"></div>
@@ -120,7 +118,7 @@ button:disabled{opacity:.4}.lbl{font-size:15px;min-width:48px}
     <div class="row"><span class="lbl">Drums</span><select id="drums" aria-label="Drum pattern"></select><select id="kit" aria-label="Drum kit"></select></div>
     <div class="row"><span class="lbl">Sub</span><button class="chip" id="fat" aria-pressed="true">Fat</button><button class="chip" id="lean" aria-pressed="false">Phone speaker</button></div>
     <div class="row"><span class="lbl">Audio</span><button class="chip" id="smooth" aria-pressed="false">Smooth</button><button class="chip" id="balanced" aria-pressed="true">Balanced</button><button class="chip" id="snappy" aria-pressed="false">Fastest</button></div>
-    <span>Version 1.40</span>
+    <span>Version 1.41</span>
   </div>
 </div>
 <div id="fx" aria-label="Hold effects"></div>
@@ -442,12 +440,6 @@ function glock(m){const f=440*semi(m-69),n=SR*1.5|0;return norm(st(n,(L,R)=>{con
   L[i]=(sn(f*t)*e1+sn(f*2.756*t)*e2+sn(f*5.404*t)*e3)*a+k;R[i]=(sn(f*1.0015*t)*e1+sn(f*2.756*t+.2)*e2+sn(f*5.404*t+.3)*e3)*a+k}}),.6)}
 Object.assign(OPEN,{krampus:.12,jingle:.1,xjoy:.14});
 Object.assign(BASS,{
- /* rat-a-tat: the drummer boy's growl. A folded growl with a fat reed on top that carries the tune, beaten like a snare drum: every hit is a crack of the wires and a knock of the shell, then the mouth snaps shut */
- rattat(f,dur,r){const n=dur*FS|0,x=new Float32Array(n),M=new Mouth(5),F=new SVF(1200,1.1),W=new SVF(3600,.8),K=new SVF(1500,1.3),B=new SVF(1150,1.2),VS=[['x','a','o'],['ae','o','u'],['a','ae','o'],['er','o','u']];let p=0,m=0,q=.2,u=.6,a=0,I=0,fb=0,w=0,kn=0,kp=0;const dt=f/FS;
-  for(let i=0;i<n;i++){if(i%CT===0){const c=i/FS*r+P0,l=c%1,j=c|0,lt=l/r;a=Math.min(1,lt*500)*(.2+.8*Math.pow(1-l,.7))*(l>.92?(1-l)*12.5:1);w=Math.exp(-lt*70)*(j%4?.7:1);kn=Math.exp(-lt*45);M.set(vowel(VS[j%4],l),1.08+.16*a);F.set(900+4600*a*a,1.6);I=.6+2.6*a}
-   p+=dt;m+=dt*1.002;q+=dt*4.006;q-=q|0;u+=dt*7.988;u-=u|0;kp+=190/FS;const c=sn(p+I*sn(m+.2*fb));fb=c;const rd=(q<.5?.45:-.45)+saw(u,dt*8)*.8;
-   const s=tanh(Math.sin(2.5*(c+.3*rd))*2.2),z=nz();W.run(z);K.run(z);const v=M.run(s);F.run(rd);B.run(s+rd*.8);x[i]=tanh((v*1.7+F.lp*.7+F.bp*.6+B.bp*1.3+s*.05)*3)*a+(W.bp*.35+K.bp*.45)*w+sn(kp)*kn*.2}
-  return finish(x,{comp:1.1,drive:2,width:.45,sub:subLayer(n,f,1)})},
  /* krampus: the growl's dirtier brother. Folded over, crushed between samples, and screaming at the top of each wobble */
  krampus(f,dur,r){const n=dur*FS|0,x=new Float32Array(n),M=new Mouth(6),M2=new Mouth(9),N=new SVF(1200,1.3);let p=0,m=0,k=0,q=0,I=0,a=0,fb=0,hold=0,hc=0,fold=1,hn=6;const dt=f/FS;
   for(let i=0;i<n;i++){if(i%CT===0){const l=(i/FS*r+P0)%1;a=Math.pow(Math.sin(PI*Math.pow(l,.6)),1.1);const v=vowel(['u','o','a','x','a','er','u'],l);M.set(v,1+.15*a);M2.set(v,1.55);N.set(300+3400*a,1.5);I=.4+2.5*a;fold=1.3+2.4*a;hn=4+((1-a)*8|0)}
@@ -497,13 +489,11 @@ Object.assign(FXS,{
     L[i]=tanh(a.bp*sw*2+h.hp*(cr+sl*.7)*1.7+ck);R[i]=tanh(b.bp*sw*2+g.hp*(cr*.9+sl*1.2)*1.7+ck)}}),.85)},
  /* reindeer hooves on hard snow: clip-clop */
  hoof(){const n=SR*.24|0,X=new Float32Array(n);for(const[t0,g]of[[0,1],[.062,.7]]){const i0=t0*SR|0;for(let i=0;i<SR*.0016;i++)X[i0+i]+=nz()*g}return norm(ring(X,[[610,1,48,-.25],[1090,.75,70,.25],[2350,.35,120,0],[3900,.12,200,0]]),.7)},
- /* the drummer boy's own drum: a tight field snare, for the quiet rolls between the big hits */
- march(){return norm(st(SR*.17|0,(L,R,n)=>{const a=F1(3400,.6),b=F1(3800,.6),c=F1(1600,1.1);let p=0;for(let i=0;i<n;i++){const t=i/SR;p+=(235+110*Math.exp(-t*110))/SR;const x=nz(),y=nz();a.run(x);b.run(y);c.run(x+y);const at=Math.min(1,t*2500),s=sn(p)*Math.exp(-t*42)*.7+c.bp*Math.exp(-t*48)*.4,w=Math.exp(-t*27)*.6;L[i]=tanh((s+a.bp*w)*1.6)*at;R[i]=tanh((s+b.bp*w)*1.6)*at}}),.7)},
  /* a bell tree: two dozen little bells struck from the bottom to the top */
  tree(){const n=SR*1.9|0,L=new Float32Array(n),R=new Float32Array(n);for(let k=0;k<22;k++){const u=k/21,i0=.55*Math.pow(u,.8)*SR|0,f=1500*Math.pow(2,u*2.1)*(1+.01*rnd()),pn=Math.sin(k*1.7)*.7,g=.5+.5*u;
    for(const[m,a,dk]of[[1,1,3.2],[2.76,.35,7],[5.4,.12,14]]){const w=TAU*f*m/SR;if(w>PI*.9)continue;for(let i=i0;i<n;i++){const t=(i-i0)/SR,e=a*g*Math.exp(-t*dk);if(e<1e-4)break;const s=Math.sin(w*(i-i0))*e*Math.min(1,t*3000);L[i]+=s*(1-pn);R[i]+=s*(1+pn)}}}
   return norm([L,R],.6)}});
-Object.assign(WET,{whip:[.3,.8],march:[.1,.25],hoof:[.14,.3],tree:[.35,1],timp:[.24,.8],choir:[.55,1.4]});
+Object.assign(WET,{whip:[.3,.8],hoof:[.14,.3],tree:[.35,1],timp:[.24,.8],choir:[.55,1.4]});
 /* timpani: a tuned drum, so its modes sit near (not on) the harmonic series, with a mallet thump and a slight drop in pitch as it settles */
 function timp(m){const f=440*semi(m-69),n=SR*2.4|0,M=[[1,1,1.6],[1.504,.55,2.4],[1.742,.3,3],[2,.38,2.8],[2.245,.2,4],[2.494,.14,5]];return norm(st(n,(L,R)=>{const a=F1(500,.7);let p=0;
   for(let i=0;i<n;i++){const t=i/SR;p+=f*(1+.03*Math.exp(-t*30))/SR;a.run(nz());let l=0,r=0;for(const[k,g,dk]of M){const e=g*Math.exp(-t*dk);l+=e*sn(p*k);r+=e*sn(p*k*1.002+.3*k)}const th=a.lp*Math.exp(-t*40)*1.4,at=Math.min(1,t*1500);L[i]=tanh((l*at+th)*1.4);R[i]=tanh((r*at+th)*1.4)}}),.8)}
@@ -527,7 +517,6 @@ const DRUMS={
   skippy:['Skippy','K..K....S..K..K.K.K.....S..K..K.','h.hhh.h.h.hhh.h.h.hhh.h.hhh.h.o.'],
   heavy:['Heavy','K.......S.......K.K.....S.......','h...h...h...h...h...h...h...o...'],
   stomp:['Stomp','K...K...S...K...K...K...S...K.K.','..o...o...o...o...o...o...o...o.'],
-  drumstep:['Drumstep','K..K....S.......K..K..K.S.....S.','h.h.h.hhh.h.h.hoh.h.h.hhh.h.hoh.'],
   double:['Double time','K...S..K..K.S...K..KS..K..K.S.K.','h.h.h.h.h.h.h.h.h.h.h.h.h.h.h.hh'],
   grind:['Grind','K.........K.....K......K..K.....','h..h..h.h..h..h.h..h..h.h..h..hh']};
 /* grind keeps its snare on beat three */
@@ -1014,17 +1003,17 @@ Object.assign(Seq.prototype,{
  P.tick=function(){if(this.wh&&this.step===0&&--this.wh===0){const r=this.r,t=this.t;[r.drum,r.music,r.pat].forEach((b,i)=>{b.gain.cancelScheduledValues(t-.02);b.gain.setTargetAtTime(this.back[i],t-.02,.004)});this.bar=0;this.vis(t,'scene',this.scene);this.land(t)}
    if(this.wh){const s=this.step;this.vis(this.t,'step',s);if(s%4===0)this.vis(this.t,'left',(this.wh-1)*4+4-(s>>2));this.t+=this.s16;if(++this.step===16){this.step=0}return}tick.call(this)};
  P.land=function(t){this.d('dkick',0,t,1);this.d('bowl',0,t,.45);this.d('dopen',0,t,.5);this.fx('impact',t,.4)}}
-/* ---------- FILTHMAS: the Christmas season. Seven drops, sleigh bells on everything, carols on the glockenspiel, a HO HO HO before the drop ---------- */
+/* ---------- FILTHMAS: the Christmas season. Six drops, sleigh bells on everything, carols on the glockenspiel, a HO HO HO before the drop ---------- */
 /* The first season pack. It swaps the first mode's drops, hits, setup sections, look and lines, and changes nothing in the second mode.
    The look is in xmas_look.js, the switch in ui.js. Every carol here is centuries old and free to use. */
-const XMAS_IDS=['sleigh','krampus','naughty','carol','coal','gift','drummer'];SEASONS.xmas={ids:XMAS_IDS};ALL_DROPS.push(...XMAS_IDS);
+const XMAS_IDS=['sleigh','krampus','naughty','carol','coal','gift'];SEASONS.xmas={ids:XMAS_IDS};ALL_DROPS.push(...XMAS_IDS);
 const XM=()=>SEASON==='xmas'&&!DARK;
 /* Joy is its own sound at Christmas (xjoy): a choir singing JOY over the growl, with a bell on the J. It keeps the name */
-Object.assign(SOUNDS,{krampus:['Krampus','ガルルァ'],jingle:['Jingle','リンリン'],xjoy:['Joy','ジョイ!'],rattat:['Rat-a-tat','タタタン!']});
-const XSOUNDS=['krampus','jingle','xjoy','rattat'];
+Object.assign(SOUNDS,{krampus:['Krampus','ガルルァ'],jingle:['Jingle','リンリン'],xjoy:['Joy','ジョイ!']});
+const XSOUNDS=['krampus','jingle','xjoy'];
 /* the glockenspiel plays the carols, the church bell rings in breakdowns and drops. Both are rendered once and pitched to the key as they play */
 Object.assign(KB,{glock:[65,72,79,86],toll:[53,65],timp:[38,44],choir:[55,62,69]});Object.assign(TONE_G,{glock:.55,toll:.6,timp:.8,choir:.5});
-const XCORE=['jingle','shake','sleigh','ho','whip','hoof','tree','march'].map(fx).concat(['glock','toll','timp','choir'].flatMap(i=>KB[i].map(m=>toneJob(i,m))));
+const XCORE=['jingle','shake','sleigh','ho','whip','hoof','tree'].map(fx).concat(['glock','toll','timp','choir'].flatMap(i=>KB[i].map(m=>toneJob(i,m))));
 /* "Jingle bells" in a minor key: Ab Ab Ab, Ab Ab Ab, Ab C F G Ab, then "oh what fun" on Bb. On the hype lead those are 15, 19, 12, 14 and 17 */
 Object.assign(PRESETS,{
  sleigh:{name:'Sleighed',jp:'シャン',drums:'double',ev:[
@@ -1054,23 +1043,11 @@ Object.assign(PRESETS,{
   [16,4,'tear',0,3],[20,4,'krampus',0,3],[24,2,'vox',0,2],[26,6,'wob',-4,.667],
   [32,6,'krampus',0,.667],[38,2,'chain',0,4],[40,2,'tear',0,2],[42,6,'krampus',1,2],
   [48,8,'wob',-2,3],[56,4,'krampus',-4,3],[60,2,'tear',-5,4],[62,2,'gun',-5,6]]},
- gift:{name:'Gift box',jp:'福袋',drums:'halftime',ev:[]},
- /* "Patapan", the Burgundian carol about a boy with a drum, printed around 1720: F F C C Bb C Ab, then G Ab Bb G C Ab G */
- drummer:{name:'Drumstep boy',jp:'太鼓',drums:'drumstep',ev:[
-  [0,2,'rattat',0,4],[2,2,'rattat',0,4],[4,2,'rattat',7,4],[6,2,'rattat',7,4],[8,2,'rattat',5,4],[10,2,'rattat',7,4],[12,4,'rattat',3,4],
-  [16,8,'krampus',0,1],[24,4,'tear',-2,2],[28,4,'krampus',0,3],
-  [32,2,'rattat',2,4],[34,2,'rattat',3,4],[36,2,'rattat',5,4],[38,2,'rattat',2,4],[40,2,'rattat',7,4],[42,2,'rattat',3,4],[44,4,'rattat',2,4],
-  [48,4,'krampus',0,2],[52,4,'gun',0,6],[56,4,'rattat',-5,4],[60,4,'rattat',-5,8]]}});
-Object.assign(HOME_KIT,{sleigh:'snap',krampus:'tank',naughty:'snap',carol:'punch',coal:'tank',gift:'punch',drummer:'snap'});for(const id of XMAS_IDS)PRESETS[id].kit=HOME_KIT[id];
+ gift:{name:'Gift box',jp:'福袋',drums:'halftime',ev:[]}});
+Object.assign(HOME_KIT,{sleigh:'snap',krampus:'tank',naughty:'snap',carol:'punch',coal:'tank',gift:'punch'});for(const id of XMAS_IDS)PRESETS[id].kit=HOME_KIT[id];
 /* the gift box: a dice drop with the season's monsters in it, and half the time a "jingle bells" on the hype lead to open */
 const CHOP=[[0,1,'stab',15,1],[1,1,'stab',15,1],[2,2,'stab',15,1]];
 function giftBox(){const d=gacha({main:['krampus','jingle','krampus','xjoy','tear'],ans:['screech','gun','metal','vox','jingle','growl','chain']});if(chance(.65)){const m=d.ev.find(e=>e[0]>=8)||[0,4,'krampus',0,2],O=pick([CHOP,CHOP,WISH,JOY,JBELL]),z=O[O.length-1],at=z[0]+z[1];d.ev=[...O,...(at<8?[[at,8-at,m[2]==='stab'?'krampus':m[2],0,2]]:[]),...d.ev.filter(e=>e[0]>=8)]}d.kit=pick(['punch','tank','snap','factory']);return d}
-/* the drummer boy keeps his tune: its first line in bar 1, its second in bar 3, straight or with a marching skip. What changes is the filth that answers it in bars 2 and 4 */
-const PATAPAN=[[0,0,7,7,5,7,3],[2,3,5,2,7,3,2]],STEPS=[[2,2,2,2,2,2,4],[2,2,2,2,2,2,4],[3,1,3,1,2,2,4]],
- PAN=[[[0,8,'krampus',0,1],[8,4,'tear',-2,2],[12,4,'krampus',0,3]],[[0,4,'gun',0,6],[4,4,'growl',0,3],[8,8,'krampus',-4,1.5]],[[0,6,'krampus',0,.667],[6,2,'metal',0,2],[8,4,'vox',0,1],[12,4,'growl',-2,3]],[[0,4,'krampus',0,2],[4,4,'krampus',3,3],[8,8,'tear',0,1]],[[0,8,'tear',0,1],[8,4,'rattat',0,4],[12,4,'chain',0,3]]],
- PAN_END=[[[0,4,'krampus',0,2],[4,4,'gun',0,6],[8,4,'rattat',-5,4],[12,4,'rattat',-5,8]],[[0,4,'krampus',0,2],[4,4,'krampus',-2,3],[8,8,'dive',0,3]],[[0,2,'rattat',0,4],[2,2,'rattat',3,4],[4,2,'rattat',5,4],[6,2,'rattat',7,8],[8,4,'growl',0,3],[12,4,'dive',0,3]]];
-function drummerBoy(){const sing=(k,at,snd,r)=>{let p=at;const S=pick(STEPS);return PATAPAN[k].map((n,i)=>{const e=[p,S[i],snd,n,r];p+=S[i];return e})},on=(c,at)=>c.map(e=>[e[0]+at,...e.slice(1)]),B=pick([['rattat',4],['rattat',4],['krampus',2],['chain',4]]);
-  return {kit:pick(['snap','punch','tank']),drums:'drumstep',ev:[...sing(0,0,'rattat',4),...on(pick(PAN),16),...sing(1,32,...B),...on(pick(PAN_END),48)]}}
 /* half-bar cells for new versions, as THEME in engine.js. Carol hooks stop short of the last note, and every answer starts on it */
 Object.assign(THEME,{
  sleigh:{kits:['snap','punch','punch','tank'],drums:['double','skippy','halftime','double'],
@@ -1093,8 +1070,7 @@ Object.assign(THEME,{
   hook:[[[0,6,'wob',0,.667],[6,2,'krampus',0,2]],[[0,4,'tear',0,3],[4,4,'krampus',0,3]],[[0,8,'krampus',-2,1.5]],[[0,3,'krampus',0,1.333],[3,3,'krampus',0,1.333],[6,2,'tear',0,2]],[[0,6,'krampus',0,.667],[6,2,'chain',0,4]]],
   ans:[[[0,2,'tear',0,2],[2,6,'krampus',-2,2]],[[0,2,'vox',0,2],[2,6,'wob',-4,.667]],[[0,2,'krampus',0,2],[2,6,'tear',1,2]],[[0,8,'tear',-5,1]],[[0,4,'krampus',-4,3],[4,4,'tear',-4,2]],[[0,2,'krampus',0,4],[2,2,'krampus',0,2],[4,4,'wob',-5,1]]],
   end:[[[0,4,'krampus',-4,3],[4,2,'tear',-5,4],[6,2,'gun',-5,6]],[[0,8,'dive',-4,2]],[[0,4,'krampus',-2,4],[4,4,'krampus',-5,6]]]},
- gift:{roll:giftBox},drummer:{roll:drummerBoy}});
-LIKES.drummer=['tight','wall','chop'];
+ gift:{roll:giftBox}});
 /* more carols to quote: "We wish you a merry Christmas", "Joy to the world" running down the scale (on the Krampus too), "Deck the halls", and the rhythm of "jingle bells" */
 const WISH=[[0,2,'stab',7,1],[2,2,'stab',12,1],[4,1,'stab',12,1],[5,1,'stab',14,1],[6,1,'stab',12,1],[7,1,'stab',11,1]],WISH2=[[0,2,'stab',8,1],[2,2,'stab',8,1],[4,4,'jingle',0,2]],
  JOY=[[0,3,'stab',12,1],[3,1,'stab',11,1],[4,3,'stab',8,1],[7,1,'stab',7,1]],JOY2=[[0,3,'stab',5,1],[3,1,'stab',3,1],[4,2,'stab',2,1],[6,2,'krampus',0,4]],
@@ -1115,10 +1091,8 @@ const CAROLS={
  /* the same figure in threes against the beat, the way the carol really runs. Three bars and it comes back round */
  ring:{prog:['Fm','Eb','Db','C'],mel(){const B=[[],[],[]];for(let c=0;c<8;c++)for(const[o,m]of[[0,68],[2,67],[3,68],[4,65]]){const p=c*6+o;B[p>>4].push([p%16,m])}const A=[...B,B[0]];return [...A,...A.map(up12)]}},
  god:{prog:['Fm','Eb','Cm','C'],mel(){const A=[[[0,65],[4,65],[8,72],[12,72]],[[0,70],[4,68],[8,67],[12,65]],[[0,63],[4,65],[8,67],[12,68]],[[0,70],[4,72]]];return [...A,...A.map(up12)]}},
- /* the drummer boy: his tune at walking pace */
- patapan:{prog:['Fm','Db','Eb','C'],mel(){const A=[[[0,65],[4,65],[8,72],[12,72]],[[0,70],[4,72],[8,68]],[[0,67],[4,68],[8,70],[12,67]],[[0,72],[4,68],[8,67]]];return [...A,...A.map(up12)]}},
  jingle:{prog:['Fm','Db','C','Fm'],mel(){return [[[0,68],[4,68],[8,68]],[[0,68],[4,68],[8,68]],[[0,68],[4,72],[8,65],[14,67]],[[0,68]],[[0,70],[4,70],[8,70],[14,70]],[[0,70],[4,68],[8,68],[12,68],[14,68]],[[0,68],[4,67],[8,67],[12,68]],[[0,67],[8,72]]]}}};
-const carolOf=()=>{const k=pick(['carol','ring','god','jingle','patapan','carol','ring','patapan']),C=CAROLS[k];return {tune:k,prog:C.prog,mel:C.mel()}};
+const carolOf=()=>{const k=pick(['carol','ring','god','jingle','carol','ring']),C=CAROLS[k];return {tune:k,prog:C.prog,mel:C.mel()}};
 const xmasSet={
  intro(){const c=carolOf();return {xmas:1,style:pick(['solo','march','solo','tease']),prog:c.prog,inst:pick(['glock','glock','bell']),mel:c.mel,tune:c.tune,tk:[0,3,6,10,14]}},
  break(){const c=carolOf();return {xmas:1,feel:pick(['air','half','pump','arp','air']),prog:c.prog,inst:pick(['glock','bell','glock']),mel:c.mel,tune:c.tune}},
@@ -1127,19 +1101,16 @@ for(const n of['intro','break','build']){const prev=roll[n];roll[n]=()=>XM()?xma
 
 /* the endings of a Christmas build, and what goes on top of each eight bars of a Christmas drop */
 const KRAMPUS_END=[[0,6,'krampus',-5,.667],[6,4,'krampus',0,1],[10,2,'krampus',3,2],[12,2,'krampus',7,2]],XENDS=['whip','peal','krampus','tree'],PEAL=[65,63,61,60,58,56,55,53],XTOPS=['sleigh','choir','carol','bells','hooves','whip','hoho'];ENDS.krampus=KRAMPUS_END;
-/* what the drummer boy taps between the big hits, over two bars: "pat-a-pat-a-PAN" into each backbeat, and a roll into the next bar. x is a tap, r two quick ones, P the hit itself */
-const TAPS='..x.xxxxP..x.xxr..xxxxxxP..xxrrr';
 /* ---- the sleigh: every hat is a sleigh bell, every open hat and snare a shake, and a steady jingle on the eighths wherever the drums leave a gap ---- */
 {const P=Seq.prototype,fx=P.fx,snare=P.snare,drop=P.drop,brk=P.break,intro=P.intro,go=P.go,lead=P.lead,build=P.build,hush=P.hush,gapFill=P.gapFill,fake=P.fake;
  P.fx=function(s,t,g=1,rate=1,bus){if(XM()){if(s==='hat'){s='jingle';g*=1.15}else if(s==='open')s='shake'}return fx.call(this,s,t,g,rate,bus)};
  P.snare=function(t,g=1,fill){snare.call(this,t,g,fill);if(XM()&&!fill)fx.call(this,'shake',t,g*.65)};
  /* and on top of each eight bars of a drop, something different from the eight before: sleigh bells on every sixteenth, a choir, a carol on the glockenspiel, church bells, reindeer hooves, a whip on the snare, or HO HO HO */
- P.drop=function(s,t){drop.call(this,s,t);if(!XM())return;const D=this.song.get(this.scene),h=this.bar%2*16+s,dr=DRUMS[D.drums],c=dr[2][h],p=this.bar%8,boy=D.drums==='drumstep';
-  if(s===0&&(p===0||!this.xt)){const was=this.xt;/* his taps already fill the gaps, so no hooves or extra sleigh bells on top. He opens with bells ringing out his tune */this.xt=boy&&!was?'carol':pick(XTOPS.filter(x=>x!==was&&!(boy&&(x==='sleigh'||x==='hooves'))));if(this.xt==='carol')this.xmel=boy?0:(this.tune&&this.tune.xmas?this.tune:carolOf()).mel}const X=this.xt;
-  if(boy&&TAPS[h]!=='.'){const x=TAPS[h],g=x==='P'?.34:s%4===0?.24:s>11?.2:.17;fx.call(this,'march',t,g);if(x!=='x')fx.call(this,'march',t+this.s16/2,g*.7)}
+ P.drop=function(s,t){drop.call(this,s,t);if(!XM())return;const D=this.song.get(this.scene),h=this.bar%2*16+s,dr=DRUMS[D.drums],c=dr[2][h],p=this.bar%8;
+  if(s===0&&(p===0||!this.xt)){const was=this.xt;this.xt=pick(XTOPS.filter(x=>x!==was));if(this.xt==='carol')this.xmel=(this.tune&&this.tune.xmas?this.tune:carolOf()).mel}const X=this.xt;
   if(X==='sleigh')fx.call(this,'jingle',t,s%4===0?.3:s%2?.17:.24);else if(!(s%2)&&c!=='h'&&c!=='o')fx.call(this,'jingle',t,s%4?.32:.22);
   if(X==='choir'&&s===0&&p%2===0)for(const m of CH[['Fm','Fm','Db','Eb'][p>>1]][0].slice(1,4))this.tone('choir',m,t,.3);
-  if(X==='carol'){if(this.xmel){for(const[o,m]of this.xmel[p])if(o===s)this.tone('glock',m+12,t,.36)}else for(const e of D.ev)if(e[0]===p%4*16+s&&e[2]==='rattat'&&e[3]>=0)this.tone('glock',77+e[3],t,.36)}
+  if(X==='carol')for(const[o,m]of this.xmel[p])if(o===s)this.tone('glock',m+12,t,.36);
   if(X==='bells'){if(s===0)this.tone('toll',p%2?60:53,t,.32);if(s===8&&p%4===3)this.tone('toll',48,t,.26)}
   if(X==='hooves'&&s%4!==2)fx.call(this,'hoof',t,s%4===0?.32:.22);
   if(X==='whip'&&dr[1][h]==='S')fx.call(this,'whip',t,.5);
@@ -1486,7 +1457,7 @@ Object.assign(Stage,{
 /* ---------- FILTHMAS LOOK: the oni in a Santa hat with his horns through it, candy-cane horns, snow, and a string of lights that flash with the beat ---------- */
 /* stage colours for each scene, as LOOK in stage.js: [background, hot] */
 SEASONS.xmas.look={idle:['#12a150','#ffd23f'],intro:['#fffdf6','#e3122f'],break:['#0b2140','#9fe3ff'],build:['#ffd23f','#e3122f'],lead:['#0c0b0e','#e3122f'],
-  sleigh:['#12a150','#ff2d46'],krampus:['#5a0b16','#24d36b'],naughty:['#ffd23f','#e3122f'],carol:['#8fdcff','#e3122f'],coal:['#2a2730','#ff7a00'],gift:['#7338ff','#ffd23f'],drummer:['#1f57d6','#ffd23f']};
+  sleigh:['#12a150','#ff2d46'],krampus:['#5a0b16','#24d36b'],naughty:['#ffd23f','#e3122f'],carol:['#8fdcff','#e3122f'],coal:['#2a2730','#ff7a00'],gift:['#7338ff','#ffd23f']};
 const XRED='#e3122f',XGREEN='#12a150';
 const santa={
   /* the hat goes on after the headphones. The horns come through it from under the fur, and the pom-pom swings with the beat */
@@ -1532,7 +1503,7 @@ Object.assign(Stage,{
 /* ---------- THE BUTTONS ---------- */
 {
 const $=i=>document.getElementById(i),el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.textContent=h;return e},clone=x=>JSON.parse(JSON.stringify(x));
-const COL={yoi:'#ff3d8b',growl:'#ff2d46',chain:'#ff7a00',screech:'#12cbe8',wob:'#7338ff',tear:'#e3122f',gun:'#ffb300',metal:'#b9c3cc',laser:'#ffe100',vox:'#ff8fb3',dive:'#2f6bff',stab:'#c8ff00',sub:'#88888a',krampus:'#24d36b',jingle:'#ffd23f',xjoy:'#ff4d7d',rattat:'#4d8dff',deep:'#404042',slide:'#5c5c5e',lfo:'#a82c1a',reese:'#818183',hollow:'#a07c2c'};
+const COL={yoi:'#ff3d8b',growl:'#ff2d46',chain:'#ff7a00',screech:'#12cbe8',wob:'#7338ff',tear:'#e3122f',gun:'#ffb300',metal:'#b9c3cc',laser:'#ffe100',vox:'#ff8fb3',dive:'#2f6bff',stab:'#c8ff00',sub:'#88888a',krampus:'#24d36b',jingle:'#ffd23f',xjoy:'#ff4d7d',deep:'#404042',slide:'#5c5c5e',lfo:'#a82c1a',reese:'#818183',hollow:'#a07c2c'};
 const KEY='filth.v1';let save={};try{save=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
 /* audio is saved under a new name (buf) since 1.28, so everyone starts on Balanced once (Ed) */
 const own=(id,d)=>d&&Array.isArray(d.ev)&&(d.lock||d.lock===undefined&&!isDice(id)&&!PRESETS[id].dark&&JSON.stringify([d.drums,d.ev,d.kit||PRESETS[id].kit])!==JSON.stringify([PRESETS[id].drums,PRESETS[id].ev,PRESETS[id].kit]));
@@ -1542,6 +1513,8 @@ const kept={};for(const id of ALL_DROPS){const d=save.drops&&save.drops[id];if(o
 const inSeason=(d=>d.getMonth()===11||d.getMonth()===0&&d.getDate()<=6)(new Date());let seasonPick=save.season==='xmas'||save.season==='off'?save.season:null;SEASON=(seasonPick?seasonPick==='xmas':inSeason)?'xmas':null;
 /* Christmas drops edited in the Lab before 1.17 used Yoi: they get the Christmas Joy */
 for(const id of XMAS_IDS)if(kept[id])kept[id].ev=kept[id].ev.map(e=>e[2]==='yoi'?[e[0],e[1],'xjoy',e[3],e[4]]:e);
+/* a sound that has since been taken out (Rat-a-tat, 1.39 and 1.40 only) would never render, and the drop would never start */
+for(const id in kept)kept[id].ev=kept[id].ev.map(e=>SOUNDS[e[2]]?e:[e[0],e[1],XMAS_IDS.includes(id)?'krampus':'growl',e[3],e[4]]);
 /* how a set opens: the drop that's cued up until the player picks one, and whether Play brings in the intro or the breakdown. `past` is what opened the last one, kept from visit to visit, so no two in a row open alike */
 const ids=()=>DARK?DARK_IDS:lightIds(),past={...save.last},cue=()=>past.drop=pick(ids().filter(id=>id!==past.drop)),opener=()=>past.open==='intro'?'break':'intro';lastIntro=past.style||null;lastLead=past.call||null;
 const song=new Song({armed:cue(),bpm:save.bpm>=110&&save.bpm<=175?save.bpm:140,drops:kept,fat:save.fat!==false,audio:['playback','balanced','interactive'].includes(save.buf)?save.buf:'balanced'});
@@ -1635,7 +1608,7 @@ setInterval(()=>{if(swp&&(!on||seq!==swp.q||ctx!==swp.old))dropSwap();if(!on||!c
 
 /* ---- pads ---- */
 const pad=(id,n,j,c,cls='')=>{const b=el('button','pad '+cls);b.dataset.id=id;b.style.setProperty('--c',c);b.append(el('span','j',j),el('span','n',n),el('span','tag','Next'),el('span','p'),el('span','k'));b.setAttribute('aria-label',n);return b};
-function drawPads(){$('scenes').textContent='';$('scenes').classList.toggle('more',ids().length>6);const xm=XM();for(const[id,n,j,c]of DARK?[['intro','Fog','霧','#242426'],['break','Dubwise','響','#242426'],['build','Tension','闇','#242426']]:[['intro','Intro','序','#fffdf6'],['break','Breakdown',xm?'雪':'静',xm?'#8fdcff':'#63c7ff'],['build','Build-up','ゴゴ',xm?'#24d36b':'#ffdc00']])$('scenes').append(pad(id,n,j,c,'scene'));
+function drawPads(){$('scenes').textContent='';const xm=XM();for(const[id,n,j,c]of DARK?[['intro','Fog','霧','#242426'],['break','Dubwise','響','#242426'],['build','Tension','闇','#242426']]:[['intro','Intro','序','#fffdf6'],['break','Breakdown',xm?'雪':'静',xm?'#8fdcff':'#63c7ff'],['build','Build-up','ゴゴ',xm?'#24d36b':'#ffdc00']])$('scenes').append(pad(id,n,j,c,'scene'));
   ids().forEach((id,i)=>$('scenes').append(pad(id,PRESETS[id].name,PRESETS[id].jp,DARK?['#333335','#404042','#7a2114','#404042','#333335','#525254'][i]:Stage.lk(id)[0],'drop')));
   $('hits').textContent='';HITS.forEach((h,i)=>{const k=h[0],f=k==='fx'||k==='dub'||k==='tone';$('hits').append(pad(i,k==='fx'?h[2]:f?h[3]:SOUNDS[k][0],k==='fx'?h[3]:f?h[4]:SOUNDS[k][1].replace(/[!]/g,'').slice(0,4),DARK?i===11?'#a82c1a':i<4?'#454547':'#2d2d2f':f?(xm?['#fffdf6','#e3122f','#ffd23f','#24d36b']:['#fffdf6','#c8ff00','#ffe100','#ff2d46'])[i-8]:COL[k]))})}
 /* ---- fingers: browsers only send "click" for one finger at a time, so touches are handled finger by finger ---- */
@@ -1841,7 +1814,7 @@ function stuck(bar){const now=performance.now();if(on&&!auto&&!seq.next&&bar>=24
 
 /* ---- keyboard, for the desk ---- */
 const KEYS={q:'intro',w:'break',e:'build'},HK='asdfghjkl;',FK={z:'stutter',x:'tape',c:'crush',v:'drown'};
-addEventListener('keydown',e=>{if(e.repeat||e.metaKey||e.ctrlKey||e.altKey||/SELECT|INPUT/.test(e.target.tagName))return;const k=e.key.toLowerCase();if(k===' '&&!e.target.closest('button')){e.preventDefault();on?stop():play()}else if(k==='0')setDark(!DARK);else if(k==='m')setAuto(!auto);else if(k>='1'&&k<='9'&&ids()[k-1])launch(ids()[k-1]);else if(KEYS[k])launch(KEYS[k]);else if(HK.includes(k)&&k!==' ')hit(HK.indexOf(k));else if(FK[k])fxOn(FK[k])});addEventListener('keyup',e=>{const k=FK[e.key.toLowerCase()];if(k)fxOff(k)});
+addEventListener('keydown',e=>{if(e.repeat||e.metaKey||e.ctrlKey||e.altKey||/SELECT|INPUT/.test(e.target.tagName))return;const k=e.key.toLowerCase();if(k===' '&&!e.target.closest('button')){e.preventDefault();on?stop():play()}else if(k==='0')setDark(!DARK);else if(k==='m')setAuto(!auto);else if(k>='1'&&k<='6')launch(ids()[k-1]);else if(KEYS[k])launch(KEYS[k]);else if(HK.includes(k)&&k!==' ')hit(HK.indexOf(k));else if(FK[k])fxOn(FK[k])});addEventListener('keyup',e=>{const k=FK[e.key.toLowerCase()];if(k)fxOff(k)});
 $('play').onclick=()=>on?stop():play();
 
 /* ---- go ---- */
