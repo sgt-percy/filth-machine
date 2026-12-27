@@ -4,7 +4,7 @@ A dubstep machine you play with big buttons, in manga style. It runs in the brow
 
 **Play it:** https://sgt-percy.github.io/filth-machine/
 
-Use headphones, and start with the volume down.
+Use headphones, and start with the volume down. The music pauses when you leave the page and picks up where it was when you come back.
 
 ## How to play
 
@@ -35,4 +35,4 @@ The screen flashes briefly when a drop lands. Turning on reduced motion on your 
 
 ## About the code
 
-Everything is in `index.html`: the sounds are synthesised in the browser, with no samples. It loads two fonts from Google Fonts, and an MP3 encoder (lamejs) only when you save a take.
+Everything is in `index.html`: nearly all the sounds are synthesised in the browser, plus a few public domain recordings like the air horn. It loads two fonts from Google Fonts, and an MP3 encoder (lamejs) only when you save a take.

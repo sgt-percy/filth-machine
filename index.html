@@ -118,7 +118,7 @@ button:disabled{opacity:.4}.lbl{font-size:15px;min-width:48px}
     <div class="row"><span class="lbl">Drums</span><select id="drums" aria-label="Drum pattern"></select><select id="kit" aria-label="Drum kit"></select></div>
     <div class="row"><span class="lbl">Sub</span><button class="chip" id="fat" aria-pressed="true">Fat</button><button class="chip" id="lean" aria-pressed="false">Phone speaker</button></div>
     <div class="row"><span class="lbl">Audio</span><button class="chip" id="smooth" aria-pressed="false">Smooth</button><button class="chip" id="balanced" aria-pressed="true">Balanced</button><button class="chip" id="snappy" aria-pressed="false">Fastest</button></div>
-    <span>Version 1.43</span>
+    <span>Version 1.44</span>
   </div>
 </div>
 <div id="fx" aria-label="Hold effects"></div>
@@ -667,6 +667,8 @@ const CLIP=curve(x=>{const a=Math.abs(x*2);return Math.sign(x)*(a<.7?a:.7+.28*Ma
 /* the clipper's oversampling filter rings past its own ceiling, up to 1 dB over full scale on bright drops, and the phone clips that hard. This catches those peaks softly and changes nothing below 0.9 */
 /* the Q of a crossover filter, two each way, that adds back up to flat. The Q of a Web Audio lowpass or highpass is in decibels: .7071 looks right and isn't. From 1.8 to 1.38 it put a hump of 7 dB around 130 Hz on everything in the first mode, which was the mud */
 const FLAT=20*Math.log10(Math.SQRT1_2);
+/* how loud it all leaves the page, after everything else, so the mix itself doesn't change: [usual and Christmas, second mode]. A whole mix comes out at about -14 LUFS, the level streaming apps play music at. Up to 1.43 this was .95, 9 dB over that (Ed: "crazy loud on headphones"). Full scale is .95 here */
+const LOUD=[.36,.53];
 const SNARL_G=.6,SEMI_HZ=130,SEMI_LV=.72;
 const SAFE=curve(x=>{const a=Math.abs(x);return Math.sign(x)*(a<.9?a:.9+.08*Math.tanh((a-.9)/.08))});
 class Rig{
@@ -694,7 +696,7 @@ class Rig{
     const c=this.comp=ctx.createDynamicsCompressor();c.threshold.value=-9;c.ratio.value=3.5;c.attack.value=.004;c.release.value=.09;c.knee.value=8;
     if(dark){/* quieter, rounder, with a tape echo to throw things into */this.bite.gain.value=-1;c.threshold.value=-11;c.ratio.value=2.4;c.attack.value=.012;c.release.value=.2;
       this.ecIn=G(0);this.ecD=ctx.createDelay(1);this.ecH=B('highpass',240);this.ecL=B('lowpass',1900);this.ecFb=G(.62);this.mid.connect(this.ecIn).connect(this.ecD).connect(this.ecH).connect(this.ecL).connect(this.out);this.ecL.connect(this.ecFb).connect(this.ecD)}
-    this.pre=G(dark?.54:.68);this.clip=ctx.createWaveShaper();this.clip.curve=CLIP;this.clip.oversample='2x';this.safe=ctx.createWaveShaper();this.safe.curve=SAFE;this.vol=G(.95);
+    this.pre=G(dark?.54:.68);this.clip=ctx.createWaveShaper();this.clip.curve=CLIP;this.clip.oversample='2x';this.safe=ctx.createWaveShaper();this.safe.curve=SAFE;this.vol=G(dark?LOUD[1]:LOUD[0]);
     this.out.connect(c).connect(this.pre).connect(this.clip).connect(this.safe).connect(this.vol).connect(ctx.destination)}
   /* a psych-out lifts the low cut until the real drop; this opens it again just before the next bar (or sets it to hz) */
   open(t,hz=10){this.cutUp=hz>10;const a=Math.max(this.ctx.currentTime,t-.012);const p=this.hpass.frequency;p.cancelScheduledValues(a);p.setTargetAtTime(hz,a,.003)}
@@ -1554,6 +1556,11 @@ let ctx=null,rig=null,seq=null,live=null,on=false,dest=null,Q=[],growler=null;
 /* A larger audio buffer rides out a busy phone without pops; a smaller one makes pads faster. Balanced is the middle. */
 function openAudio(){const C=window.AudioContext||window.webkitAudioContext,o={latencyHint:song.audio};ctx=new C(o);if(ctx.sampleRate<44100||ctx.sampleRate>48000){ctx.close();ctx=new C({...o,sampleRate:48000})}if(Bank.map.size&&ctx.sampleRate!==Bank.sr){ctx.close();ctx=new C({...o,sampleRate:Bank.sr})}try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}ctx.hint=song.audio;dest=null;mount()}
 function reopen(){ctx.close();ctx=null;openAudio();ctx.resume()}
+/* the web page only plays while it's on screen (Ed): it pauses where it is when you switch away or lock the phone, a take and its playback too, and carries on when you come back. The phone app is meant to play with the screen off, and is known by the list early.js keeps there */
+let away=null;const APP=!!window.filthAudio;
+function leave(){if(away||APP||!ctx)return;away={ran:ctx.state==='running',tape:!!mr&&mr.state==='recording',take:!!player&&!player.paused};dropSwap();ctx.suspend();if(away.tape)mr.pause();if(away.take)player.pause()}
+function back(){if(!away)return;const a=away;away=null;if(a.ran||on)ctx.resume();if(a.tape&&mr&&mr.state==='paused')mr.resume();if(a.take&&player)player.play().catch(()=>{})}
+document.addEventListener('visibilitychange',()=>document.hidden?leave():back());addEventListener('pagehide',leave);addEventListener('pageshow',()=>{if(!document.hidden)back()});
 /* change the buffer while playing (Ed: without stopping the music). A new context starts up beside the old one, and on the next bar line where nothing long is hanging (no riser, half a pad, rewind, crossfade, psych-out, held effect or finger on the growl pad) the sequencer moves over to it. The two are lined up by what reaches the ears, and the old one rings out, then closes. If the new one can't start, the change waits for the next play (start() reopens the audio when ctx.hint isn't the chosen setting) */
 const lagOf=c=>(c.outputLatency||0)+(c.baseLatency||0);let swp=null;
 function dropSwap(){if(swp){swp.n.close();swp=null}}
@@ -1570,7 +1577,7 @@ function swapNow(){const{n,q,old}=swp,was=rig;if(mr){dropSwap();return false}
 const Slip={base:null,low:Infinity,n:0,at:[],reset(){this.base=null;this.low=Infinity;this.n=0;this.at=[]},
   see(real,audio){this.low=Math.min(this.low,real-audio);if(++this.n<10)return false;const s=this.base==null?0:this.low-this.base;this.base=this.low;this.low=Infinity;this.n=0;if(s>.007&&s<.5)this.at.push(real);this.at=this.at.filter(x=>real-x<30);return this.at.length>4}};
 setInterval(()=>{if(!on||document.hidden||!ctx||ctx.state!=='running'){Slip.reset();return}if(song.audio!=='playback'&&Slip.see(performance.now()/1000,ctx.currentTime)){Slip.reset();setBuf('playback',true,true);shout('Your phone’s sweating, so it’s on Smooth audio now.',3200)}},200);
-function wake(){if(!ctx)openAudio();if(ctx.state!=='running')ctx.resume()}
+function wake(){if(!ctx)openAudio();if(ctx.state!=='running'&&!away)ctx.resume()}
 function mount(){rig=new Rig(ctx,DARK);if(mr&&dest)rig.vol.connect(dest);sub();growler=new Hand(rig)}
 /* what is reaching your ears right now; smooths over the buffer's coarse clock */
 function heard(c=ctx){try{const o=c.getOutputTimestamp&&c.getOutputTimestamp();if(o&&o.contextTime>0&&o.performanceTime>0)return Math.min(c.currentTime,o.contextTime+(performance.now()-o.performanceTime)/1000)}catch(e){}return c.currentTime-(c.outputLatency||0)}
